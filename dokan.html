@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ドカン！ねこ｜オリゲ祭り</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcf3f,#191430);--ink:light-dark(#1d1a2e,#fff3d6);--pan:light-dark(#fff4d1,#272044);--line:light-dark(#1d1a2e,#4d4180);--ray:light-dark(#ffdc6e,#211a3e);--mute:light-dark(#6b5420,#b9acd9);--red:#e8343b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Mochiy Pop One",system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0 0 8px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+.btn{min-height:48px;padding:0 18px;border:3px solid var(--line);border-radius:14px;background:var(--pan);font-weight:800;box-shadow:0 4px 0 var(--line)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn.go{background:var(--red);color:#fff;border-color:#1d1a2e;box-shadow:0 4px 0 #1d1a2e}
+.btn:disabled{opacity:.4;pointer-events:none}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px solid var(--line);border-radius:12px;background:var(--pan);color:var(--ink);width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.hint{color:var(--mute);font-size:14px;margin:6px 0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-bomb" viewBox="0 0 64 64"><circle cx="28" cy="38" r="20" fill="currentColor"/><rect x="33" y="13" width="11" height="11" rx="2" transform="rotate(40 38 18)" fill="currentColor"/><path d="M41 15q8-11 15-4" stroke="currentColor" stroke-width="3" fill="none"/><path d="M57 4l2 5 5 1-5 2-1 5-2-5-5-1 5-2z" fill="#ffcc33"/><circle cx="20" cy="31" r="5" fill="#fff" opacity=".4"/></symbol>
+<symbol id="i-defuse" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="16" cy="48" r="8"/><circle cx="48" cy="48" r="8"/><path d="M22 41 47 8M42 41 17 8"/></g></symbol>
+<symbol id="i-nope" viewBox="0 0 64 64"><path d="M22 6h20l14 14v20L42 56H22L8 40V20z" fill="currentColor"/><rect x="17" y="27" width="30" height="8" rx="2" fill="#e8343b"/></symbol>
+<symbol id="i-attack" viewBox="0 0 64 64"><path d="M38 4 12 36h17l-7 24 28-35H33z" fill="currentColor"/></symbol>
+<symbol id="i-skip" viewBox="0 0 64 64"><path d="M6 14l20 18-20 18zM28 14l20 18-20 18z" fill="currentColor"/><rect x="51" y="14" width="7" height="36" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-favor" viewBox="0 0 64 64"><path d="M32 56 8 32a13 13 0 0 1 24-17 13 13 0 0 1 24 17z" fill="currentColor"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 64 64"><path d="M4 18h12c14 0 14 28 28 28h8M4 46h12c14 0 14-28 28-28h8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M50 9l10 9-10 9zM50 37l10 9-10 9z" fill="currentColor"/></symbol>
+<symbol id="i-future" viewBox="0 0 64 64"><path d="M4 32q28-30 56 0-28 30-56 0z" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="32" cy="32" r="10" fill="currentColor"/></symbol>
+<symbol id="i-cat" viewBox="0 0 64 64"><path d="M10 27 8 5l17 11h14l17-11-2 22q4 5 4 12c0 14-12 20-26 20S6 53 6 39q0-7 4-12z" fill="currentColor" stroke="#1d1a2e" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-eyes" viewBox="0 0 64 64"><g fill="#1d1a2e"><circle cx="23" cy="37" r="3.5"/><circle cx="41" cy="37" r="3.5"/><path d="M29 44h6l-3 3z"/></g></symbol>
+</defs></svg>
+
+<style>
+.hero{background:repeating-conic-gradient(from 0deg at 50% 62%,var(--ray) 0 9deg,transparent 9deg 18deg);padding:28px 16px 20px;text-align:center}
+.hero svg{width:min(100%,420px);height:auto;display:block;margin:0 auto}
+.home{display:inline-block;color:var(--ink);font-weight:800;text-decoration:none;padding:10px 4px;min-height:44px}
+.hero{text-align:center}.hero .home{display:block;text-align:start;max-width:720px;margin:-18px auto 0}
+.hero h1{font-size:clamp(36px,9vw,52px);margin-top:6px}
+.hero p{margin:0 auto;max-width:30em}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 40px}
+.box{background:var(--pan);border:3px solid var(--line);border-radius:20px;padding:18px 16px;margin-top:16px}
+.box label{display:block;font-weight:800;margin-bottom:12px}
+#plist{list-style:none;padding:0;margin:8px 0 14px;display:flex;flex-wrap:wrap;gap:8px}
+#plist li{padding:6px 14px;border:3px solid var(--line);border-radius:99px;background:var(--bg);font-weight:800}
+#cardList{display:grid;gap:10px}
+.cl{display:flex;gap:12px;align-items:center}.cl p{margin:0}
+</style>
+<section id="lobby">
+  <div class="hero">
+    <a class="home" href="./">← オリゲ祭りへ</a>
+    <svg viewBox="0 0 320 180" aria-hidden="true">
+      <ellipse cx="160" cy="168" rx="130" ry="10" fill="#1d1a2e" opacity=".18"/>
+      <use href="#i-cat" x="14" y="16" width="150" height="150" style="color:#fff3d6"/>
+      <g fill="#1d1a2e"><ellipse cx="68" cy="100" rx="9" ry="11" fill="#fff"/><ellipse cx="110" cy="100" rx="9" ry="11" fill="#fff"/><circle cx="70" cy="102" r="5"/><circle cx="108" cy="102" r="5"/><ellipse cx="89" cy="126" rx="7" ry="9"/></g>
+      <path d="M40 112l-16-4M40 120l-16 2M138 112l16-4M138 120l16 2" stroke="#1d1a2e" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="222" cy="112" r="52" fill="#1d1a2e"/>
+      <circle cx="203" cy="94" r="12" fill="#fff" opacity=".3"/>
+      <rect x="240" y="48" width="24" height="24" rx="4" transform="rotate(40 252 60)" fill="#1d1a2e"/>
+      <path d="M258 54q14-26 34-14" stroke="#1d1a2e" stroke-width="5" fill="none"/>
+      <path d="M296 14l5 13 13 3-13 4-4 13-5-13-13-3 13-4z" fill="#e8343b"/><circle cx="296" cy="30" r="5" fill="#fff3d6"/>
+      <ellipse cx="166" cy="140" rx="16" ry="12" fill="#fff3d6" stroke="#1d1a2e" stroke-width="3"/>
+      <text x="222" y="124" text-anchor="middle" font-family="Mochiy Pop One" font-size="22" fill="#ffcf3f">ドカン</text>
+    </svg>
+    <h1>ドカン！ねこ</h1>
+    <p>山札からばくだんを引いたら脱落。カードを駆使して最後まで生き残れ！ 2〜5人のオンラインカードゲーム</p>
+  </div>
+  <div class="wrap">
+    <div class="box">
+      <label>なまえ<input id="name" maxlength="12" autocomplete="nickname" placeholder="例：まさきんぐ"></label>
+      <label>ルーム名<div class="row"><input id="room" maxlength="20" autocapitalize="off"><button class="btn" data-a="roomGo" style="flex:none">移動</button></div></label>
+      <p class="hint">同じルーム名を入れた人どうしで遊べます（英数字とハイフン）</p>
+      <h2 style="font-size:20px;margin-top:14px">参加者</h2>
+      <ul id="plist"></ul>
+      <div class="row"><button class="btn" id="joinBtn" data-a="join">参加する</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
+      <p id="status" class="hint">読み込み中…</p>
+    </div>
+    <div class="box">
+      <h2 style="font-size:22px">カード一覧</h2>
+      <p class="hint">自分の番に好きなだけカードを出し、最後に山札を1枚引いて終了。出されたカードには、誰でも「ちょっと待った」で割り込めます。</p>
+      <div id="cardList"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.card{flex:none;width:84px;height:118px;border:3px solid #1d1a2e;border-radius:12px;background:var(--c);color:var(--f);padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;box-shadow:0 3px 0 #1d1a2e;transition:transform .15s}
+.card svg{width:56px;height:56px;display:block}
+.card b{font-size:13px;line-height:1.15;color:#fff;font-weight:800}
+.card.on{transform:translateY(-16px);box-shadow:0 0 0 3px var(--red),0 3px 0 #1d1a2e}
+.card.sm{width:64px;height:90px;padding:5px 2px}.card.sm svg{width:40px;height:40px}.card.sm b{font-size:13px}
+.back{background:var(--red) radial-gradient(circle at 50% 50%,#ff6d5a 0 30%,transparent 31%);color:#fff;justify-content:center;font-family:"Mochiy Pop One";font-size:26px}
+#game{max-width:760px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px 0;min-height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#roomTag{white-space:nowrap}
+.top b{font-family:"Mochiy Pop One";font-size:20px;font-weight:400}
+.top .btn{min-height:44px;font-size:14px;padding:0 12px}
+#opps{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 6px}
+.opp{flex:none;padding:6px 12px;border:3px solid var(--line);border-radius:14px;background:var(--pan);display:flex;flex-direction:column;line-height:1.3}
+.opp span{font-size:13px}
+.opp.turn{background:var(--red);color:#fff;border-color:#1d1a2e}
+.opp.out{opacity:.45;text-decoration:line-through}
+#turn{font-family:"Mochiy Pop One";font-size:clamp(20px,5vw,28px);text-align:center;margin:10px 0 0;line-height:1.25}
+#table{display:flex;justify-content:center;align-items:flex-end;gap:26px;padding:16px 0 8px}
+#table figure{margin:0;text-align:center;font-size:13px;color:var(--mute)}
+#deck{width:100px;height:140px;font-size:30px}
+#deck:disabled{opacity:.75;cursor:default}
+#deck:not(:disabled){animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#disc{width:100px;height:140px;border:3px dashed var(--line);border-radius:12px;display:grid;place-items:center}
+#disc .card{width:94px;height:134px}
+#pend{background:var(--pan);border:3px solid var(--line);border-radius:18px;padding:12px 14px;margin:8px 0}
+#pend p{margin:0 0 8px;font-weight:800}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%;background:var(--red);width:100%}
+#log{list-style:none;padding:0;margin:6px 0;font-size:14px;color:var(--mute)}
+#log li:first-child{color:var(--ink);font-weight:800}
+#me{position:sticky;bottom:0;margin-top:auto;background:var(--bg);border-top:3px solid var(--line);padding:0 0 calc(12px + env(safe-area-inset-bottom))}
+#hand{display:flex;gap:8px;overflow-x:auto;padding:24px 4px 10px}
+#desc{min-height:24px;font-size:14px;margin:0 4px 8px}
+#ov{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sh{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;border:3px solid var(--line);border-bottom:0;padding:20px 16px calc(24px + env(safe-area-inset-bottom));max-height:88dvh;overflow:auto}
+.sh h2{font-size:24px}
+.cards{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
+.list{display:grid;gap:10px;margin:12px 0 16px}
+.pk{text-align:center;font-weight:800}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:#1d1a2e;color:#fff3d6;padding:10px 18px;border-radius:99px;font-weight:800;z-index:10;max-width:90vw;text-align:center}
+</style>
+<section id="game" hidden>
+  <div class="top"><a class="home" href="./" aria-label="オリゲ祭りへ戻る">←</a><b style="flex:1">ドカン！ねこ</b><span class="row" style="flex:none"><span class="hint" id="roomTag"></span><button class="btn" data-a="reset" id="resetBtn">リセット</button></span></div>
+  <div id="opps"></div>
+  <p id="turn"></p>
+  <div id="table">
+    <figure><button class="card back" id="deck" data-a="draw" aria-label="山札を引く">?</button><figcaption>山札 <b id="dcount"></b>枚・タップで引く</figcaption></figure>
+    <figure><div id="disc"></div><figcaption>捨て札</figcaption></figure>
+  </div>
+  <div id="pend" hidden><p id="ptext"></p><div class="bar"><i id="cd"></i></div><button class="btn go" data-a="nope" id="nopeBtn">ちょっと待った！を出す</button></div>
+  <ul id="log"></ul>
+  <div id="me">
+    <div id="hand"></div>
+    <p id="desc" class="hint"></p>
+    <div class="row"><button class="btn" data-a="clear">選択解除</button><button class="btn go" data-a="play" id="playBtn" disabled>カードを出す</button></div>
+  </div>
+</section>
+<div id="ov" hidden></div>
+<div id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const EY='<use href="#i-eyes"/>';
+const T={
+ bomb:{n:'ばくだん',c:'#1d1a2e',f:'#ff5a4e',d:'引いたら「かいじょ」がないと脱落。'},
+ defuse:{n:'かいじょ',c:'#2a9d57',d:'ばくだんを引いたとき自動で使う。ばくだんを山札の好きな場所へ戻せる。'},
+ nope:{n:'ちょっと待った',c:'#e8343b',d:'いつでも出せる。直前のアクションを無効にする（重ねて出すと取り消しの取り消し）。'},
+ attack:{n:'こうげき',c:'#e9731a',d:'山札を引かずにターン終了。次の人は2ターン連続になる。'},
+ skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを1回終える。'},
+ favor:{n:'おねだり',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
+ shuffle:{n:'シャッフル',c:'#7553cf',d:'山札をよく混ぜる。'},
+ future:{n:'みらいよち',c:'#1694aa',d:'山札の上3枚をこっそり見る。'},
+ c1:{n:'ねぼすけねこ',c:'#7f64b8',cat:'<path d="M18 37q5 4 10 0M36 37q5 4 10 0" stroke="#1d1a2e" stroke-width="3" fill="none"/><path d="M29 44h6l-3 3z" fill="#1d1a2e"/><text x="47" y="24" font-size="13" font-weight="800" fill="#1d1a2e">z</text>'},
+ c2:{n:'めがねねこ',c:'#2f8c86',cat:EY+'<g fill="none" stroke="#1d1a2e" stroke-width="3"><circle cx="23" cy="37" r="8"/><circle cx="41" cy="37" r="8"/></g>'},
+ c3:{n:'リボンねこ',c:'#c0587a',cat:EY+'<path d="M38 12l9 5-9 5zM56 12l-9 5 9 5z" fill="#e8343b" stroke="#1d1a2e" stroke-width="2"/>'},
+ c4:{n:'はちまきねこ',c:'#a8661e',cat:EY+'<rect x="9" y="23" width="46" height="7" fill="#e8343b"/>'},
+ c5:{n:'おうさまねこ',c:'#567a2a',cat:EY+'<path d="M20 3l6 8 6-8 6 8 6-8v13H20z" fill="#ffcc33" stroke="#1d1a2e" stroke-width="2"/>'}
+};
+const CATS=['c1','c2','c3','c4','c5'];
+CATS.forEach(c=>{T[c].d='効果なし。同じカード2枚組で相手から1枚ランダムにうばう。3枚組なら欲しいカードを指名してうばう。'});
+const ORDER=Object.keys(T);
+const ACTS=['attack','skip','favor','shuffle','future'];
+const WIN=4000;
+let fdb=null,db=null,me=null,ref=null,off=0,S=null,loaded=false,first=true,sel=[],sig='',pick=null,ovKey='',busy=false,resolving='',shownPeek='',shownDrawn='',overSeen='',resetArm=0;
+
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,10);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const now=()=>Orige.now();
+let tt=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function status(m){$('#status').textContent=m}
+
+function icon(t){const x=T[t];return x.cat?`<svg viewBox="0 0 64 64"><use href="#i-cat" style="color:#fff3d6"/>${x.cat}</svg>`:`<svg viewBox="0 0 64 64"><use href="#i-${t}"/></svg>`}
+function card(t,attrs='',cls='',tag='button'){const x=T[t];return `<${tag} class="card ${cls}" ${attrs} style="--c:${x.c};--f:${x.f||'#fff3d6'}" aria-label="${x.n}">${icon(t)}<b>${x.n}</b></${tag}>`}
+
+// ---- game rules ----
+const P=(st,id)=>st.players.find(p=>p.id===id);
+const nm=(st,id)=>P(st,id)?.name||'？';
+const log=(st,m)=>{st.log.push(m);if(st.log.length>40)st.log.splice(0,st.log.length-40)};
+const alive=st=>st.players.filter(p=>!p.out);
+function nextIdx(st,i){const n=st.players.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(!st.players[j].out)return j}return i}
+function endTurn(st){st.turnsLeft--;if(st.turnsLeft<=0){st.turn=nextIdx(st,st.turn);st.turnsLeft=1}}
+function checkWin(st){const a=alive(st);if(a.length<=1){st.phase='over';st.winner=a[0]?.id||null;log(st,`${nm(st,st.winner)} の勝ち！`)}}
+function canAct(st){if(!st||st.phase!=='play'||st.pending||st.wait)return false;const c=st.players[st.turn];return c&&c.id===me&&!c.out}
+function kindOf(ts){
+ if(!ts.length)return null;
+ if(ts.length===1)return ACTS.includes(ts[0])?ts[0]:null;
+ if(ts.length<=3&&ts.every(t=>t===ts[0])&&ts[0]!=='bomb')return ts.length===2?'pair':'triple';
+ return null;
+}
+function newLobby(prev){return{phase:'lobby',players:prev?prev.players.map(p=>({id:p.id,name:p.name,hand:[],out:false})):[],deck:[],discard:[],turn:0,turnsLeft:1,pending:null,wait:null,peek:null,drawn:null,log:[],winner:null,gid:'',seq:prev?.seq||0}}
+function startGame(st){
+ const n=st.players.length,d=[],add=(t,k)=>{for(let i=0;i<k;i++)d.push(t)};
+ add('nope',5);add('attack',4);add('skip',4);add('favor',4);add('shuffle',4);add('future',5);CATS.forEach(c=>add(c,4));
+ shuf(d);
+ st.players.forEach(p=>{p.hand=['defuse',...d.splice(0,7)];p.out=false});
+ add('defuse',2);add('bomb',n-1);shuf(d);
+ Object.assign(st,{phase:'play',deck:d,discard:[],turn:Math.floor(Math.random()*n),turnsLeft:1,pending:null,wait:null,peek:null,drawn:null,winner:null,log:[],gid:rid()});
+ log(st,`ゲーム開始！ ばくだんは${n-1}個。${st.players[st.turn].name} からスタート`);
+}
+
+// ---- Firebase: every change runs as a transaction so two phones never overwrite each other ----
+function norm(v){
+ const st=v||{};
+ for(const k of ['players','deck','discard','log'])st[k]=Array.isArray(st[k])?st[k]:Object.values(st[k]||{});
+ st.players.forEach(p=>{p.hand=Array.isArray(p.hand)?p.hand:Object.values(p.hand||{});p.out=!!p.out});
+ if(st.pending)st.pending.cards=Array.isArray(st.pending.cards)?st.pending.cards:Object.values(st.pending.cards||{});
+ for(const k of ['pending','wait','peek','drawn','winner'])if(st[k]===undefined)st[k]=null;
+ return st;
+}
+async function act(fn){
+ if(!ref||!me||busy)return false;busy=true;
+ try{
+  await ref.transaction(cur=>{
+   const st=cur?norm(JSON.parse(JSON.stringify(cur))):null;
+   const out=fn(st);
+   if(!out)return;
+   out.seq=(out.seq||0)+1;
+   return JSON.parse(JSON.stringify(out));
+  });
+  return true;
+ }catch(e){toast('通信エラー：'+(e?.code||e?.message||e));return false}
+ finally{busy=false}
+}
+
+function connect(code){
+ code=(code||'main').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,20)||'main';
+ LS.set('dk_room',code);$('#room').value=code;$('#roomTag').textContent='ルーム '+code;
+ if(ref)ref.off();
+ ref=fdb.ref('dokan/'+code);S=null;loaded=false;first=true;status('読み込み中…');render();
+ const t=setTimeout(()=>status('サーバーにつながるのを待っています…'),10000);
+ ref.on('value',s=>{
+  clearTimeout(t);loaded=true;
+  const v=s.val();S=v?norm(v):null;
+  if(first&&S){shownDrawn=S.drawn?.id||'';first=false}
+  status('');render();
+ },e=>{clearTimeout(t);status('接続できませんでした（'+(e.code||e.message)+'）。データベースのルール設定を確認してね')});
+}
+
+// ---- rendering ----
+function render(){
+ const inGame=!!S&&S.phase!=='lobby';
+ $('#lobby').hidden=inGame;$('#game').hidden=!inGame;
+ if(inGame)renderGame();else renderLobby();
+ renderOv();
+}
+function renderLobby(){
+ const ps=S?.players||[],joined=ps.some(p=>p.id===me);
+ $('#plist').innerHTML=ps.length?ps.map(p=>`<li>${esc(p.name)}${p.id===me?'（あなた）':''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
+ const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
+ jb.disabled=!loaded||(!joined&&ps.length>=5);
+ $('#startBtn').disabled=!(loaded&&joined&&ps.length>=2);
+ if(loaded&&!joined&&ps.length>=5)status('このルームは満員です（5人まで）');
+}
+function renderGame(){
+ const st=S,my=P(st,me),cur=st.players[st.turn],live=st.phase==='play';
+ $('#opps').innerHTML=st.players.map(p=>`<div class="opp ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}"><b>${esc(p.name)}${p.id===me?'（自分）':''}</b><span>${p.out?'脱落':p.hand.length+'枚'}${live&&p.id===cur?.id&&st.turnsLeft>1?'・残り'+st.turnsLeft+'ターン':''}</span></div>`).join('');
+ let tx='';
+ if(!live)tx=`${esc(nm(st,st.winner))} の勝ち！`;
+ else if(st.wait?.type==='defuse')tx=st.wait.from===me?'ばくだんを戻す場所を選んでね':`${esc(nm(st,st.wait.from))} がばくだんを戻す場所を選び中…`;
+ else if(st.wait?.type==='favor')tx=st.wait.from===me?`${esc(nm(st,st.wait.to))} にあげるカードを選んでね`:`${esc(nm(st,st.wait.from))} があげるカードを選び中…`;
+ else if(cur?.id===me)tx='あなたの番！'+(st.turnsLeft>1?`（あと${st.turnsLeft}ターン）`:'');
+ else tx=`${esc(cur?.name)} の番`;
+ $('#turn').innerHTML=tx;
+ $('#dcount').textContent=st.deck.length;
+ $('#deck').disabled=!canAct(st);
+ const top=st.discard[st.discard.length-1];
+ $('#disc').innerHTML=top?card(top,'','','div'):'';
+ const q=st.pending;$('#pend').hidden=!q;
+ if(q){
+  const what=q.kind==='pair'?`「${T[q.cards[0]].n}」2枚組`:q.kind==='triple'?`「${T[q.cards[0]].n}」3枚組`:`「${T[q.cards[0]].n}」`;
+  let s=`${nm(st,q.by)} が ${what} を出した`+(q.target?` → ${nm(st,q.target)}`:'')+(q.named?`（指名：${T[q.named].n}）`:'');
+  if(q.nopes)s+=`　ちょっと待った×${q.nopes}（今は${q.nopes%2?'無効':'有効'}）`;
+  $('#ptext').textContent=s;
+  $('#nopeBtn').hidden=!(my&&!my.out&&my.hand.includes('nope'));
+ }
+ $('#log').innerHTML=st.log.slice(-4).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
+ // hand
+ const h=my?my.hand:[];const ns=h.join();
+ if(ns!==sig){sig=ns;sel=[]}
+ const items=h.map((t,i)=>[t,i]).sort((a,b)=>ORDER.indexOf(a[0])-ORDER.indexOf(b[0])||a[1]-b[1]);
+ $('#hand').innerHTML=!my?'<p class="hint">観戦中（次のゲームから参加できます）</p>':my.out?'<p class="hint">脱落…観戦中</p>':items.map(([t,i])=>card(t,`data-a="card" data-i="${i}"`,sel.includes(i)?'on':'')).join('');
+ const ts=sel.map(i=>h[i]),k=kindOf(ts);
+ $('#desc').textContent=ts.length?T[ts[0]].d:(canAct(st)?'カードをタップで選択。出さずに山札を引いてもOK':'');
+ const pb=$('#playBtn');pb.disabled=!(canAct(st)&&k);
+ pb.textContent=k==='pair'?'2枚組で出す':k==='triple'?'3枚組で出す':k?`${T[k].n}を出す`:'カードを出す';
+ if(st.drawn&&st.drawn.pid===me&&st.drawn.id!==shownDrawn){shownDrawn=st.drawn.id;if(st.drawn.card!=='bomb')toast(`「${T[st.drawn.card].n}」を引いた`)}
+}
+function renderOv(){
+ let key='',html='';
+ const st=S;
+ if(pick&&!canAct(st))pick=null;
+ if(st&&st.phase!=='lobby'){
+  const w=st.wait,my=P(st,me);
+  if(w&&w.type==='defuse'&&w.from===me){
+   const n=st.deck.length,seen=new Set();
+   const opts=[[0,'いちばん上'],[1,'上から2枚目'],[2,'上から3枚目'],[Math.floor(n/2),'まんなかあたり'],[n,'いちばん下']].filter(([v])=>v<=n&&!seen.has(v)&&seen.add(v));
+   key='def'+n;
+   html=`<h2>かいじょ成功！</h2><p>ばくだんを山札（${n}枚）のどこに戻す？ 場所はほかの人には見えません。</p><div class="list">${opts.map(([v,l])=>`<button class="btn" data-a="pos" data-v="${v}">${l}</button>`).join('')}<button class="btn go" data-a="pos" data-v="-1">ランダム</button></div>`;
+  }else if(w&&w.type==='favor'&&w.from===me&&my){
+   key='fav'+my.hand.join();
+   html=`<h2>${esc(nm(st,w.to))} におねだりされた</h2><p>あげるカードを1枚タップしてね。</p><div class="cards">${my.hand.map((t,i)=>card(t,`data-a="give" data-i="${i}" data-t="${t}"`,'sm')).join('')}</div>`;
+  }else if(st.peek&&st.peek.pid===me&&shownPeek!==st.peek.id&&st.players[st.turn]?.id===me){
+   key='peek'+st.peek.id;
+   const top=st.deck.slice(0,3);
+   html=`<h2>みらいよち</h2><p>山札の上から順に（左がいちばん上）</p><div class="cards">${top.length?top.map((t,i)=>`<div class="pk">${i+1}${card(t,'','','div')}</div>`).join(''):'山札がありません'}</div><button class="btn go" data-a="peekok" style="width:100%">わかった</button>`;
+  }else if(pick){
+   if(pick.step==='target'){
+    const ts=st.players.filter(p=>p.id!==me&&!p.out&&p.hand.length);
+    key='pt'+ts.map(p=>p.id+p.hand.length).join();
+    html=`<h2>だれに使う？</h2><div class="list">${ts.map(p=>`<button class="btn" data-a="tgt" data-v="${esc(p.id)}">${esc(p.name)}（${p.hand.length}枚）</button>`).join('')||'<p>対象にできる人がいません</p>'}</div><button class="btn" data-a="cancel" style="width:100%">やめる</button>`;
+   }else{
+    key='pn';
+    html=`<h2>ほしいカードを指名</h2><p>${esc(nm(st,pick.target))} が持っていればもらえます。</p><div class="cards">${ORDER.filter(t=>t!=='bomb').map(t=>card(t,`data-a="named" data-v="${t}"`,'sm')).join('')}</div><button class="btn" data-a="cancel" style="width:100%">やめる</button>`;
+   }
+  }else if(st.phase==='over'&&overSeen!==st.gid){
+   key='over'+st.gid;
+   html=`<h2 style="font-size:32px">${esc(nm(st,st.winner))} の勝ち！</h2><p>${st.winner===me?'おめでとう！最後まで生き残った！':'ドカン…また挑戦しよう'}</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><button class="btn" data-a="closeOv">盤面を見る</button></div>`;
+  }
+ }
+ if(key===ovKey)return;
+ ovKey=key;$('#ov').hidden=!key;$('#ov').innerHTML=key?`<div class="sh" role="dialog">${html}</div>`:'';
+}
+
+// ---- actions ----
+function myName(){return $('#name').value.trim().slice(0,12)}
+function doPlay(target,named){
+ const p=pick;pick=null;renderOv();
+ act(st=>{
+  if(!canAct(st))return null;
+  const pl=P(st,me),ts=p.idxs.map(i=>pl.hand[i]);
+  if(ts.join()!==p.types.join())return null;
+  const k=kindOf(ts);if(!k)return null;
+  [...p.idxs].sort((a,b)=>b-a).forEach(i=>pl.hand.splice(i,1));
+  st.discard.push(...ts);
+  st.pending={id:rid(),by:me,kind:k,cards:ts,target:target||null,named:named||null,nopes:0,deadline:now()+WIN};
+  log(st,`${pl.name}：${k==='pair'?'2枚組':k==='triple'?'3枚組':T[k].n}${target?' → '+nm(st,target):''}`);
+  return st;
+ });
+ sel=[];
+}
+function resolve(pid){
+ return act(st=>{
+  const q=st?.pending;if(!q||q.id!==pid||now()<q.deadline-300)return null;
+  st.pending=null;
+  if(q.nopes%2){log(st,`「${T[q.cards[0]].n}」は無効になった`);return st}
+  const a=nm(st,q.by),tp=q.target?P(st,q.target):null,me2=P(st,q.by);
+  if(q.kind==='attack'){const n=st.turnsLeft>1?st.turnsLeft+2:2;st.turn=nextIdx(st,st.turn);st.turnsLeft=n;log(st,`こうげき！ ${st.players[st.turn].name} は${n}ターン連続`)}
+  else if(q.kind==='skip'){endTurn(st);log(st,`${a} はスキップした`)}
+  else if(q.kind==='shuffle'){shuf(st.deck);log(st,'山札がシャッフルされた')}
+  else if(q.kind==='future'){st.peek={pid:q.by,id:q.id};log(st,`${a} は未来をのぞいた…`)}
+  else if(q.kind==='favor'){if(tp&&!tp.out&&tp.hand.length){st.wait={type:'favor',from:tp.id,to:q.by}}else log(st,'あげられるカードがなかった')}
+  else if(q.kind==='pair'){if(tp&&tp.hand.length){const c=tp.hand.splice(Math.floor(Math.random()*tp.hand.length),1)[0];me2.hand.push(c);log(st,`${a} は ${tp.name} から1枚うばった`)}else log(st,'うばえるカードがなかった')}
+  else if(q.kind==='triple'&&tp){const i=tp.hand.indexOf(q.named);if(i>=0){tp.hand.splice(i,1);me2.hand.push(q.named);log(st,`${a} は ${tp.name} から「${T[q.named].n}」をゲット！`)}else log(st,`${tp.name} は「${T[q.named].n}」を持っていなかった`)}
+  return st;
+ });
+}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a;
+ if(a==='roomGo'){if(db)connect($('#room').value);return}
+ if(a==='join'){
+  const n=myName();if(!n){toast('なまえを入れてね');$('#name').focus();return}
+  Orige.setName(n);
+  act(st=>{st=st||newLobby();if(st.phase!=='lobby')return null;const p=P(st,me);if(p)p.name=n;else{if(st.players.length>=5)return null;st.players.push({id:me,name:n,hand:[],out:false})}return st});
+ }
+ else if(a==='leave')act(st=>{if(!st||st.phase!=='lobby')return null;st.players=st.players.filter(p=>p.id!==me);return st});
+ else if(a==='start')act(st=>{if(!st||st.phase!=='lobby'||st.players.length<2||!P(st,me))return null;startGame(st);return st});
+ else if(a==='card'){const i=+b.dataset.i;sel=sel.includes(i)?sel.filter(x=>x!==i):[...sel,i];renderGame()}
+ else if(a==='clear'){sel=[];renderGame()}
+ else if(a==='play'){
+  const my=P(S,me);if(!my||!canAct(S))return;
+  const types=sel.map(i=>my.hand[i]),k=kindOf(types);if(!k)return;
+  pick={idxs:[...sel],types,k,step:'target'};
+  if(['favor','pair','triple'].includes(k)){
+   if(!S.players.some(p=>p.id!==me&&!p.out&&p.hand.length)){pick=null;toast('カードを持っている相手がいません');return}
+   renderOv();
+  }else doPlay();
+ }
+ else if(a==='tgt'){if(!pick)return;pick.target=b.dataset.v;if(pick.k==='triple'){pick.step='named';renderOv()}else doPlay(pick.target)}
+ else if(a==='named'){if(pick)doPlay(pick.target,b.dataset.v)}
+ else if(a==='cancel'){pick=null;renderOv()}
+ else if(a==='draw')act(st=>{
+  if(!canAct(st))return null;
+  const p=P(st,me),c=st.deck.shift();if(c===undefined)return null;
+  st.drawn={pid:me,card:c,id:rid()};
+  if(c==='bomb'){
+   const i=p.hand.indexOf('defuse');
+   if(i>=0){p.hand.splice(i,1);st.discard.push('defuse');st.wait={type:'defuse',from:me};log(st,`${p.name} がばくだんを引いた！…けど、かいじょ成功`)}
+   else{p.out=true;st.discard.push(...p.hand,'bomb');p.hand=[];log(st,`ドカーン！ ${p.name} は脱落`);st.turn=nextIdx(st,st.turn);st.turnsLeft=1;checkWin(st)}
+  }else{p.hand.push(c);endTurn(st)}
+  return st;
+ });
+ else if(a==='nope')act(st=>{
+  const p=st&&P(st,me),q=st?.pending;if(!q||!p||p.out||now()>q.deadline+300)return null;
+  const i=p.hand.indexOf('nope');if(i<0)return null;
+  p.hand.splice(i,1);st.discard.push('nope');q.nopes++;q.deadline=now()+WIN;
+  log(st,`${p.name}：ちょっと待った！`);return st;
+ });
+ else if(a==='pos'){const v=+b.dataset.v;act(st=>{
+  const w=st?.wait;if(!w||w.type!=='defuse'||w.from!==me)return null;
+  const n=st.deck.length,k=v<0?Math.floor(Math.random()*(n+1)):Math.min(v,n);
+  st.deck.splice(k,0,'bomb');st.wait=null;log(st,`${nm(st,me)} はばくだんを山札にこっそり戻した`);endTurn(st);return st;
+ })}
+ else if(a==='give'){const i=+b.dataset.i,t=b.dataset.t;act(st=>{
+  const w=st?.wait;if(!w||w.type!=='favor'||w.from!==me)return null;
+  const p=P(st,me);if(p.hand[i]!==t)return null;
+  p.hand.splice(i,1);P(st,w.to).hand.push(t);st.wait=null;log(st,`${p.name} は ${nm(st,w.to)} に1枚あげた`);return st;
+ })}
+ else if(a==='peekok'){shownPeek=S?.peek?.id||'';renderOv()}
+ else if(a==='closeOv'){overSeen=S?.gid||'';renderOv()}
+ else if(a==='again')act(st=>st&&st.phase==='over'?newLobby(st):null);
+ else if(a==='reset'){
+  if(Date.now()-resetArm>3000){resetArm=Date.now();b.textContent='もう一度タップでリセット';setTimeout(()=>b.textContent='リセット',3000);return}
+  resetArm=0;b.textContent='リセット';act(st=>newLobby(st));
+ }
+});
+$('#name').addEventListener('change',()=>{const n=myName();if(!n)return;Orige.setName(n);if(S?.phase==='lobby'&&P(S,me))act(st=>{const p=st&&st.phase==='lobby'&&P(st,me);if(!p||p.name===n)return null;p.name=n;return st})});
+$('#room').addEventListener('keydown',e=>{if(e.key==='Enter'&&db)connect(e.target.value)});
+
+// pending timer: the player who played resolves; anyone else steps in if they vanish
+setInterval(()=>{
+ const q=S?.pending;if(!q)return;
+ const left=q.deadline-now();const cd=$('#cd');if(cd)cd.style.width=Math.max(0,Math.min(100,left/WIN*100))+'%';
+ if(left<=0&&!busy&&resolving!==q.id&&(q.by===me||left<-2500)){resolving=q.id;resolve(q.id).then(ok=>{if(!ok)resolving=''})}
+},200);
+
+$('#cardList').innerHTML=ORDER.filter(t=>!CATS.includes(t)||t==='c1').map(t=>`<div class="cl">${card(t,'','sm','div')}<p><b>${t==='c1'?'ねこカード（5種類）':T[t].n}</b><br>${T[t].d}</p></div>`).join('');
+$('#name').value=Orige.getName();
+$('#room').value=LS.get('dk_room','main');
+renderLobby();
+
+Orige.ready.then(({db:d,uid})=>{fdb=d;db=d;me=uid;connect(LS.get('dk_room','main'))}).catch(e=>status(Orige.errorText(e)));
+}
+</script>
+</body>
+</html>

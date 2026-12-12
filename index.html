@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>オリゲ祭り</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16123a;--deep:#0e0b28;--ink:#fff3d6;--mute:#bfb4e6;--red:#e8343b;--gold:#ffcf3f;--pan:#231d55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Mochiy Pop One",system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:radial-gradient(120% 80% at 50% 0%,#2c2470 0%,var(--bg) 60%);padding:calc(18px + env(safe-area-inset-top)) 16px 28px;text-align:center;overflow:hidden}
+.hero svg{width:min(100%,560px);height:auto;display:block;margin:0 auto}
+.lan{transform-origin:top center;animation:sway 3.2s ease-in-out infinite}
+.lan:nth-child(2n){animation-delay:-1.4s}
+@keyframes sway{50%{transform:rotate(3deg)}}
+.hero h1{font-size:clamp(42px,12vw,64px);color:var(--gold);margin-top:-6px;text-shadow:0 4px 0 var(--red)}
+.hero p{margin:10px auto 0;max-width:28em;color:var(--mute)}
+</style>
+<header class="hero">
+  <svg viewBox="0 0 560 170" aria-hidden="true">
+    <path d="M0 22Q140 52 280 26T560 22" stroke="#6b5fb3" stroke-width="3" fill="none"/>
+    <g id="lans"></g>
+    <g fill="#fff3d6" opacity=".7"><circle cx="40" cy="140" r="2"/><circle cx="520" cy="120" r="2.5"/><circle cx="300" cy="158" r="1.6"/><circle cx="470" cy="160" r="1.8"/><circle cx="90" cy="96" r="1.5"/></g>
+  </svg>
+  <h1>オリゲ祭り</h1>
+  <p>仲間うちで遊ぶ、オリジナルのオンラインゲーム集。URLを開くだけで、スマホでいっしょに遊べます。</p>
+</header>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:0 16px 48px}
+.me{background:var(--pan);border:3px solid #3d3488;border-radius:20px;padding:16px;margin-top:-6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.me label{font-weight:800;flex:1 1 100%}
+.me input{flex:1 1 200px;font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px solid #3d3488;border-radius:12px;background:var(--deep);color:var(--ink)}
+.me p{margin:0;flex:1 1 100%;font-size:14px;color:var(--mute)}
+#net{font-weight:800}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px;margin-top:22px}
+.game{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;text-decoration:none;background:var(--pan);border:3px solid #3d3488;transition:transform .15s}
+a.game:hover{transform:translateY(-4px)}
+.game .art{background:var(--c);height:150px;display:grid;place-items:center}
+.game .art svg{height:120px;width:auto}
+.game .txt{padding:14px 16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.game h2{font-size:26px}
+.game .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800}
+.game .meta span{background:var(--deep);border-radius:99px;padding:2px 10px}
+.game p{margin:0;color:var(--mute)}
+.game .go{margin-top:auto;align-self:flex-start;background:var(--red);color:#fff;font-weight:800;border-radius:12px;padding:10px 18px;min-height:44px}
+.game.soon{border-style:dashed;opacity:.75}
+.game.soon .art{background:repeating-linear-gradient(45deg,#231d55 0 14px,#2a2362 14px 28px)}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
+</style>
+<main>
+  <div class="me">
+    <label for="name">あなたのなまえ（全ゲーム共通）</label>
+    <input id="name" maxlength="12" autocomplete="nickname" placeholder="例：まさきんぐ">
+    <p>オンライン：<span id="net">確認中…</span></p>
+  </div>
+  <section class="games" id="games"></section>
+</main>
+<footer>オリゲ祭り・身内用。ゲームはルーム名を合わせた人どうしで遊べます。</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="cat" viewBox="0 0 64 64"><path d="M10 27 8 5l17 11h14l17-11-2 22q4 5 4 12c0 14-12 20-26 20S6 53 6 39q0-7 4-12z" fill="#fff3d6" stroke="#1d1a2e" stroke-width="3" stroke-linejoin="round"/><g fill="#1d1a2e"><circle cx="23" cy="37" r="3.5"/><circle cx="41" cy="37" r="3.5"/><path d="M29 44h6l-3 3z"/></g></symbol>
+</defs></svg>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+// ゲームを増やすときは、ここに1行足してフォルダを作るだけ
+const GAMES=[
+ {path:'dokan.html',title:'ドカン！ねこ',players:'2〜5人',time:'10〜15分',c:'#ffcf3f',desc:'山札からばくだんを引いたら脱落。カードで逃げ切って、最後まで生き残った人の勝ち。',
+  art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="18" width="84" height="84"/><circle cx="114" cy="66" r="30" fill="#1d1a2e"/><rect x="124" y="28" width="14" height="14" rx="3" transform="rotate(40 131 35)" fill="#1d1a2e"/><path d="M134 30q8-16 20-8" stroke="#1d1a2e" stroke-width="4" fill="none"/><path d="M154 8l3 8 8 2-8 3-2 8-3-8-8-2 8-3z" fill="#e8343b"/><circle cx="104" cy="56" r="7" fill="#fff" opacity=".3"/></svg>'}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#games').innerHTML=GAMES.map(g=>`<a class="game" href="${g.path}"><div class="art" style="--c:${g.c}">${g.art}</div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">あそぶ</span></div></a>`).join('')
+ +'<div class="game soon"><div class="art"></div><div class="txt"><h2>つぎのゲーム</h2><p>準備中。アイデア募集中！</p></div></div>';
+
+// 提灯
+const cols=['#e8343b','#ffcf3f','#e8343b','#ff8a3d','#e8343b','#ffcf3f','#e8343b'];
+$('#lans').innerHTML=cols.map((c,i)=>{const x=40+i*80,y=26+Math.sin(i*1.3)*8;return `<g class="lan" style="transform-box:fill-box"><line x1="${x}" y1="${y}" x2="${x}" y2="${y+14}" stroke="#6b5fb3" stroke-width="2"/><rect x="${x-14}" y="${y+12}" width="28" height="5" rx="2" fill="#1d1a2e"/><ellipse cx="${x}" cy="${y+44}" rx="22" ry="28" fill="${c}"/><path d="M${x-21} ${y+36}h42M${x-21} ${y+52}h42" stroke="#1d1a2e" stroke-opacity=".25" stroke-width="2"/><rect x="${x-14}" y="${y+70}" width="28" height="5" rx="2" fill="#1d1a2e"/><ellipse cx="${x}" cy="${y+44}" rx="34" ry="40" fill="${c}" opacity=".12"/></g>`}).join('');
+
+const nm=$('#name');nm.value=Orige.getName();
+nm.addEventListener('input',()=>Orige.setName(nm.value.trim().slice(0,12)));
+Orige.ready.then(()=>{$('#net').textContent='OK（遊べます）'}).catch(e=>{$('#net').textContent=Orige.errorText(e)});
+}
+</script>
+</body>
+</html>
