@@ -269,6 +269,8 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     if (!CFG.apiKey || CFG.apiKey.includes('ここ')) throw { code: 'no-config' };
     firebase.initializeApp(CFG);
     db = firebase.database();
+    // 2回目以降は自動ログイン（ログイン状態を端末に保存）
+    try { await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL) } catch (e) {}
     db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0 });
     const user = await new Promise(res => {
       let asked = false;
