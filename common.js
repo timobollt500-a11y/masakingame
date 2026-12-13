@@ -1,4 +1,4 @@
-// オリゲ祭り 共通設定
+// masakingame 共通設定
 // ▼▼▼ Firebaseの「設定（firebaseConfig）」 ▼▼▼
 const CFG = {
   apiKey: "AIzaSyCWGmnIdORiLVL7Ld2udaL1WQj3bwHLSGA",
@@ -46,6 +46,13 @@ window.Orige = (() => {
     { id: 'smug', n: 'ドヤ目', g: 3 }, { id: 'wide', n: 'びっくり', g: 4 }, { id: 'cross', n: 'ぎゅっ', g: 6 },
     { id: 'sleepy', n: 'すやすや', g: 9 }, { id: 'cute', n: 'きゅるん', g: 14 }
   ];
+  const TITLES = [
+    { id: 'novice', n: '見習い挑戦者', g: 0 }, { id: 'first', n: '初陣を越えし者', g: 1 }, { id: 'ash', n: '灰かぶりの旅人', g: 2 },
+    { id: 'snow', n: '雪原の狩人', g: 3 }, { id: 'cat', n: '猫に好かれし者', g: 5 }, { id: 'bomb', n: '爆弾処理の匠', g: 7 },
+    { id: 'dawn', n: '夜明けを待つ者', g: 9 }, { id: 'iron', n: '不屈の鉄壁', g: 12 }, { id: 'abyss', n: '深淵を歩む者', g: 15 },
+    { id: 'crown', n: '王冠を戴く者', g: 20 }, { id: 'legend', n: '伝説の勝負師', g: 30 }, { id: 'ruler', n: 'masakingameの覇者', g: 50 }
+  ];
+  const titleOf = id => find(TITLES, id).n;
   const DEF_AV = { color: 'white', hat: 'none', acc: 'none', face: 'derp' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
   const clampAv = (a, g) => { const o = okAv(a); for (const [l, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (find(l, o[k]).g > g) o[k] = l[0].id; return o };
@@ -181,26 +188,38 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     return () => { alive = false; cancelAnimationFrame(raf) };
   }
   const GOBLET = '<svg class="ogob" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3h14v4a7 7 0 0 1-14 0z" fill="#f2c230" stroke="#1d1a2e" stroke-width="1.6"/><path d="M5 5H2.5a3 3 0 0 0 3 4M19 5h2.5a3 3 0 0 1-3 4" fill="none" stroke="#1d1a2e" stroke-width="1.4"/><path d="M12 14v4M8 21h8l-1-3H9z" fill="#f2c230" stroke="#1d1a2e" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 5v2a4 4 0 0 0 2 3" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/></svg>';
-  const unlockedAt = n => [...COLORS.map(x => ({ ...x, k: '色' })), ...HATS.map(x => ({ ...x, k: '帽子' })), ...ACCS.map(x => ({ ...x, k: 'アクセ' })), ...FACES.map(x => ({ ...x, k: '目' }))].filter(x => x.g === n);
+  const unlockedAt = n => [...COLORS.map(x => ({ ...x, k: '色' })), ...HATS.map(x => ({ ...x, k: '帽子' })), ...ACCS.map(x => ({ ...x, k: 'アクセ' })), ...FACES.map(x => ({ ...x, k: '目' })), ...TITLES.map(x => ({ ...x, k: '二つ名' }))].filter(x => x.g === n);
 
   // ---------- 共通の小さなUI部品 ----------
   const CSS = `<style>
-.og{position:fixed;inset:0;z-index:98;background:radial-gradient(ellipse at 50% 20%,#2c2470,#16123a 65%);color:#fff3d6;display:grid;place-items:center;padding:24px;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;overflow:auto}
-.og form,.og .box2{width:min(100%,380px);display:grid;gap:12px}
-.og h2{font-family:"Mochiy Pop One",system-ui,sans-serif;font-weight:400;font-size:28px;line-height:1.15;margin:0;color:#ffcf3f;text-shadow:0 3px 0 #e8343b}
-.og input{font:inherit;font-size:16px;min-height:50px;border-radius:12px;border:3px solid #4d4180;background:#0e0b28;color:#fff3d6;padding:0 14px;width:100%;box-sizing:border-box}
-.og .ob{min-height:50px;border-radius:14px;border:3px solid #1d1a2e;background:#e8343b;color:#fff;font:inherit;font-weight:800;box-shadow:0 4px 0 #1d1a2e;cursor:pointer}
-.og .ob.sub{background:rgb(255 255 255/.08);border-color:rgb(255 255 255/.3);box-shadow:none;color:#fff3d6}
-.og .ol{background:none;border:0;color:#b9acd9;font:inherit;text-decoration:underline;cursor:pointer;min-height:44px}
-.og p{margin:0;color:#c9bff0;font-size:14px;line-height:1.6}
-.og .err{color:#ff9a9a;font-weight:800;min-height:1.2em}
-.og .tabs{display:flex;gap:6px}.og .tabs button{flex:1;min-height:44px;border-radius:12px;border:2px solid #4d4180;background:none;color:#c9bff0;font:inherit;font-weight:800;cursor:pointer}.og .tabs button[aria-pressed=true]{background:#ffcf3f;color:#1d1a2e;border-color:#ffcf3f}
-.og .prev{display:grid;place-items:center;background:radial-gradient(circle,#3b2c8e,#231a5c);border-radius:20px;padding:10px;border:3px solid #4d4180}
+.og{position:fixed;inset:0;z-index:98;background:radial-gradient(ellipse at 50% 110%,rgb(255 110 40/.22),transparent 55%),radial-gradient(ellipse at 50% 0%,#1d2029,#0c0b0f 70%);color:#d8cfbf;display:grid;place-items:center;padding:24px;font-family:"Zen Kaku Gothic New","M PLUS Rounded 1c",system-ui,sans-serif;overflow:auto}
+.og form,.og .box2{position:relative;width:min(100%,390px);display:grid;gap:12px;padding:24px 20px;background:linear-gradient(180deg,#211e25,#17151b);border:1px solid #4a3d26;box-shadow:inset 0 0 0 4px #0f0e12,inset 0 0 0 5px rgb(201 164 92/.25),0 24px 50px rgb(0 0 0/.7)}
+.og h2{font-family:"Cinzel","Shippori Mincho B1",serif;font-weight:800;font-size:28px;line-height:1.2;margin:0;letter-spacing:.06em;background:linear-gradient(#f2dfae,#c9a45c 50%,#7a5a26);-webkit-background-clip:text;background-clip:text;color:transparent}
+.og input{font:inherit;font-size:16px;min-height:50px;border-radius:0;border:1px solid #4a3d26;background:#0c0b0f;color:#e9dfc8;padding:0 14px;width:100%;box-sizing:border-box}
+.og input:focus{border-color:#c9a45c;outline:none}
+.og .ob{min-height:50px;border-radius:0;border:1px solid #c9a45c;background:linear-gradient(#7d2222,#6e1b1b);color:#f2e6cf;font:inherit;font-weight:700;letter-spacing:.15em;box-shadow:inset 0 0 0 2px #3a0d0d;cursor:pointer}
+.og .ob.sub{background:none;border-color:#4a3d26;box-shadow:none;color:#a89f8f}
+.og .ol{background:none;border:0;color:#a89f8f;font:inherit;text-decoration:underline;cursor:pointer;min-height:44px}
+.og p{margin:0;color:#a89f8f;font-size:14px;line-height:1.7}
+.og .err{color:#e07a6a;font-weight:700;min-height:1.2em}
+.og .tabs{display:flex;gap:6px}.og .tabs button{flex:1;min-height:44px;font-size:14px !important;padding:0 2px;white-space:nowrap;border-radius:0;border:1px solid #4a3d26;background:none;color:#a89f8f;font:inherit;font-weight:700;cursor:pointer}.og .tabs button[aria-pressed=true]{background:#2a2418;color:#e9c97a;border-color:#c9a45c}
+.og .prev{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,rgb(255 120 40/.25),transparent 60%),radial-gradient(circle,#2a2630,#141218);padding:10px;border:1px solid #4a3d26}
 .og .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px;max-height:40vh;overflow:auto;padding:2px}
-.og .it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;border:2px solid #4d4180;background:#0e0b28;color:#fff3d6;font:inherit;font-size:13px;cursor:pointer;position:relative}
-.og .it[aria-pressed=true]{border-color:#ffcf3f;box-shadow:0 0 0 2px #ffcf3f}
-.og .it.lock{opacity:.45;cursor:not-allowed}.og .it .lk{font-size:13px;color:#ffcf3f;display:flex;align-items:center;gap:2px}
-.og .gb{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#ffcf3f}
+.og .it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:0;border:1px solid #3a3226;background:#0f0e12;color:#d8cfbf;font:inherit;font-size:13px;cursor:pointer;position:relative}
+.og .it[aria-pressed=true]{border-color:#c9a45c;box-shadow:0 0 0 1px #c9a45c,0 0 14px rgb(201 164 92/.3)}
+.og .it.lock{opacity:.4;cursor:not-allowed}.og .it .lk{font-size:13px;color:#c9a45c;display:flex;align-items:center;gap:2px}
+.og .gb{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#c9a45c}
+.og .ttl{margin:0;text-align:center;font-family:"Shippori Mincho B1",serif;color:#c9a45c;letter-spacing:.15em;font-size:15px}
+.og .it.tt{min-height:58px;justify-content:center;font-family:"Shippori Mincho B1",serif;font-size:14px;padding:8px 6px;text-align:center}
+.og .items.wide{grid-template-columns:1fr}
+.og .fr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #3a3226;background:#0f0e12}
+.og .fr b{display:block;color:#efe4cf}.og .fr small{color:#c9a45c;font-size:13px}.og .fr .st{font-size:13px;color:#8d8576}.og .fr .st.on{color:#7fd18a}
+.og .fr button{margin-left:auto;min-height:44px;padding:0 14px;border:1px solid #c9a45c;background:linear-gradient(#7d2222,#6e1b1b);color:#f2e6cf;font:inherit;font-weight:700;cursor:pointer}
+.og .fr button:disabled{opacity:.5;cursor:default}
+.inv{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:120;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(180deg,#211e25,#17151b);border:1px solid #c9a45c;box-shadow:0 18px 40px rgb(0 0 0/.7);color:#e9dfc8;font-family:"Zen Kaku Gothic New",system-ui,sans-serif;animation:invIn .35s ease-out}
+@keyframes invIn{from{transform:translateY(-120%)}}
+.inv p{margin:0;flex:1;font-size:14px;line-height:1.5}.inv b{color:#c9a45c}
+.inv button{min-height:44px;padding:0 14px;border:1px solid #c9a45c;background:linear-gradient(#7d2222,#6e1b1b);color:#f2e6cf;font:inherit;font-weight:700;cursor:pointer}.inv button.sub{background:none;border-color:#4a3d26;color:#a89f8f}
 </style>`;
   function overlay(html) { const d = document.createElement('div'); d.className = 'og'; d.innerHTML = CSS + html; document.body.appendChild(d); return d; }
 
@@ -215,7 +234,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
   function showLogin() {
     return new Promise(res => {
       let mode = 'in';
-      const d = overlay(`<form><h2>オリゲ祭り</h2><p>メールアドレスでログインすると、アバターとゴブレットがどのスマホからでも引き継がれます。</p>
+      const d = overlay(`<form><h2>masakingame</h2><p>メールアドレスでログインすると、アバターとゴブレットがどのスマホからでも引き継がれます。</p>
 <div class="tabs"><button type="button" data-m="in" aria-pressed="true">ログイン</button><button type="button" data-m="up" aria-pressed="false">はじめて登録</button></div>
 <input id="oName" maxlength="12" placeholder="なまえ（ゲームで表示）" autocomplete="nickname" hidden>
 <input id="oMail" type="email" placeholder="メールアドレス" autocomplete="email" required>
@@ -253,6 +272,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
       const saved = store.get('orige_key', '');
       if (saved) return res(saved);
       const d = overlay(`<form><h2>合言葉を入れてね</h2><p>仲間うちで決めた合言葉です。同じ合言葉の人どうしで、同じ部屋とカードの写真を使えます。</p><input id="oKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="合言葉（8文字以上）" minlength="8" required><button class="ob">入る</button><p>合言葉が違うと、だれもいない別の部屋に入ります。</p></form>`);
+      d.querySelector('h2').style.fontFamily = '"Shippori Mincho B1",serif';
       d.querySelector('form').addEventListener('submit', e => {
         e.preventDefault(); const v = d.querySelector('#oKey').value.trim(); if (v.length < 8) return;
         store.set('orige_key', v); d.remove(); res(v);
@@ -288,9 +308,15 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     }
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0); profile = { name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, gb), goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), tt = find(TITLES, v.title); profile = { code: v.code || '', title: tt.g <= gb ? tt.id : 'novice', name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, gb), goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
+    await approvalGate(user);
+    if (!profile.code) await makeCode();
+    const on = db.ref('online/' + uid);
+    db.ref('.info/connected').on('value', s => { if (s.val()) { on.onDisconnect().remove(); on.set(true) } });
+    on.onDisconnect().remove(); on.set(true);
+    listenInvites();
     const key = await hashKey(await askKey());
     return { db, uid, key };
   })();
@@ -311,19 +337,153 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     return { counted, goblets: after, unlocked };
   }
 
+  // ---------- 管理者の承認 ----------
+  // 新しく登録した人は「承認待ち」になり、管理者（正木さん）が承認するまで遊べない。
+  // 最初に「管理者になる」を押した人が管理者。データはルールで承認済みの人しか読めない。
+  let admin = false;
+  async function approvalGate(user) {
+    admin = !!(await db.ref('admins/' + uid).once('value')).val();
+    if ((await db.ref('approved/' + uid).once('value')).val()) return;
+    const noAdmin = !(await db.ref('admins').once('value')).val();
+    if (noAdmin) {
+      await new Promise(res => {
+        const d = overlay(`<div class="box2"><h2 style="font-family:'Shippori Mincho B1',serif">管理者の登録</h2><p>まだ管理者がいません。このサイトの持ち主なら「管理者になる」を押してください。以後、新しく登録した人はあなたが承認するまで遊べなくなります。</p><button class="ob" id="beAdmin">管理者になる</button><p>持ち主でなければ、このまま閉じて持ち主に連絡してください。</p></div>`);
+        d.querySelector('#beAdmin').addEventListener('click', async () => {
+          await db.ref('admins/' + uid).set(true); await db.ref('approved/' + uid).set(true); admin = true; d.remove(); res();
+        });
+      });
+      return;
+    }
+    await db.ref('pending/' + uid).set({ name: profile.name, email, at: Date.now() });
+    await new Promise(res => {
+      const d = overlay(`<div class="box2"><h2 style="font-family:'Shippori Mincho B1',serif">承認待ち</h2><p><b></b> さん、登録ありがとうございます。管理者が承認するとそのまま入れます。この画面は開いたままで大丈夫です。</p><button class="ob sub" id="pwOut">ログアウト</button></div>`);
+      d.querySelector('b').textContent = profile.name;
+      d.querySelector('#pwOut').addEventListener('click', async () => { await db.ref('pending/' + uid).remove(); await firebase.auth().signOut(); location.reload() });
+      const ref = db.ref('approved/' + uid);
+      ref.on('value', s => { if (s.val()) { ref.off(); db.ref('pending/' + uid).remove(); d.remove(); res() } });
+    });
+  }
+  function listenPending(cb) { const r = db.ref('pending'); r.on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(id => ({ id, name: String(v[id].name || '？').slice(0, 12), email: String(v[id].email || ''), at: v[id].at || 0 })).sort((a, b) => a.at - b.at)) }); return () => r.off() }
+  async function approve(id) { await db.ref('approved/' + id).set(true); await db.ref('pending/' + id).remove() }
+  const reject = id => db.ref('pending/' + id).remove();
+  function listenMembers(cb) {
+    const r = db.ref('approved'), names = {};
+    r.on('value', async s => { const ids = Object.keys(s.val() || {}); for (const id of ids) if (!names[id]) names[id] = String((await db.ref('users/' + id + '/name').once('value')).val() || '？').slice(0, 12); cb(ids.map(id => ({ id, name: names[id], me: id === uid }))) });
+    return () => r.off();
+  }
+  const revoke = id => id === uid ? Promise.resolve() : db.ref('approved/' + id).remove();
+
+  // ---------- フレンド ----------
+  const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  async function makeCode() {
+    for (let i = 0; i < 8; i++) {
+      let c = ''; for (let k = 0; k < 6; k++) c += CODE_CH[Math.floor(Math.random() * CODE_CH.length)];
+      let won = false;
+      await db.ref('codes/' + c).transaction(cur => { if (cur) return; won = true; return uid });
+      if (won) { await db.ref('users/' + uid).transaction(p => { if (!p) return p; p.code = c; return p }); return c }
+    }
+  }
+  const fmtCode = c => c ? c.slice(0, 3) + '-' + c.slice(3) : '';
+  // フレンド一覧（プロフィールとオンライン状態つき）を購読
+  function listenFriends(cb) {
+    const subs2 = {}, data = {};
+    const emit = () => cb(Object.keys(subs2).map(id => ({ id, ...(data[id] || {}) })).sort((a, b) => (b.online - a.online) || String(a.name).localeCompare(b.name)));
+    const ref = db.ref('friends/' + uid);
+    ref.on('value', s => {
+      const ids = Object.keys(s.val() || {});
+      for (const id of Object.keys(subs2)) if (!ids.includes(id)) { subs2[id](); delete subs2[id]; delete data[id] }
+      for (const id of ids) if (!subs2[id]) {
+        data[id] = { name: '…', avatar: DEF_AV, title: 'novice', goblets: 0, online: false };
+        const u = db.ref('users/' + id), o = db.ref('online/' + id);
+        u.on('value', x => { const v = x.val() || {}; const g = v.goblets | 0; data[id] = { ...data[id], name: String(v.name || '？').slice(0, 12), avatar: clampAv(v.avatar, g), title: find(TITLES, v.title).g <= g ? find(TITLES, v.title).id : 'novice', goblets: g }; emit() });
+        o.on('value', x => { data[id] = { ...data[id], online: !!x.val() }; emit() });
+        subs2[id] = () => { u.off(); o.off() };
+      }
+      emit();
+    });
+    return () => { ref.off(); Object.values(subs2).forEach(f => f()) };
+  }
+  function listenRequests(cb) {
+    const ref = db.ref('friendreq/' + uid);
+    ref.on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(id => ({ id, name: String(v[id]?.name || '？').slice(0, 12) }))) });
+    return () => ref.off();
+  }
+  async function sendRequest(raw) {
+    const c = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length !== 6) throw new Error('フレンドコードは6文字です（例：ABC-123）');
+    const to = (await db.ref('codes/' + c).once('value')).val();
+    if (!to) throw new Error('そのコードの人は見つかりませんでした');
+    if (to === uid) throw new Error('それは自分のコードです');
+    if ((await db.ref('friends/' + uid + '/' + to).once('value')).val()) throw new Error('もうフレンドです');
+    await db.ref('friendreq/' + to + '/' + uid).set({ name: profile.name, at: Date.now() });
+  }
+  async function acceptRequest(from) {
+    await db.ref('friends/' + uid + '/' + from).set(true);
+    await db.ref('friends/' + from + '/' + uid).set(true);
+    await db.ref('friendreq/' + uid + '/' + from).remove();
+  }
+  const declineRequest = from => db.ref('friendreq/' + uid + '/' + from).remove();
+  async function removeFriend(fid) { await db.ref('friends/' + uid + '/' + fid).remove(); await db.ref('friends/' + fid + '/' + uid).remove() }
+
+  // ルームへの招待（ロビーから送る／どの画面でも受け取れる）
+  function openInvite(room) {
+    const d = overlay(`<div class="box2"><h2 style="font-family:'Shippori Mincho B1',serif">フレンドを招待</h2><p>「${esc(room.gameName)}」のルーム <b>${esc(room.room)}</b> に呼びます。オンラインの人が上に並びます。</p><div class="items wide" id="ivList"><p>読み込み中…</p></div><button class="ob sub" id="ivClose">閉じる</button></div>`);
+    const sent = new Set();
+    const stop = listenFriends(list => {
+      const el = d.querySelector('#ivList');
+      el.innerHTML = list.length ? list.map(f => `<div class="fr">${avatar(f.avatar, 40, f.name)}<div><small>${esc(titleOf(f.title))}</small><b>${esc(f.name)}</b><span class="st${f.online ? ' on' : ''}">${f.online ? '● オンライン' : 'オフライン'}</span></div><button data-id="${esc(f.id)}" ${sent.has(f.id) ? 'disabled' : ''}>${sent.has(f.id) ? '送信済み' : '招待'}</button></div>`).join('') : '<p>まだフレンドがいません。ポータルの「フレンド」からコードを交換してね。</p>';
+    });
+    d.querySelector('#ivList').addEventListener('click', async e => {
+      const b = e.target.closest('button[data-id]'); if (!b) return; const id = b.dataset.id;
+      b.disabled = true; b.textContent = '送信中…';
+      try { await db.ref('invites/' + id + '/' + Math.random().toString(36).slice(2, 10)).set({ from: uid, name: profile.name, room: room.room, key: room.key, game: room.game, gameName: room.gameName, at: Date.now() }); sent.add(id); b.textContent = '送信済み' }
+      catch (err) { b.disabled = false; b.textContent = '招待' }
+    });
+    d.querySelector('#ivClose').addEventListener('click', () => { stop(); d.remove() });
+  }
+  function listenInvites() {
+    const ref = db.ref('invites/' + uid);
+    let shown = '';
+    ref.on('value', s => {
+      const v = s.val() || {}, ids = Object.keys(v).filter(k => Date.now() - (v[k].at || 0) < 30 * 60 * 1000);
+      for (const k of Object.keys(v)) if (!ids.includes(k)) db.ref('invites/' + uid + '/' + k).remove();
+      const id = ids.sort((a, b) => v[b].at - v[a].at)[0];
+      if (!id || id === shown) return; shown = id;
+      const iv = v[id], game = /^[a-z0-9_-]+\.html$/i.test(iv.game || '') ? iv.game : 'index.html';
+      document.querySelector('.inv')?.remove();
+      const el = document.createElement('div'); el.className = 'inv';
+      el.innerHTML = `<p><b></b> から「<span></span>」の招待が届きました</p><button>参加</button><button class="sub">あとで</button>`;
+      el.querySelector('b').textContent = String(iv.name || '？').slice(0, 12); el.querySelector('span').textContent = String(iv.gameName || 'ゲーム').slice(0, 20);
+      if (!document.getElementById('ogInvCss')) { const st = document.createElement('div'); st.id = 'ogInvCss'; st.innerHTML = CSS; st.hidden = true; document.body.appendChild(st) }
+      document.body.appendChild(el);
+      const done = () => { db.ref('invites/' + uid + '/' + id).remove(); el.remove() };
+      el.querySelectorAll('button')[0].addEventListener('click', () => {
+        store.set('dk_room', String(iv.room || 'main').replace(/[^a-z0-9-]/g, '').slice(0, 20));
+        if (/^k[0-9a-f]{24}$/.test(iv.key || '')) store.set('dk_joinkey', iv.key);
+        done(); location.href = game + (location.pathname.endsWith(game) ? '?r=' + Date.now() : '');
+      });
+      el.querySelectorAll('button')[1].addEventListener('click', done);
+    });
+  }
+
   // ---------- 着せかえ部屋 ----------
   function openWardrobe() {
     if (!profile) return;
-    let av = { ...profile.avatar }, tab = 'color', name = profile.name;
+    let av = { ...profile.avatar }, tab = 'color', name = profile.name, title = profile.title;
     const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
-<div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}">
-<div class="tabs"><button type="button" data-t="color" aria-pressed="true">色</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="acc" aria-pressed="false">アクセ</button><button type="button" data-t="face" aria-pressed="false">目</button></div>
+<p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}">
+<div class="tabs"><button type="button" data-t="color" aria-pressed="true">色</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="acc" aria-pressed="false">アクセ</button><button type="button" data-t="face" aria-pressed="false">目</button><button type="button" data-t="title" aria-pressed="false">二つ名</button></div>
 <div class="items" id="wItems"></div><p>ゲームで勝つとゴブレットがもらえて、数に応じて新しい装飾品が解放されます。</p>
 <button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
 <p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
     const $ = s => d.querySelector(s);
     const draw = () => {
       $('#wG').innerHTML = GOBLET + ' ×' + profile.goblets;
+      $('#wTitle').textContent = titleOf(title);
+      if (tab === 'title') {
+        $('#wItems').innerHTML = TITLES.map(x => { const lock = x.g > profile.goblets; return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ${lock ? 'aria-disabled="true"' : ''}><span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>` }).join('');
+        return;
+      }
       const list = tab === 'color' ? COLORS : tab === 'hat' ? HATS : tab === 'face' ? FACES : ACCS;
       $('#wItems').innerHTML = list.map(x => {
         const lock = x.g > profile.goblets, sample = { ...av, [tab]: x.id };
@@ -332,14 +492,15 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     };
     draw();
     d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; d.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() }));
-    $('#wItems').addEventListener('click', e => { const b = e.target.closest('.it'); if (!b || b.classList.contains('lock')) return; av[tab] = b.dataset.id; draw() });
+    $('#wItems').addEventListener('click', e => { const b = e.target.closest('.it'); if (!b || b.classList.contains('lock')) return; if (tab === 'title') title = b.dataset.id; else av[tab] = b.dataset.id; draw() });
     $('#wName').addEventListener('input', e => { name = e.target.value.trim().slice(0, 12) });
     const stop = spin($('#wPrev'), () => av, 170, 'アバター');
     $('#wSave').addEventListener('click', async () => {
       if (!name) { $('#wName').focus(); return }
       const ok = okAv(av), g = profile.goblets;
       for (const [list, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (find(list, ok[k]).g > g) ok[k] = list[0].id;
-      await db.ref('users/' + uid).transaction(p => { if (!p) return p; p.name = name; p.avatar = ok; return p });
+      const tt = find(TITLES, title).g <= g ? title : 'novice';
+      await db.ref('users/' + uid).transaction(p => { if (!p) return p; p.name = name; p.avatar = ok; p.title = tt; return p });
       stop(); d.remove();
     });
     $('#wClose').addEventListener('click', () => { stop(); d.remove() });
@@ -347,7 +508,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
   }
 
   return {
-    ready, avatar, spin, GOBLET, award, openWardrobe,
+    ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
