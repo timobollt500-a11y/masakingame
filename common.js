@@ -55,7 +55,10 @@ window.Orige = (() => {
   const titleOf = id => find(TITLES, id).n;
   const DEF_AV = { color: 'white', hat: 'none', acc: 'none', face: 'derp' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
-  const clampAv = (a, g) => { const o = okAv(a); for (const [l, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (find(l, o[k]).g > g) o[k] = l[0].id; return o };
+  // ゴブレットで買った物だけ使える（0個の物は最初から持っている）
+  const owns = (owned, cat, x) => x.g === 0 || !!(owned && owned[cat + ':' + x.id]);
+  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (!owns(owned, k, find(l, o[k]))) o[k] = l[0].id; return o };
+  const ownTitle = (owned, id) => { const t = find(TITLES, id); return owns(owned, 'title', t) ? t.id : 'novice' };
   const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id });
 
   // ---------- アバター「ぷにっこ」（オリジナル・3Dソフビ風、360度回転） ----------
@@ -308,7 +311,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     }
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0), tt = find(TITLES, v.title); profile = { code: v.code || '', title: tt.g <= gb ? tt.id : 'novice', name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, gb), goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
     await approvalGate(user);
@@ -333,8 +336,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
       if (won) { p.wins = (p.wins | 0) + 1; p.goblets = (p.goblets | 0) + 1 }
       after = p.goblets | 0; return p;
     });
-    const unlocked = []; for (let g = before + 1; g <= after; g++) unlocked.push(...unlockedAt(g));
-    return { counted, goblets: after, unlocked };
+    return { counted, goblets: after, unlocked: [] };
   }
 
   // ---------- 管理者の承認 ----------
@@ -395,7 +397,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
       for (const id of ids) if (!subs2[id]) {
         data[id] = { name: '…', avatar: DEF_AV, title: 'novice', goblets: 0, online: false };
         const u = db.ref('users/' + id), o = db.ref('online/' + id);
-        u.on('value', x => { const v = x.val() || {}; const g = v.goblets | 0; data[id] = { ...data[id], name: String(v.name || '？').slice(0, 12), avatar: clampAv(v.avatar, g), title: find(TITLES, v.title).g <= g ? find(TITLES, v.title).id : 'novice', goblets: g }; emit() });
+        u.on('value', x => { const v = x.val() || {}; const g = v.goblets | 0, ow = v.owned || {}; data[id] = { ...data[id], name: String(v.name || '？').slice(0, 12), avatar: clampAv(v.avatar, ow), title: ownTitle(ow, v.title), goblets: g }; emit() });
         o.on('value', x => { data[id] = { ...data[id], online: !!x.val() }; emit() });
         subs2[id] = () => { u.off(); o.off() };
       }
@@ -473,7 +475,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
 <p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}">
 <div class="tabs"><button type="button" data-t="color" aria-pressed="true">色</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="acc" aria-pressed="false">アクセ</button><button type="button" data-t="face" aria-pressed="false">目</button><button type="button" data-t="title" aria-pressed="false">二つ名</button></div>
-<div class="items" id="wItems"></div><p>ゲームで勝つとゴブレットがもらえて、数に応じて新しい装飾品が解放されます。</p>
+<div class="items" id="wItems"></div><p id="wMsg" style="min-height:1.4em;margin:0;color:#c9a45c"></p><p>ゲームで勝つとゴブレットがもらえます。ゴブレットを使って装飾品や二つ名を買えます（買った物はずっと使えます）。</p>
 <button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
 <p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
     const $ = s => d.querySelector(s);
@@ -481,25 +483,36 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
       $('#wG').innerHTML = GOBLET + ' ×' + profile.goblets;
       $('#wTitle').textContent = titleOf(title);
       if (tab === 'title') {
-        $('#wItems').innerHTML = TITLES.map(x => { const lock = x.g > profile.goblets; return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ${lock ? 'aria-disabled="true"' : ''}><span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>` }).join('');
+        $('#wItems').innerHTML = TITLES.map(x => { const lock = !owns(profile.owned, 'title', x); return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>` }).join('');
         return;
       }
       const list = tab === 'color' ? COLORS : tab === 'hat' ? HATS : tab === 'face' ? FACES : ACCS;
       $('#wItems').innerHTML = list.map(x => {
-        const lock = x.g > profile.goblets, sample = { ...av, [tab]: x.id };
-        return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" ${lock ? 'aria-disabled="true"' : ''}>${avatar(sample, 56, x.n)}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>`;
+        const lock = !owns(profile.owned, tab, x), sample = { ...av, [tab]: x.id };
+        return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" >${avatar(sample, 56, x.n)}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>`;
       }).join('');
     };
     draw();
     d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; d.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() }));
-    $('#wItems').addEventListener('click', e => { const b = e.target.closest('.it'); if (!b || b.classList.contains('lock')) return; if (tab === 'title') title = b.dataset.id; else av[tab] = b.dataset.id; draw() });
+    let arm = '';
+    const listOf = t => t === 'title' ? TITLES : t === 'color' ? COLORS : t === 'hat' ? HATS : t === 'face' ? FACES : ACCS;
+    const pick = id => { if (tab === 'title') title = id; else av[tab] = id };
+    $('#wItems').addEventListener('click', async e => {
+      const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id, x = find(listOf(tab), id);
+      if (!b.classList.contains('lock')) { arm = ''; $('#wMsg').textContent = ''; pick(id); draw(); return }
+      if (tab !== 'title') { av[tab] = id; draw() } // 試着
+      if (profile.goblets < x.g) { arm = ''; $('#wMsg').textContent = `「${x.n}」は ${x.g}個。あと${x.g - profile.goblets}個たりません（試着中）`; return }
+      const key = tab + ':' + id;
+      if (arm !== key) { arm = key; $('#wMsg').textContent = `もう一度タップで「${x.n}」をゴブレット${x.g}個で買う`; return }
+      arm = ''; let ok = false, ng = 0;
+      await db.ref('users/' + uid).transaction(p => { ok = false; if (!p) return p; if ((p.goblets | 0) < x.g) return; p.goblets = (p.goblets | 0) - x.g; p.owned = p.owned || {}; p.owned[key] = true; ok = true; ng = p.goblets; return p });
+      if (ok) { profile.owned = { ...profile.owned, [key]: true }; profile.goblets = ng; pick(id); $('#wMsg').textContent = `「${x.n}」を手に入れた！`; draw() } else $('#wMsg').textContent = '買えませんでした。もう一度ためしてね';
+    });
     $('#wName').addEventListener('input', e => { name = e.target.value.trim().slice(0, 12) });
     const stop = spin($('#wPrev'), () => av, 170, 'アバター');
     $('#wSave').addEventListener('click', async () => {
       if (!name) { $('#wName').focus(); return }
-      const ok = okAv(av), g = profile.goblets;
-      for (const [list, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (find(list, ok[k]).g > g) ok[k] = list[0].id;
-      const tt = find(TITLES, title).g <= g ? title : 'novice';
+      const ok = clampAv(av, profile.owned), tt = ownTitle(profile.owned, title);
       await db.ref('users/' + uid).transaction(p => { if (!p) return p; p.name = name; p.avatar = ok; p.title = tt; return p });
       stop(); d.remove();
     });

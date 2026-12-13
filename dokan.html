@@ -133,7 +133,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end">ver 14（写真の引き継ぎ）</p>
+      <p class="hint" style="text-align:end">ver 15（ルール修正）</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード一覧</h2>
@@ -315,8 +315,8 @@ const T={
  bomb:{n:'こねこ爆発',c:'#2a2440',f:'#ff5a4e',d:'引いたら「爆弾処理」がないと脱落。'},
  defuse:{n:'爆弾処理',c:'#2a9d57',d:'こねこ爆発を引いたとき自動で使う。こねこ爆発を山札の好きな場所へ戻せる。'},
  nope:{n:'ダメ',c:'#e8343b',d:'いつでも出せる。直前のアクションを無効にする（重ねて出すと取り消しの取り消し）。'},
- attack:{n:'アタック',c:'#e9731a',d:'山札を引かずにターン終了。次の人は2ターン連続になる。'},
- skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを1回終える。'},
+ attack:{n:'アタック',c:'#e9731a',d:'山札を引かずにターン終了。次の人は2ターン連続になる（アタックは重ならず、受けた側が出すと残りを消して次の人へ2ターン）。'},
+ skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを終える。アタックを受けていても、残りのターンごと終わって次の人へ。'},
  favor:{n:'いいね',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
  shuffle:{n:'シャッフル',c:'#7553cf',d:'山札をよく混ぜる。'},
  future:{n:'みらいよち',c:'#1694aa',d:'山札の上3枚をこっそり見る。'},
@@ -373,7 +373,7 @@ const driverId=st=>st.players.find(p=>!p.cpu)?.id;
 function kindOf(ts){
  if(!ts.length)return null;
  if(ts.length===1)return ACTS.includes(ts[0])?ts[0]:null;
- if(ts.length<=3&&ts.every(t=>t===ts[0])&&ts[0]!=='bomb')return ts.length===2?'pair':'triple';
+ if(ts.length<=3&&ts.every(t=>t===ts[0])&&CATS.includes(ts[0]))return ts.length===2?'pair':'triple';
  return null;
 }
 // shared moves, usable by a person or by a CPU
@@ -423,7 +423,7 @@ function startGame(st){
  add('nope',5);add('attack',4);add('skip',4);add('favor',4);add('shuffle',4);add('future',5);CATS.forEach(c=>add(c,4));
  shuf(d);
  st.players.forEach(p=>{p.hand=['defuse',...d.splice(0,7)];p.out=false});
- add('defuse',2);add('bomb',n-1);shuf(d);
+ add('defuse',1);add('bomb',n-1);shuf(d);
  Object.assign(st,{used:0,phase:'play',deck:d,discard:[],turn:Math.floor(Math.random()*n),turnsLeft:1,pending:null,wait:null,peek:null,drawn:null,winner:null,log:[],gid:rid()});
  ev(st,{t:'deal'});
  log(st,`ゲーム開始！ こねこ爆発は${n-1}枚。${st.players[st.turn].name} からスタート`);
@@ -432,10 +432,10 @@ function resolve(pid){
  return act(st=>{
   const q=st?.pending;if(!q||q.id!==pid||now()<q.deadline-300)return null;
   st.pending=null;
-  if(q.nopes%2){log(st,`「${T[q.cards[0]].n}」は無効になった`);return st}
+  if(q.nopes%2){if(q.kind!=='future'&&st.players[st.turn]?.id===q.by)st.used=Math.max(0,(st.used|0)-1);log(st,`「${T[q.cards[0]].n}」は無効になった（${nm(st,q.by)} はもう一度カードを使える）`);return st}
   const a=nm(st,q.by),tp=q.target?P(st,q.target):null,me2=P(st,q.by);
-  if(q.kind==='attack'){const n=st.turnsLeft>1?st.turnsLeft+2:2;st.turn=nextIdx(st,st.turn);st.turnsLeft=n;st.used=0;log(st,`アタック！ ${st.players[st.turn].name} は${n}ターン連続`)}
-  else if(q.kind==='skip'){endTurn(st);log(st,`${a} はスキップした`)}
+  if(q.kind==='attack'){st.turn=nextIdx(st,st.turn);st.turnsLeft=2;st.used=0;log(st,`アタック！ ${st.players[st.turn].name} は2ターン連続`)}
+  else if(q.kind==='skip'){const left=st.turnsLeft>1;st.turn=nextIdx(st,st.turn);st.turnsLeft=1;st.used=0;log(st,`${a} はスキップした${left?'（残りのターンもまとめて終了）':''}`)}
   else if(q.kind==='shuffle'){shuf(st.deck);log(st,'山札がシャッフルされた');ev(st,{t:'shuffle'})}
   else if(q.kind==='future'){st.peek={pid:q.by,id:q.id};log(st,`${a} は未来をのぞいた…`)}
   else if(q.kind==='favor'){if(tp&&!tp.out&&tp.hand.length){st.wait={type:'favor',from:tp.id,to:q.by}}else log(st,'あげられるカードがなかった')}
@@ -653,8 +653,8 @@ function zoomBtns(){
  const my=S&&P(S,me);if(!my||my.out||my.hand[zoomI]!==zoomT){closeZoom();return}
  const t=zoomT,cnt=my.hand.filter(x=>x===t).length,spent=usedUp(S,t),ca=canAct(S)&&!spent,b=[];
  if(ca&&ACTS.includes(t))b.push(`<button class="btn go" data-a="zplay" data-k="1">このカードを使う</button>`);
- if(ca&&t!=='bomb'&&cnt>=2)b.push(`<button class="btn go" data-a="zplay" data-k="2">2枚組で使う（相手から1枚うばう）</button>`);
- if(ca&&t!=='bomb'&&cnt>=3)b.push(`<button class="btn go" data-a="zplay" data-k="3">3枚組で使う（指名してうばう）</button>`);
+ if(ca&&CATS.includes(t)&&cnt>=2)b.push(`<button class="btn go" data-a="zplay" data-k="2">2枚組で使う（相手から1枚うばう）</button>`);
+ if(ca&&CATS.includes(t)&&cnt>=3)b.push(`<button class="btn go" data-a="zplay" data-k="3">3枚組で使う（指名してうばう）</button>`);
  if(t==='nope'&&S.pending)b.push(`<button class="btn go" data-a="nope">ダメ！を出す</button>`);
  if(!b.length)b.push(`<p class="hint">${canAct(S)&&spent&&t!=='defuse'&&t!=='nope'?'このターンはもうカードの効果を使いました（みらいよちは何回でもOK）。山札を引いてね':t==='defuse'?'こねこ爆発を引いたとき自動で使われます':t==='nope'?'だれかがカードを出したときに使えます':ca?'同じカードが2枚以上あると組にして使えます':'自分の番になったら使えます'}</p>`);
  b.push(`<button class="btn" data-a="zclose">閉じる</button>`);
