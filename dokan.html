@@ -78,6 +78,13 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 
 <style>
 .hero{background:repeating-conic-gradient(from 0deg at 50% 62%,var(--ray) 0 9deg,transparent 9deg 18deg);padding:28px 16px 20px;text-align:center}
+.hero{position:relative}
+.hero.photo{background:linear-gradient(180deg,rgb(10 8 30/.25),rgb(10 8 30/.1) 40%,rgb(23 18 58/.92) 92%),var(--hp) center/cover no-repeat}
+.hero.photo svg{visibility:hidden}
+.hero.photo h1,.hero.photo p,.hero.photo .home{color:#fff3d6;text-shadow:0 2px 8px rgb(0 0 0/.9)}
+.hcam{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:2px solid #ffcf3f;background:rgb(15 12 40/.7);font-size:20px;display:grid;place-items:center;cursor:pointer;z-index:2}
+.hcam[hidden]{display:none}
+#heroC{display:block;width:100%;height:auto;border-radius:12px;border:3px solid var(--line);touch-action:none;background:#000;margin:10px 0}
 .hero svg{width:min(100%,420px);height:auto;display:block;margin:0 auto}
 .hero h1{font-size:clamp(34px,9vw,52px);margin-top:6px}
 .hero p{margin:0 auto;max-width:30em}
@@ -101,7 +108,8 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .cl{display:flex;gap:14px;align-items:center}.cl p{margin:0}
 </style>
 <section id="lobby">
-  <div class="hero">
+  <div class="hero" id="hero">
+    <button class="hcam" id="hcam" hidden aria-label="背景の写真を変える">📷</button>
     <a class="home" href="./">← masakingameへ</a>
     <svg viewBox="0 0 320 180" aria-hidden="true">
       <ellipse cx="160" cy="168" rx="130" ry="10" fill="#1d1a2e" opacity=".18"/>
@@ -125,7 +133,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end">ver 11（写真の自動補正・裏面）</p>
+      <p class="hint" style="text-align:end">ver 13（タイトル背景）</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード一覧</h2>
@@ -308,14 +316,14 @@ const T={
  nope:{n:'ダメ',c:'#e8343b',d:'いつでも出せる。直前のアクションを無効にする（重ねて出すと取り消しの取り消し）。'},
  attack:{n:'アタック',c:'#e9731a',d:'山札を引かずにターン終了。次の人は2ターン連続になる。'},
  skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを1回終える。'},
- favor:{n:'おねだり',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
+ favor:{n:'いいね',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
  shuffle:{n:'シャッフル',c:'#7553cf',d:'山札をよく混ぜる。'},
  future:{n:'みらいよち',c:'#1694aa',d:'山札の上3枚をこっそり見る。'},
- c1:{n:'ねぼすけねこ',c:'#7f64b8',cat:'<path d="M18 37q5 4 10 0M36 37q5 4 10 0" stroke="#1d1a2e" stroke-width="3" fill="none"/><path d="M29 44h6l-3 3z" fill="#1d1a2e"/><text x="47" y="24" font-size="13" font-weight="800" fill="#1d1a2e">z</text>'},
- c2:{n:'めがねねこ',c:'#2f8c86',cat:EY+'<g fill="none" stroke="#1d1a2e" stroke-width="3"><circle cx="23" cy="37" r="8"/><circle cx="41" cy="37" r="8"/></g>'},
- c3:{n:'リボンねこ',c:'#c0587a',cat:EY+'<path d="M38 12l9 5-9 5zM56 12l-9 5 9 5z" fill="#e8343b" stroke="#1d1a2e" stroke-width="2"/>'},
- c4:{n:'はちまきねこ',c:'#a8661e',cat:EY+'<rect x="9" y="23" width="46" height="7" fill="#e8343b"/>'},
- c5:{n:'おうさまねこ',c:'#567a2a',cat:EY+'<path d="M20 3l6 8 6-8 6 8 6-8v13H20z" fill="#ffcc33" stroke="#1d1a2e" stroke-width="2"/>'}
+ c1:{n:'スイカねこ',c:'#7f64b8',cat:'<path d="M18 37q5 4 10 0M36 37q5 4 10 0" stroke="#1d1a2e" stroke-width="3" fill="none"/><path d="M29 44h6l-3 3z" fill="#1d1a2e"/><text x="47" y="24" font-size="13" font-weight="800" fill="#1d1a2e">z</text>'},
+ c2:{n:'じゃがねこ',c:'#2f8c86',cat:EY+'<g fill="none" stroke="#1d1a2e" stroke-width="3"><circle cx="23" cy="37" r="8"/><circle cx="41" cy="37" r="8"/></g>'},
+ c3:{n:'ひげねこ',c:'#c0587a',cat:EY+'<path d="M38 12l9 5-9 5zM56 12l-9 5 9 5z" fill="#e8343b" stroke="#1d1a2e" stroke-width="2"/>'},
+ c4:{n:'タコスネコ',c:'#a8661e',cat:EY+'<rect x="9" y="23" width="46" height="7" fill="#e8343b"/>'},
+ c5:{n:'虹を吐くねこ',c:'#567a2a',cat:EY+'<path d="M20 3l6 8 6-8 6 8 6-8v13H20z" fill="#ffcc33" stroke="#1d1a2e" stroke-width="2"/>'}
 };
 const CATS=['c1','c2','c3','c4','c5'];
 CATS.forEach(c=>{T[c].d='効果なし。同じカード2枚組で相手から1枚ランダムにうばう。3枚組なら欲しいカードを指名してうばう。'});
@@ -506,7 +514,7 @@ function capOf(st,q){
  const tn=q.target?nm(st,q.target):'';
  if(q.kind==='pair')return `2枚組 → ${tn}`;
  if(q.kind==='triple')return `3枚組 → ${tn}に「${T[q.named].n}」を指名`;
- if(q.kind==='favor')return `おねだり → ${tn}`;
+ if(q.kind==='favor')return `いいね → ${tn}`;
  return T[q.kind].n+'！';
 }
 function detect(){
@@ -665,7 +673,7 @@ function renderOv(){
    html=`<h2>爆弾処理 成功！</h2><p>「こねこ爆発」を山札（${n}枚）のどこに戻す？ 場所はほかの人には見えません。</p><div class="list">${opts.map(([v,l])=>`<button class="btn" data-a="pos" data-v="${v}">${l}</button>`).join('')}<button class="btn go" data-a="pos" data-v="-1">ランダム</button></div>`;
   }else if(w&&w.type==='favor'&&w.from===me&&my){
    key='fav'+my.hand.join();
-   html=`<h2>${esc(nm(st,w.to))} におねだりされた</h2><p>あげるカードを1枚タップしてね。</p><div class="cards">${my.hand.map((t,i)=>pickCard(t,`data-a="give" data-i="${i}" data-t="${t}"`)).join('')}</div>`;
+   html=`<h2>${esc(nm(st,w.to))} から「いいね」された</h2><p>あげるカードを1枚タップしてね。</p><div class="cards">${my.hand.map((t,i)=>pickCard(t,`data-a="give" data-i="${i}" data-t="${t}"`)).join('')}</div>`;
   }else if(st.peek&&st.peek.pid===me&&shownPeek!==st.peek.id&&st.players[st.turn]?.id===me){
    key='peek'+st.peek.id;
    const top=st.deck.slice(0,3);
@@ -930,6 +938,28 @@ setInterval(()=>{
 
 function applyBack(){let el=$('#backCss');if(!el){el=document.createElement('style');el.id='backCss';document.head.appendChild(el)}
  el.textContent=ART.back?`.back{background:#120e2b url("${ART.back.img}") center/cover no-repeat !important;box-shadow:inset 0 0 0 2px rgb(0 0 0/.35) !important}.back svg{display:none}`:''}
+// ---- タイトルの背景写真（管理者だけが変更、仲間全員に表示） ----
+function applyHero(v){const h=$('#hero');if(v&&okImg(v)){h.style.setProperty('--hp',`url("${v}")`);h.classList.add('photo')}else{h.style.removeProperty('--hp');h.classList.remove('photo')}}
+let heroImg=null;
+function openHero(){
+ const st={img:null,z:1,ox:0,oy:0};
+ $('#artEd').innerHTML=`<div class="sh"><h2>タイトルの背景</h2><p class="hint">写真を選んで、指でずらし、スライダーで大きさを合わせてね。ねこのイラストの代わりに写真が入ります。</p>
+ <label class="btn go fbtn">写真を撮る・選ぶ<input type="file" accept="image/*" id="heroF"></label>
+ <div id="heroBox" hidden><canvas id="heroC"></canvas><label class="zl">大きさ<input type="range" id="heroZ" min="1" max="4" step="0.01" value="1"></label>
+ <label class="chk"><input type="checkbox" id="heroA" checked>明るさ・色を自動で整える</label>
+ <button class="btn go" id="heroS" style="width:100%">この写真にする</button></div>
+ <div class="list">${heroImg?'<button class="btn" id="heroR">元の背景に戻す</button>':''}<button class="btn" id="heroX">閉じる</button></div></div>`;
+ $('#artEd').hidden=false;
+ const c=$('#heroC'),close=()=>{$('#artEd').hidden=true;$('#artEd').innerHTML=''};
+ const draw=()=>{if(!st.img)return;c.width=720;c.height=720;const im=st.img,W=720,H=720,k=Math.max(W/im.width,H/im.height)*st.z,w=im.width*k,h=im.height*k,mx=(w-W)/2,my=(h-H)/2;st.ox=Math.max(-mx,Math.min(mx,st.ox));st.oy=Math.max(-my,Math.min(my,st.oy));const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);g.drawImage(im,(W-w)/2+st.ox,(H-h)/2+st.oy,w,h)};
+ $('#heroX').onclick=close;
+ $('#heroF').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{st.img=im;st.z=1;st.ox=0;st.oy=0;$('#heroZ').value=1;$('#heroBox').hidden=false;draw()};im.onerror=()=>toast('この画像は読み込めませんでした');im.src=URL.createObjectURL(f)};
+ $('#heroZ').oninput=e=>{st.z=+e.target.value;draw()};
+ let dr=null;c.onpointerdown=e=>{dr={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!dr)return;const k=c.width/c.clientWidth;st.ox+=(e.clientX-dr.x)*k;st.oy+=(e.clientY-dr.y)*k;dr={x:e.clientX,y:e.clientY};draw()};c.onpointerup=c.onpointercancel=()=>dr=null;
+ $('#heroS').onclick=()=>{if(!st.img||!fdb)return;draw();if($('#heroA').checked)autoTone(c);let q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>220000&&q>.4){q-=.08;u=c.toDataURL('image/jpeg',q)}fdb.ref('portal-art/dokan-hero').set(u).then(()=>{toast('背景を変えました');close()}).catch(e=>toast('保存できませんでした：'+(e.code||e.message)))};
+ const r=$('#heroR');if(r)r.onclick=()=>{if(r.dataset.arm){fdb.ref('portal-art/dokan-hero').remove().then(()=>{toast('元の背景に戻しました');close()})}else{r.dataset.arm=1;r.textContent='本当に戻す？'}};
+}
+$('#hcam').addEventListener('click',openHero);
 function renderCards(){
  $('#cardList').innerHTML=ORDER.filter(t=>!CATS.includes(t)||t==='c1').map(t=>`<div class="cl">${tc(t)}<p><b>${t==='c1'?'ねこカード（5種類）':T[t].n}</b><br>${T[t].d}</p></div>`).join('');
  $('#artGrid').innerHTML=ORDER.map(t=>`<button data-a="art" data-v="${t}">${tc(t)}<span>${ART[t]?'写真に変更済み':'元の絵'}</span></button>`).join('')+`<button data-a="art" data-v="back">${BACK}<span>裏面${ART.back?'（写真）':''}</span></button>`;
@@ -943,6 +973,8 @@ renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
  Orige.onProfile(p=>{renderMe();if(S?.phase==='lobby'&&P(S,me)){const q=P(S,me);if(q.name!==p.name||JSON.stringify(q.av)!==JSON.stringify(p.avatar))act(st=>{const x=st&&st.phase==='lobby'&&P(st,me);if(!x)return null;x.name=p.name;x.av=p.avatar;return st})}});
  artRef=fdb.ref('dokan-art/'+KEY);
+ fdb.ref('portal-art/dokan-hero').on('value',s=>{heroImg=s.val();applyHero(heroImg)},()=>{});
+ if(Orige.isAdmin())$('#hcam').hidden=false;
  artRef.on('value',s=>{const v=s.val()||{};ART={};for(const t of ARTK){const a=v[t];if(a&&okImg(a.img))ART[t]={img:a.img,full:!!a.full}}renderCards();render()});
  fdb.ref('.info/connected').on('value',s=>{if(s.val()&&presRef){presRef.onDisconnect().remove();presRef.set(true)}});
  connect(LS.get('dk_room','main'));
