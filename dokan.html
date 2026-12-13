@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffcf3f,#191430);--ink:light-dark(#1d1a2e,#fff3d6);--pan:light-dark(#fff4d1,#272044);--line:light-dark(#1d1a2e,#4d4180);--ray:light-dark(#ffdc6e,#211a3e);--mute:light-dark(#6b5420,#b9acd9);--red:#e8343b;--gold:#ffcf3f;--night:#17123a;--cw:clamp(64px,19vw,84px)}
+:root{color-scheme:light dark;--bg:light-dark(#ffcf3f,#191430);--ink:light-dark(#1d1a2e,#fff3d6);--pan:light-dark(#fff4d1,#272044);--line:light-dark(#1d1a2e,#4d4180);--ray:light-dark(#ffdc6e,#211a3e);--mute:light-dark(#6b5420,#b9acd9);--red:#e8343b;--gold:#ffcf3f;--night:#17123a;--cw:clamp(60px,17vw,84px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -100,11 +100,11 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end">ver 4（卓レイアウト・演出つき）</p>
+      <p class="hint" style="text-align:end">ver 5（手札の向きつき）</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード一覧</h2>
-      <p class="hint">自分の番に好きなだけカードを出し、最後に山札を1枚引いて終了。出されたカードには、誰でも「ちょっと待った」で割り込めます。</p>
+      <p class="hint">自分の番に好きなだけカードを出し、最後に山札を1枚引いて終了。出されたカードには、誰でも「ダメ」で割り込めます。</p>
       <div id="cardList"></div>
     </div>
   </div>
@@ -122,18 +122,25 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 #board{flex:1;min-height:0;max-width:760px;width:100%;margin:0 auto}
 #felt{position:absolute;left:4%;right:4%;top:14%;bottom:10%;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,#4a37a8 0%,#2d2278 55%,#221a5e 100%);border:7px solid #120e2b;box-shadow:0 0 0 3px rgb(255 207 63/.35),0 24px 50px rgb(0 0 0/.55),inset 0 10px 40px rgb(0 0 0/.35)}
 #felt::after{content:"";position:absolute;inset:9%;border-radius:50%;border:2px dashed rgb(255 255 255/.1)}
-.seat{position:absolute;width:86px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;transition:opacity .3s}
-.pos-T{top:0;left:50%;margin-left:-43px}
-.pos-TL{top:4%;left:4%}.pos-TR{top:4%;right:4%}
-.pos-L{top:42%;left:0}.pos-R{top:42%;right:0}
-.fan{position:relative;height:40px;width:86px;display:flex;justify-content:center;align-items:flex-end}
-.fan .back{margin-left:-13px;transform-origin:50% 120%}
+.seat{position:absolute;display:flex;align-items:center;gap:0;transition:opacity .3s}
+.pos-T{flex-direction:column}
+.pos-L,.pos-TL{flex-direction:row}.pos-R,.pos-TR{flex-direction:row-reverse}
+.pos-TL,.pos-TR{align-items:flex-start}
+.pos-T{top:0;left:50%;transform:translateX(-50%)}
+.pos-TL{top:1%;left:1%}.pos-TR{top:1%;right:1%}
+.pos-L{top:37%;left:2px}.pos-R{top:37%;right:2px}
+.who{display:flex;flex-direction:column;align-items:center;width:74px;text-align:center}
+.fanbox{position:relative;width:86px;height:48px}
+.pos-L .fanbox,.pos-R .fanbox{width:44px;height:88px}
+.pos-TL .fanbox,.pos-TR .fanbox{width:66px;height:84px;margin-top:6px}
+.fan{position:absolute;left:50%;top:50%;width:86px;height:40px;display:flex;justify-content:center;align-items:flex-end;transform:translate(-50%,-50%) rotate(var(--rot))}
+.fan .back{margin-left:-15px;transform-origin:50% 120%}
 .fan .back:first-child{margin-left:0}
-.cnt{position:absolute;right:-2px;top:-6px;min-width:28px;height:28px;padding:0 6px;border-radius:99px;background:#ffcf3f;color:#1d1a2e;font-weight:800;font-size:15px;display:grid;place-items:center;border:2px solid #1d1a2e;z-index:2}
+.cnt{position:absolute;right:-12px;top:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:99px;background:#ffcf3f;color:#1d1a2e;font-family:"M PLUS Rounded 1c";font-weight:800;font-size:14px;display:grid;place-items:center;border:2px solid #1d1a2e;z-index:2}
 .cnt.bump{animation:bump .5s}
 @keyframes bump{40%{transform:scale(1.5)}}
-.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:"Mochiy Pop One";background:var(--a);color:#1d1a2e;font-size:15px;border:2px solid #1d1a2e;margin-top:2px}
-.seat b{font-size:13px;line-height:1.2;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:"Mochiy Pop One";background:var(--a);color:#1d1a2e;font-size:15px;border:2px solid #1d1a2e;margin-top:2px}
+.seat b{font-size:13px;line-height:1.2;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seat small{font-size:13px;color:#b9acd9;line-height:1.2;min-height:16px}
 .seat em{font-style:normal;color:#1d1a2e;background:#b9acd9;border-radius:6px;padding:0 4px;margin-left:2px}
 .seat.turn .av{box-shadow:0 0 0 3px #ffcf3f,0 0 22px 4px rgb(255 207 63/.75);animation:pulse 1.2s ease-in-out infinite}
@@ -191,7 +198,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       </div>
       <ul id="log"></ul>
     </div>
-    <div id="pend" hidden><div id="pcard"></div><div><p id="ptext"></p><div class="bar"><i id="cd"></i></div><button class="btn go" data-a="nope" id="nopeBtn">ちょっと待った！</button></div></div>
+    <div id="pend" hidden><div id="pcard"></div><div><p id="ptext"></p><div class="bar"><i id="cd"></i></div><button class="btn go" data-a="nope" id="nopeBtn">ダメ！</button></div></div>
   </div>
   <div id="me"><div class="plate"><b id="myName"></b><span id="hint"></span></div><div id="hand"></div></div>
 </section>
@@ -254,7 +261,7 @@ const EY='<use href="#i-eyes"/>';
 const T={
  bomb:{n:'こねこ爆発',c:'#2a2440',f:'#ff5a4e',d:'引いたら「爆弾処理」がないと脱落。'},
  defuse:{n:'爆弾処理',c:'#2a9d57',d:'こねこ爆発を引いたとき自動で使う。こねこ爆発を山札の好きな場所へ戻せる。'},
- nope:{n:'ちょっと待った',c:'#e8343b',d:'いつでも出せる。直前のアクションを無効にする（重ねて出すと取り消しの取り消し）。'},
+ nope:{n:'ダメ',c:'#e8343b',d:'いつでも出せる。直前のアクションを無効にする（重ねて出すと取り消しの取り消し）。'},
  attack:{n:'アタック',c:'#e9731a',d:'山札を引かずにターン終了。次の人は2ターン連続になる。'},
  skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを1回終える。'},
  favor:{n:'おねだり',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
@@ -338,7 +345,7 @@ function nopeFor(st,who){
  const p=st&&P(st,who),q=st?.pending;if(!q||!p||p.out||now()>q.deadline+300)return null;
  const i=p.hand.indexOf('nope');if(i<0)return null;
  p.hand.splice(i,1);st.discard.push('nope');q.nopes++;q.nopeBy=who;q.deadline=now()+WIN;
- log(st,`${p.name}：ちょっと待った！`);return st;
+ log(st,`${p.name}：ダメ！`);return st;
 }
 function placeBomb(st,who,v){
  const w=st?.wait;if(!w||w.type!=='defuse'||w.from!==who)return null;
@@ -470,7 +477,7 @@ function detect(){
  else if(q&&(q.nopes||0)>seenNopes){seenNopes=q.nopes;if(!init){
   discHold++;
   fx({run:()=>{const a=fly(tc('nope'),rectOf(q.nopeBy),rectOf('disc'),{dur:420,s0:.6,s1:.9});if(a)a.onfinish=()=>{a.effect.target.remove();landDisc()};else landDisc()},ms:300});
-  fx({who:nm(st,q.nopeBy),card:'nope',cap:'ちょっと待った！',cls:'stamp',ms:1200});
+  fx({who:nm(st,q.nopeBy),card:'nope',cap:'ダメ！',cls:'stamp',ms:1200});
  }}
  const d=st.drawn;
  if(d&&d.id!==seenDrawn){seenDrawn=d.id;if(!init){
@@ -484,7 +491,7 @@ function detect(){
 function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
- if(!o){fxBusy=false;f.hidden=true;f.className='fx';return}
+ if(!o){fxBusy=false;discHold=0;f.hidden=true;f.className='fx';if(S&&S.phase!=='lobby')renderDisc(false);return}
  fxBusy=true;
  if(o.run){f.hidden=true;try{o.run()}catch(e){}setTimeout(nextFx,calm.matches?0:o.ms);return}
  f.className='fx '+(o.cls||'');
@@ -532,7 +539,8 @@ function renderGame(){
   const fan=Array.from({length:show},(_,j)=>`<span class="back xs" style="transform:rotate(${(j-mid)*9}deg) translateY(${Math.abs(j-mid)*1.5}px)"></span>`).join('');
   const bump=prevCnt[p.id]!==undefined&&prevCnt[p.id]!==c?' bump':'';
   const note=p.out?'脱落':(live&&p.id===cur?.id?(st.turnsLeft>1?`番・あと${st.turnsLeft}`:'番'):'')+(!p.cpu&&presAt&&!online.has(p.id)?' オフライン':'');
-  return `<div class="seat pos-${pos[k]} ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="fan">${fan}${p.out?'':`<span class="cnt${bump}">${c}</span>`}</div><span class="av" style="--a:${AV[i%5]}">${p.cpu?'C':esc([...p.name][0]||'?')}</span><b>${esc(p.name)}${p.cpu?'<em>CPU</em>':''}</b><small>${esc(note)}</small></div>`;
+  const rot={T:180,TL:125,TR:-125,L:90,R:-90}[pos[k]]||0;
+  return `<div class="seat pos-${pos[k]} ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="who"><span class="av" style="--a:${AV[i%5]}">${p.cpu?'C':esc([...p.name][0]||'?')}${p.out?'':`<span class="cnt${bump}">${c}</span>`}</span><b>${esc(p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div><div class="fanbox"><div class="fan" style="--rot:${rot}deg">${fan}</div></div></div>`;
  }).join('');
  st.players.forEach(p=>prevCnt[p.id]=p.hand.length);
  let tx='';
@@ -550,7 +558,7 @@ function renderGame(){
  if(q){
   $('#pcard').innerHTML=tc(q.cards[0]);
   let s=`${nm(st,q.by)}：${capOf(st,q)}`;
-  if(q.nopes)s+=`　ちょっと待った×${q.nopes}（今は${q.nopes%2?'無効':'有効'}）`;
+  if(q.nopes)s+=`　ダメ×${q.nopes}（今は${q.nopes%2?'無効':'有効'}）`;
   $('#ptext').textContent=s;
   $('#nopeBtn').hidden=!(my&&!my.out&&my.hand.includes('nope'));
  }
@@ -585,7 +593,7 @@ function zoomBtns(){
  if(ca&&ACTS.includes(t))b.push(`<button class="btn go" data-a="zplay" data-k="1">このカードを使う</button>`);
  if(ca&&t!=='bomb'&&cnt>=2)b.push(`<button class="btn go" data-a="zplay" data-k="2">2枚組で使う（相手から1枚うばう）</button>`);
  if(ca&&t!=='bomb'&&cnt>=3)b.push(`<button class="btn go" data-a="zplay" data-k="3">3枚組で使う（指名してうばう）</button>`);
- if(t==='nope'&&S.pending)b.push(`<button class="btn go" data-a="nope">ちょっと待った！を出す</button>`);
+ if(t==='nope'&&S.pending)b.push(`<button class="btn go" data-a="nope">ダメ！を出す</button>`);
  if(!b.length)b.push(`<p class="hint">${t==='defuse'?'こねこ爆発を引いたとき自動で使われます':t==='nope'?'だれかがカードを出したときに使えます':ca?'同じカードが2枚以上あると組にして使えます':'自分の番になったら使えます'}</p>`);
  b.push(`<button class="btn" data-a="zclose">閉じる</button>`);
  const z=$('#zbtns');if(z)z.innerHTML=b.join('');
