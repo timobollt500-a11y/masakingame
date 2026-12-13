@@ -133,7 +133,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end">ver 13（タイトル背景）</p>
+      <p class="hint" style="text-align:end">ver 14（写真の引き継ぎ）</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード一覧</h2>
@@ -145,6 +145,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">カードをタップして写真を撮ると、四隅を見つけてまっすぐに直し、そのカードの絵が変わります。裏面も変えられます。「まとめて撮影」なら、レシートのように1枚ずつ続けて撮れます。写真は承認された仲間だけに表示されます。</p>
       <button class="btn go" data-a="artBatch" style="width:100%;margin:6px 0 14px">まとめて撮影</button>
       <div id="artGrid"></div>
+      <button class="btn" id="migBtn" hidden style="width:100%;margin-top:14px">前の合言葉で撮った写真を引き継ぐ</button>
     </div>
   </div>
 </section>
@@ -960,6 +961,25 @@ function openHero(){
  const r=$('#heroR');if(r)r.onclick=()=>{if(r.dataset.arm){fdb.ref('portal-art/dokan-hero').remove().then(()=>{toast('元の背景に戻しました');close()})}else{r.dataset.arm=1;r.textContent='本当に戻す？'}};
 }
 $('#hcam').addEventListener('click',openHero);
+// ---- 合言葉時代に撮った写真を、今の保存場所へ引き継ぐ ----
+async function oldKeyHash(k){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('orige:'+k));return 'k'+[...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function migrateArt(pass,loud){
+ if(!fdb||!pass)return;const old=await oldKeyHash(pass);if(old===KEY)return;
+ let v=null;try{v=(await fdb.ref('dokan-art/'+old).once('value')).val()}catch(e){if(loud)toast('読み込めませんでした：'+(e.code||e.message));return}
+ if(!v){if(loud)toast('その合言葉の写真は見つかりませんでした');return}
+ const cur=(await fdb.ref('dokan-art/'+KEY).once('value')).val()||{};let n=0;
+ for(const t of ARTK){const a=v[t];if(a&&okImg(a.img)&&!cur[t]){await fdb.ref('dokan-art/'+KEY+'/'+t).set({img:a.img,full:!!a.full});n++}}
+ if(n||loud)toast(n?`前に撮った写真を${n}枚引き継ぎました`:'引き継ぐ写真はもうありません');
+}
+function openMigrate(){
+ $('#artEd').innerHTML=`<div class="sh"><h2>前の写真を引き継ぐ</h2><p class="hint">合言葉があったころに撮った写真を、今の場所へコピーします。そのとき使っていた合言葉を入れてね。</p>
+ <input id="migK" placeholder="前の合言葉" autocomplete="off" style="width:100%;margin:8px 0">
+ <button class="btn go" id="migGo" style="width:100%">引き継ぐ</button><div class="list"><button class="btn" id="migX">閉じる</button></div></div>`;
+ $('#artEd').hidden=false;const close=()=>{$('#artEd').hidden=true;$('#artEd').innerHTML=''};
+ $('#migK').value=LS.get('orige_key','')||'';
+ $('#migX').onclick=close;
+ $('#migGo').onclick=async()=>{const k=$('#migK').value.trim();if(!k)return;$('#migGo').disabled=true;await migrateArt(k,true);close()};
+}
 function renderCards(){
  $('#cardList').innerHTML=ORDER.filter(t=>!CATS.includes(t)||t==='c1').map(t=>`<div class="cl">${tc(t)}<p><b>${t==='c1'?'ねこカード（5種類）':T[t].n}</b><br>${T[t].d}</p></div>`).join('');
  $('#artGrid').innerHTML=ORDER.map(t=>`<button data-a="art" data-v="${t}">${tc(t)}<span>${ART[t]?'写真に変更済み':'元の絵'}</span></button>`).join('')+`<button data-a="art" data-v="back">${BACK}<span>裏面${ART.back?'（写真）':''}</span></button>`;
@@ -974,7 +994,8 @@ Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
  Orige.onProfile(p=>{renderMe();if(S?.phase==='lobby'&&P(S,me)){const q=P(S,me);if(q.name!==p.name||JSON.stringify(q.av)!==JSON.stringify(p.avatar))act(st=>{const x=st&&st.phase==='lobby'&&P(st,me);if(!x)return null;x.name=p.name;x.av=p.avatar;return st})}});
  artRef=fdb.ref('dokan-art/'+KEY);
  fdb.ref('portal-art/dokan-hero').on('value',s=>{heroImg=s.val();applyHero(heroImg)},()=>{});
- if(Orige.isAdmin())$('#hcam').hidden=false;
+ if(Orige.isAdmin()){$('#hcam').hidden=false;$('#migBtn').hidden=false;$('#migBtn').onclick=openMigrate}
+ { const ok=LS.get('orige_key','');if(ok)setTimeout(()=>migrateArt(ok,false),1500) }
  artRef.on('value',s=>{const v=s.val()||{};ART={};for(const t of ARTK){const a=v[t];if(a&&okImg(a.img))ART[t]={img:a.img,full:!!a.full}}renderCards();render()});
  fdb.ref('.info/connected').on('value',s=>{if(s.val()&&presRef){presRef.onDisconnect().remove();presRef.set(true)}});
  connect(LS.get('dk_room','main'));
