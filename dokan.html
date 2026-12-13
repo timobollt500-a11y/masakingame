@@ -67,6 +67,8 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .box{background:var(--pan);border:3px solid var(--line);border-radius:20px;padding:18px 16px;margin-top:16px}
 .box label{display:block;font-weight:800;margin-bottom:12px}
 #plist{list-style:none;padding:0;margin:8px 0 14px;display:flex;flex-wrap:wrap;gap:8px}
+#plist .dot{width:10px;height:10px;border-radius:50%;background:#2a9d57;flex:none}
+#plist li.off{opacity:.5}#plist li.off .dot{background:#8a8a8a}
 #plist li{display:flex;align-items:center;gap:6px;padding:6px 14px;border:3px solid var(--line);border-radius:99px;background:var(--bg);font-weight:800}
 #cardList{display:grid;gap:14px;margin-top:10px}
 .rm{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:800;margin-right:-8px}
@@ -241,6 +243,7 @@ const ACTS=['attack','skip','favor','shuffle','future'];
 const AV=['#ffcf3f','#7fd1c7','#ff9ab8','#b6a3ff','#ffb067'];
 const WIN=4000;
 let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,resolving='',shownPeek='',overSeen='',resetArm=0;
+let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
 let zoomI=null,zoomT=null,seenPend='',seenNopes=0,seenDrawn='',seenTurn='',fxQ=[],fxBusy=false;
 
 const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -352,6 +355,10 @@ function connect(code){
  code=(code||'main').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,20)||'main';
  LS.set('dk_room',code);$('#room').value=code;$('#roomTag').textContent='ルーム '+code;
  if(ref)ref.off();
+ // presence: who has this room open right now (removed automatically when they leave)
+ if(presRef)presRef.remove();if(presList)presList.off();
+ presRef=fdb.ref('dokan-presence/'+code+'/'+me);presList=fdb.ref('dokan-presence/'+code);online=new Set();presAt=0;
+ presList.on('value',s=>{online=new Set(Object.keys(s.val()||{}));if(!presAt)presAt=Date.now();render()});
  ref=fdb.ref('dokan/'+code);S=null;loaded=false;primed=false;status('読み込み中…');render();
  const t=setTimeout(()=>status('サーバーにつながるのを待っています…'),10000);
  ref.on('value',s=>{
@@ -406,17 +413,21 @@ function render(){
 }
 function renderLobby(){
  const ps=S?.players||[],joined=ps.some(p=>p.id===me);
- $('#plist').innerHTML=ps.length?ps.map(p=>`<li>${esc(p.name)}${p.id===me?'（あなた）':''}${p.cpu?`（CPU）<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
+ $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${esc(p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?`（CPU）<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
  const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
  jb.disabled=!loaded||(!joined&&ps.length>=5);
  $('#startBtn').disabled=!(loaded&&joined&&ps.length>=2);
  $('#cpuBtn').disabled=!loaded||ps.length>=5;
+ // drop people who left: only after presence has been known for a few seconds, and only while I'm online myself
+ const gone=ps.filter(p=>!p.cpu&&!online.has(p.id));
+ if(S&&gone.length&&presAt&&Date.now()-presAt>4000&&online.has(me)&&Date.now()-cleanAt>5000){cleanAt=Date.now();
+  act(st=>{if(!st||st.phase!=='lobby')return null;const before=st.players.length;st.players=st.players.filter(p=>p.cpu||online.has(p.id));return st.players.length===before?null:st})}
  if(loaded&&!joined&&ps.length>=5)status('このルームは満員です（5人まで）');
 }
 function renderGame(){
  const st=S,my=P(st,me),cur=st.players[st.turn],live=st.phase==='play',mine=canAct(st);
  // seats (everyone but me)
- $('#opps').innerHTML=st.players.map((p,i)=>p.id===me?'':`<div class="seat ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}"><span class="av" style="--a:${AV[i%5]}">${p.cpu?'C':esc([...p.name][0]||'?')}</span><span><b>${esc(p.name)}${p.cpu?' <em>CPU</em>':''}</b><small>${p.out?'脱落':`<span class="mini">${'<i></i>'.repeat(Math.min(p.hand.length,6))}</span>${p.hand.length}枚`}${live&&p.id===cur?.id&&st.turnsLeft>1?'・あと'+st.turnsLeft+'ターン':''}</small></span></div>`).join('');
+ $('#opps').innerHTML=st.players.map((p,i)=>p.id===me?'':`<div class="seat ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}"><span class="av" style="--a:${AV[i%5]}">${p.cpu?'C':esc([...p.name][0]||'?')}</span><span><b>${esc(p.name)}${p.cpu?' <em>CPU</em>':''}</b><small>${p.out?'脱落':`<span class="mini">${'<i></i>'.repeat(Math.min(p.hand.length,6))}</span>${p.hand.length}枚`}${live&&p.id===cur?.id&&st.turnsLeft>1?'・あと'+st.turnsLeft+'ターン':''}${!p.cpu&&presAt&&!online.has(p.id)?'・オフライン':''}</small></span></div>`).join('');
  let tx='';
  if(!live)tx=`${esc(nm(st,st.winner))} の勝ち！`;
  else if(st.wait?.type==='defuse')tx=st.wait.from===me?'ばくだんを戻す場所を選んでね':`${esc(nm(st,st.wait.from))} がばくだんを戻す場所を選び中…`;
@@ -638,7 +649,11 @@ $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();
 
-Orige.ready.then(({db:d,uid})=>{fdb=d;db=d;me=uid;connect(LS.get('dk_room','main'))}).catch(e=>status(Orige.errorText(e)));
+Orige.ready.then(({db:d,uid})=>{fdb=d;db=d;me=uid;
+ fdb.ref('.info/connected').on('value',s=>{if(s.val()&&presRef){presRef.onDisconnect().remove();presRef.set(true)}});
+ connect(LS.get('dk_room','main'));
+ if(presRef){presRef.onDisconnect().remove();presRef.set(true)}
+}).catch(e=>status(Orige.errorText(e)));
 }
 </script>
 </body>
