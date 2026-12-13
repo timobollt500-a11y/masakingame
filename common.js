@@ -317,7 +317,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     db.ref('.info/connected').on('value', s => { if (s.val()) { on.onDisconnect().remove(); on.set(true) } });
     on.onDisconnect().remove(); on.set(true);
     listenInvites();
-    const key = await hashKey(await askKey());
+    const key = await hashKey('masakingame-members'); // 承認制なので合言葉は不要（全員共通の固定値）
     return { db, uid, key };
   })();
 
