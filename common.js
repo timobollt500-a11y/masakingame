@@ -1,5 +1,5 @@
 // オリゲ祭り 共通設定
-// ▼▼▼ Firebaseの「設定（firebaseConfig）」をここにはり付け ▼▼▼
+// ▼▼▼ Firebaseの「設定（firebaseConfig）」 ▼▼▼
 const CFG = {
   apiKey: "AIzaSyCWGmnIdORiLVL7Ld2udaL1WQj3bwHLSGA",
   authDomain: "masakingame-e04e7.firebaseapp.com",
@@ -11,31 +11,351 @@ const CFG = {
 };
 // ▲▲▲ ここまで ▲▲▲
 
-// 全ゲーム共通の部品：Firebase接続・匿名ログイン・名前・サーバー時刻
+// 全ゲーム共通の部品：メールログイン・合言葉・プロフィール（アバター／ゴブレット）・サーバー時刻
 window.Orige = (() => {
   const store = {
     get(k, d) { try { return localStorage.getItem(k) ?? d } catch (e) { return d } },
     set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} }
   };
-  let offset = 0;
-  const ready = new Promise((resolve, reject) => {
-    if (!CFG.apiKey || CFG.apiKey.includes('ここ')) return reject({ code: 'no-config' });
-    try {
-      firebase.initializeApp(CFG);
-      const db = firebase.database();
-      db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0 });
-      firebase.auth().onAuthStateChanged(u => { if (u) resolve({ db, uid: u.uid }) });
-      firebase.auth().signInAnonymously().catch(reject);
-    } catch (e) { reject(e) }
-  });
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let offset = 0, db = null, uid = null, email = '', profile = null;
+  const subs = new Set();
+
+  // ---------- 着せかえアイテム（g = 解放に必要なゴブレット数） ----------
+  const COLORS = [
+    { id: 'white', n: 'しろ', c: '#fbf8f2', g: 0 }, { id: 'cream', n: 'ミルク', c: '#f3e3c3', g: 1 },
+    { id: 'pink', n: 'さくら', c: '#f3a6c0', g: 2 }, { id: 'mint', n: 'ミント', c: '#9fe0c8', g: 3 },
+    { id: 'blue', n: 'そら', c: '#8fb8f0', g: 4 }, { id: 'orange', n: 'みかん', c: '#f2a25a', g: 5 },
+    { id: 'grey', n: 'グレー', c: '#a9a4b8', g: 6 }, { id: 'black', n: 'くろ', c: '#4a4558', g: 8 },
+    { id: 'shadow', n: 'よぞら', c: '#27305e', g: 10 }, { id: 'gold', n: 'ゴールド', c: '#f2c230', g: 15 },
+    { id: 'galaxy', n: 'ギャラクシー', c: 'gal', g: 25 }
+  ];
+  const HATS = [
+    { id: 'none', n: 'なし', g: 0 }, { id: 'beanie', n: 'ニット帽', g: 1 }, { id: 'party', n: 'パーティー帽', g: 2 },
+    { id: 'band', n: 'はちまき', g: 3 }, { id: 'beret', n: 'ベレー帽', g: 4 }, { id: 'flower', n: 'お花', g: 5 },
+    { id: 'chef', n: 'コック帽', g: 7 }, { id: 'witch', n: '魔女の帽子', g: 9 }, { id: 'crown', n: '王冠', g: 12 },
+    { id: 'halo', n: '天使の輪', g: 20 }
+  ];
+  const ACCS = [
+    { id: 'none', n: 'なし', g: 0 }, { id: 'scarf', n: 'マフラー', g: 1 }, { id: 'bow', n: '蝶ネクタイ', g: 2 },
+    { id: 'glasses', n: 'まるめがね', g: 3 }, { id: 'mustache', n: 'おひげ', g: 5 }, { id: 'shades', n: 'サングラス', g: 7 },
+    { id: 'cape', n: 'マント', g: 10 }, { id: 'monocle', n: '片めがね', g: 15 }
+  ];
+  const FACES = [
+    { id: 'derp', n: 'ちぐはぐ', g: 0 }, { id: 'deadpan', n: 'ジト目', g: 1 }, { id: 'dot', n: 'てんてん', g: 2 },
+    { id: 'smug', n: 'ドヤ目', g: 3 }, { id: 'wide', n: 'びっくり', g: 4 }, { id: 'cross', n: 'ぎゅっ', g: 6 },
+    { id: 'sleepy', n: 'すやすや', g: 9 }, { id: 'cute', n: 'きゅるん', g: 14 }
+  ];
+  const DEF_AV = { color: 'white', hat: 'none', acc: 'none', face: 'derp' };
+  const find = (list, id) => list.find(x => x.id === id) || list[0];
+  const clampAv = (a, g) => { const o = okAv(a); for (const [l, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (find(l, o[k]).g > g) o[k] = l[0].id; return o };
+  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id });
+
+  // ---------- アバター「ぷにっこ」（オリジナル・3Dソフビ風、360度回転） ----------
+  // 体を楕円体として扱い、目や飾りを表面上の角度(φ)と高さ(y)で置く。yaw だけ回すと立体的に回り込む。
+  let gid = 0;
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (h, t, a) => { const c = hx(h), d = hx(t); return '#' + c.map((v, i) => Math.round(v + (d[i] - v) * a).toString(16).padStart(2, '0')).join('') };
+  const lt = (h, a) => mix(h, '#ffffff', a), dk = (h, a) => mix(h, '#1a1028', a);
+  const ball = (id, c, cx = .34, cy = .28) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r=".85"><stop offset="0" stop-color="${lt(c, .55)}"/><stop offset=".38" stop-color="${c}"/><stop offset=".82" stop-color="${dk(c, .32)}"/><stop offset="1" stop-color="${dk(c, .5)}"/></radialGradient>`;
+  const CX = 32, CY = 34, RX = 22, RY = 24.8, R = Math.PI / 180;
+  // 表面の点 → 画面座標・奥行き・横方向のつぶれ
+  const surf = (phi, y, yaw, out = 0) => {
+    const t = (phi + yaw) * R, ry = Math.max(0, 1 - ((y - CY) / RY) ** 2), r = RX * Math.sqrt(ry) + out;
+    return { x: CX + r * Math.sin(t), y, d: Math.cos(t), k: Math.max(.08, Math.cos(t)) };
+  };
+  const at = (p, inner) => p.d > .05 ? `<g transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) scale(${p.k.toFixed(3)} 1)">${inner}</g>` : '';
+  function eyeSvg(f, side, u, ink, lid) {
+    const E = `url(#${u}e)`;
+    const gl = (rx, ry) => `<ellipse rx="${rx}" ry="${ry}" fill="${E}"/><ellipse cx="${-rx * .32}" cy="${-ry * .4}" rx="${rx * .42}" ry="${ry * .38}" fill="#fff"/><circle cx="${rx * .35}" cy="${ry * .45}" r="${rx * .2}" fill="#fff" opacity=".8"/>`;
+    const white = (rx, ry, px, py, pr) => `<ellipse rx="${rx}" ry="${ry}" fill="#fbfaf6" stroke="${ink}" stroke-width=".9"/><circle cx="${px}" cy="${py}" r="${pr}" fill="${E}"/><circle cx="${px - pr * .35}" cy="${py - pr * .4}" r="${pr * .32}" fill="#fff"/>`;
+    switch (f) {
+      case 'derp': return side < 0 ? white(5.4, 6.2, -1.9, -1.9, 2.4) : `<g transform="translate(0 1.4)">${white(3.6, 4, 1.5, 1.2, 1.6)}</g>`;
+      case 'deadpan': return white(5, 4.6, 0, 1.6, 2.3) + `<path d="M-5.3 .2 Q0 -5.6 5.3 .2 Z" fill="${lid}"/><path d="M-5.5 .3 h11" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`;
+      case 'dot': return `<circle r="1.9" fill="${ink}"/>`;
+      case 'smug': return white(4.8, 4.2, 2.5, 1.1, 2.1) + `<path d="M-5 -.1 Q0 -3.5 5 -.1 Z" fill="${lid}"/><path d="M-5 0 h10" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>` + (side > 0 ? `<path d="M-4.5 -7 q4.5 -3.4 9.5 -1" stroke="${ink}" stroke-width="1.7" fill="none" stroke-linecap="round"/>` : '');
+      case 'wide': return white(5.6, 6, 0, 0, 1.3);
+      case 'cross': return `<path d="M${-3 * side} -3.5 l${6 * side} 3.5 l${-6 * side} 3.5" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      case 'sleepy': return `<path d="M-4.5 0 q4.5 3.6 9 0" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      default: return gl(4.2, 5.4);
+    }
+  }
+  function avatar(a, size = 40, title = '', yaw = 0) {
+    a = okAv(a); gid++; const u = 'p' + gid;
+    yaw = ((yaw % 360) + 360) % 360;
+    const col = find(COLORS, a.color).c, gal = col === 'gal', base = gal ? '#5a3ab0' : col, metal = a.color === 'gold';
+    const lum = hx(base).reduce((t, v, i) => t + v * [.3, .59, .11][i], 0), ink = lum < 95 ? '#f1e8ff' : dk(base, .7), lid = lt(base, .08);
+    const bodyG = gal ? `<radialGradient id="${u}b" cx=".34" cy=".28" r=".9"><stop offset="0" stop-color="#c9a8ff"/><stop offset=".35" stop-color="#6a3ac0"/><stop offset=".75" stop-color="#22266e"/><stop offset="1" stop-color="#0d0f33"/></radialGradient>`
+      : metal ? `<radialGradient id="${u}b" cx=".34" cy=".26" r=".9"><stop offset="0" stop-color="#fffbe0"/><stop offset=".22" stop-color="#ffe27a"/><stop offset=".55" stop-color="#d9a21c"/><stop offset=".8" stop-color="#8a5a08"/><stop offset="1" stop-color="#5a3a04"/></radialGradient>` : ball(u + 'b', base);
+    const g = (k, c, x, y) => ball(`${u}${k}`, c, x, y), f = k => `url(#${u}${k})`;
+    let defs = bodyG + ball(u + 'f', base, .4, .25) +
+      `<radialGradient id="${u}sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<radialGradient id="${u}hl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="${u}ao" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#1a1028" stop-opacity="0"/><stop offset="1" stop-color="#1a1028" stop-opacity=".28"/></linearGradient>
+<radialGradient id="${u}e" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#4a4468"/><stop offset=".55" stop-color="#16121f"/><stop offset="1" stop-color="#05040a"/></radialGradient>`;
+    const BODY = 'M10 36 C10 19 19.5 9 32 9 C44.5 9 54 19 54 36 C54 50.5 44.5 58.5 32 58.5 C19.5 58.5 10 50.5 10 36 Z';
+    const back = Math.cos(yaw * R) < 0;
+    let under = '', over = '', capeBack = '', capeFront = '';
+    // 足（左右±38°の付け根）。奥の足は体の後ろ、手前の足は前
+    const feet = [-38, 38].map(ph => { const t = (ph + yaw) * R, x = CX + 15 * Math.sin(t), d = Math.cos(t); return { x, d, s: `<ellipse cx="${x.toFixed(2)}" cy="${(57 + d * 1).toFixed(2)}" rx="${(5 + 2 * Math.abs(d)).toFixed(2)}" ry="4.4" fill="url(#${u}f)"/>` } });
+    feet.forEach(ft => { if (ft.d < 0) under += ft.s; else over += ft.s });
+    // マント（背中側）
+    if (a.acc === 'cape') {
+      defs += ball(u + 'cp', '#b8323e', .5, .1);
+      const w = 23 + 5 * Math.abs(Math.sin(yaw * R));
+      const cp = `<path d="M${CX - 18} 30 Q${CX - w} 50 ${CX - w - 1} 62 L${CX + w + 1} 62 Q${CX + w} 50 ${CX + 18} 30 Z" fill="url(#${u}cp)"/>`;
+      if (back) capeFront = `<g opacity=".97">${cp}</g>`; else capeBack = cp;
+    }
+    // しっぽ（背中のまんなか）
+    const tail = surf(180, 48, yaw, 1.5); const tailSvg = tail.d > .05 ? `<circle cx="${tail.x.toFixed(2)}" cy="48" r="${(3.6 * (0.6 + 0.4 * tail.k)).toFixed(2)}" fill="url(#${u}f)"/>` : '';
+    // 目
+    const eL = surf(-16, 31, yaw), eR = surf(16, 31, yaw);
+    let face = at(eL, eyeSvg(a.face, -1, u, ink, lid)) + at(eR, eyeSvg(a.face, 1, u, ink, lid));
+    // 顔まわりのアクセ
+    let acc = '';
+    if (a.acc === 'glasses' || a.acc === 'shades' || a.acc === 'monocle') {
+      const lens = a.acc === 'shades' ? `<rect x="-6.5" y="-4.5" width="13" height="9" rx="4" fill="url(#${u}ag)"/><path d="M-4.5 -2.5 l4 -1.5" stroke="#fff" stroke-width="1.3" opacity=".7"/>` :
+        `<circle r="6.2" fill="rgb(220,240,255)" fill-opacity=".22" stroke="${a.acc === 'monocle' ? '#d9a21c' : '#4a3a2a'}" stroke-width="${a.acc === 'monocle' ? 2.2 : 1.9}"/><path d="M-3.5 -3 l3 -2" stroke="#fff" stroke-width="1.2" opacity=".7"/>`;
+      if (a.acc === 'shades') defs += `<linearGradient id="${u}ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a78"/><stop offset=".5" stop-color="#14121e"/><stop offset="1" stop-color="#2a2840"/></linearGradient>`;
+      if (a.acc !== 'monocle') acc += at(eL, lens);
+      acc += at(eR, lens + (a.acc === 'monocle' ? '<path d="M6 3 q5 9 0 16" stroke="#d9a21c" stroke-width="1.2" fill="none"/>' : ''));
+      if (a.acc !== 'monocle' && eL.d > .05 && eR.d > .05) acc += `<path d="M${(eL.x + 6 * eL.k).toFixed(2)} 31 L${(eR.x - 6 * eR.k).toFixed(2)} 31" stroke="${a.acc === 'shades' ? '#14121e' : '#4a3a2a'}" stroke-width="1.9"/>`;
+    }
+    if (a.acc === 'mustache') { defs += `<linearGradient id="${u}am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4030"/><stop offset="1" stop-color="#2a1a12"/></linearGradient>`; acc += at(surf(0, 38.5, yaw), `<path d="M0 0 q-3 -2.4 -7.5 0 q-3.4 1 -5.5 -1 q1.6 5 6.5 4.6 q4.4 -.4 6.5 -3 q2.1 2.6 6.5 3 q4.9 .4 6.5 -4.6 q-2.1 2 -5.5 1 q-4.5 -2.4 -7.5 0z" fill="url(#${u}am)"/>`) }
+    if (a.acc === 'scarf') {
+      defs += g('s', '#e8434b', .4, .2);
+      acc += `<path d="M10.6 43 Q32 ${back ? 47 : 52} 53.4 43 L53 50 Q32 ${back ? 54 : 59} 11 50 Z" fill="${f('s')}"/>`;
+      acc += at(surf(35, 52, yaw, 1), `<path d="M-2 -1 l2 11 6 -1 -2 -11z" fill="${f('s')}"/>`);
+    }
+    if (a.acc === 'bow') { defs += g('w', '#3a6fd8'); acc += at(surf(0, 49, yaw, 1), `<path d="M0 0 L-10 -5 Q-12 0 -10 5 Z M0 0 L10 -5 Q12 0 10 5 Z" fill="${f('w')}"/><circle r="2.6" fill="${f('w')}"/>`) }
+    // 帽子（頭のてっぺんを軸に回る）
+    let hat = '';
+    const HC = { beanie: '#e8434b', party: '#5fc8c0', beret: '#3b4a9a', chef: '#fbf8f2', witch: '#6a44b0', crown: '#f2c230' };
+    const sx = Math.sin(yaw * R);
+    switch (a.hat) {
+      case 'beanie': defs += g('h', HC.beanie) + g('c', '#fbf8f2') + g('p', '#fbf8f2');
+        hat = `<path d="M17 19 Q16 1 32 1 Q48 1 47 19 Z" fill="${f('h')}"/>` + [-50, -20, 10, 40, 70, 100, 130, 160].map(ph => { const p = surf(ph, 10, yaw, -6); return p.d > .05 ? `<path d="M${p.x.toFixed(1)} 3 q${(-1.5 * p.k).toFixed(1)} 7 0 14" stroke="${dk(HC.beanie, .25)}" stroke-width="1.2" fill="none" opacity=".55"/>` : '' }).join('') +
+          `<rect x="15" y="15" width="34" height="7" rx="3.5" fill="${f('c')}"/><circle cx="32" cy="-1" r="4.6" fill="${f('p')}"/>`; break;
+      case 'party': defs += g('h', HC.party, .3, .3) + g('p', '#ffcf3f');
+        hat = `<path d="M23 15 L32 -6 L41 15 Q32 18 23 15 Z" fill="${f('h')}"/><path d="M26 8 Q32 10 38 8 M28.5 2 Q32 3.5 35.5 2" stroke="#ffcf3f" stroke-width="2" fill="none"/><circle cx="32" cy="-6" r="3.4" fill="${f('p')}"/>`; break;
+      case 'band': defs += g('bb', '#fbf8f2', .5, .2) + g('r', '#e8343b');
+        hat = `<path d="M11.6 22 Q32 ${back ? 17 : 13} 52.4 22 L52.8 28 Q32 ${back ? 23 : 19} 11.2 28 Z" fill="${f('bb')}"/>` + at(surf(0, 20.5, yaw, .5), `<circle r="3" fill="${f('r')}"/>`) +
+          (() => { const p = surf(150, 24, yaw, 1); return `<path d="M${p.x.toFixed(1)} 23 q${(7 * Math.sign(Math.sin((150 + yaw) * R)) || 7).toFixed(1)} -4 10 -1 M${p.x.toFixed(1)} 26 q${(6 * Math.sign(Math.sin((150 + yaw) * R)) || 6).toFixed(1)} 4 8 8" stroke="#fbf8f2" stroke-width="2.6" fill="none" stroke-linecap="round"/>` })(); break;
+      case 'beret': defs += g('h', HC.beret, .35, .25);
+        hat = `<ellipse cx="${(32 + 3 * Math.cos(yaw * R)).toFixed(1)}" cy="10" rx="17" ry="6.5" fill="${f('h')}" transform="rotate(${(-8 * Math.cos(yaw * R)).toFixed(1)} 32 10)"/><path d="M32 4 l1 -4" stroke="${dk(HC.beret, .3)}" stroke-width="2.6" stroke-linecap="round"/>`; break;
+      case 'flower': defs += g('fp', '#ff9ab8') + g('fc', '#ffcf3f');
+        { const p = surf(40, 14, yaw, 2); hat = at(p, [0, 72, 144, 216, 288].map(q => `<circle cx="${(5.2 * Math.cos(q * R)).toFixed(1)}" cy="${(5.2 * Math.sin(q * R)).toFixed(1)}" r="4" fill="${f('fp')}"/>`).join('') + `<circle r="3.2" fill="${f('fc')}"/>`); if (p.d <= .05) hat = '' } break;
+      case 'chef': defs += g('h', HC.chef, .4, .3);
+        hat = `<path d="M20 18 h24 v-6 q7 -5 0 -12 q-3 -7 -12 -4 q-9 -3 -12 4 q-7 7 0 12 z" fill="${f('h')}"/><rect x="20" y="13" width="24" height="7" rx="2" fill="#e9e2d6"/>`; break;
+      case 'witch': defs += g('h', HC.witch, .35, .3);
+        hat = `<ellipse cx="32" cy="16" rx="23" ry="5" fill="${f('h')}"/><path d="M21 15 Q${(29 + 3 * sx).toFixed(1)} -2 ${(32 + 8 * Math.sin((120 + yaw) * R)).toFixed(1)} -7 Q${(36 + 2 * sx).toFixed(1)} 4 43 15 Z" fill="${f('h')}"/><path d="M22.5 11 Q32 13.5 42 11 L42.6 14 Q32 16.5 22 14 Z" fill="#ffcf3f"/>`; break;
+      case 'crown': defs += g('h', HC.crown, .4, .2) + g('r', '#e8343b') + g('bl', '#3a8ad8') + g('gr', '#2a9d57');
+        hat = `<path d="M19 17 L17 2 L25 9 L32 -2 L39 9 L47 2 L45 17 Q32 20 19 17 Z" fill="${f('h')}"/>` + [[0, 'r', 2.6], [-60, 'bl', 1.9], [60, 'gr', 1.9], [180, 'r', 2.4], [120, 'bl', 1.9], [-120, 'gr', 1.9]].map(([ph, k, r]) => { const p = surf(ph, 13, yaw, -1); return p.d > .05 ? `<ellipse cx="${p.x.toFixed(2)}" cy="13" rx="${(r * p.k).toFixed(2)}" ry="${r}" fill="${f(k)}"/>` : '' }).join(''); break;
+      case 'halo': defs += `<linearGradient id="${u}hh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#d9a21c"/></linearGradient>`;
+        hat = `<ellipse cx="32" cy="3" rx="13" ry="4" fill="none" stroke="#ffe27a" stroke-width="6" opacity=".35"/><ellipse cx="32" cy="3" rx="13" ry="4" fill="none" stroke="url(#${u}hh)" stroke-width="2.8"/>`; break;
+    }
+    const stars = gal ? [[-30, 44, .9], [25, 48, 1.1], [60, 26, .7], [-70, 30, .6], [10, 16, .8], [150, 40, 1], [200, 30, .8], [240, 46, .9]].map(([ph, y, r]) => { const p = surf(ph, y, yaw, -2); return p.d > .05 ? `<circle cx="${p.x.toFixed(2)}" cy="${y}" r="${r}" fill="#fff"/>` : '' }).join('') : '';
+    return `<svg class="oav" viewBox="0 -8 64 72" width="${size}" height="${(size * 72 / 64).toFixed(1)}" role="img" aria-label="${esc(title || 'アバター')}"><defs>${defs}</defs>
+<ellipse cx="32" cy="61" rx="21" ry="4" fill="url(#${u}sh)"/>${capeBack}${under}
+<path d="${BODY}" fill="url(#${u}b)"/><path d="${BODY}" fill="url(#${u}ao)"/>${stars}
+<ellipse cx="22" cy="19" rx="9" ry="5.6" fill="url(#${u}hl)" transform="rotate(-32 22 19)"/><circle cx="15.5" cy="28" r="1.6" fill="#fff" opacity=".7"/>
+<path d="M49 45 Q46 54 37 56.5" stroke="#fff" stroke-width="1.6" fill="none" opacity="${gal || metal ? .35 : .22}" stroke-linecap="round"/>
+${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
+  }
+  // スワイプで360度回せるアバター。el に描画し、止めるための関数を返す
+  function spin(el, getAv, size = 150, title = '') {
+    let yaw = 0, vel = 0, drag = null, last = 0, idle = true, raf = 0, alive = true;
+    const draw = () => { el.innerHTML = avatar(getAv(), size, title, yaw) };
+    const tick = t => {
+      if (!alive) return; const dt = last ? Math.min(50, t - last) : 16; last = t;
+      if (!drag) { if (Math.abs(vel) > .02) { yaw += vel * dt; vel *= Math.pow(.94, dt / 16) } else if (idle) yaw += .03 * dt }
+      draw(); raf = requestAnimationFrame(tick);
+    };
+    el.style.touchAction = 'pan-y'; el.style.cursor = 'grab';
+    el.addEventListener('pointerdown', e => { drag = { x: e.clientX, t: performance.now() }; vel = 0; idle = false; el.setPointerCapture(e.pointerId) });
+    el.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, now = performance.now(); yaw += dx * .9; vel = dx * .9 / Math.max(8, now - drag.t); drag = { x: e.clientX, t: now } });
+    const up = () => { drag = null };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { idle = false; draw(); el.addEventListener('pointermove', () => draw()); return () => { alive = false } }
+    raf = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(raf) };
+  }
+  const GOBLET = '<svg class="ogob" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3h14v4a7 7 0 0 1-14 0z" fill="#f2c230" stroke="#1d1a2e" stroke-width="1.6"/><path d="M5 5H2.5a3 3 0 0 0 3 4M19 5h2.5a3 3 0 0 1-3 4" fill="none" stroke="#1d1a2e" stroke-width="1.4"/><path d="M12 14v4M8 21h8l-1-3H9z" fill="#f2c230" stroke="#1d1a2e" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 5v2a4 4 0 0 0 2 3" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/></svg>';
+  const unlockedAt = n => [...COLORS.map(x => ({ ...x, k: '色' })), ...HATS.map(x => ({ ...x, k: '帽子' })), ...ACCS.map(x => ({ ...x, k: 'アクセ' })), ...FACES.map(x => ({ ...x, k: '目' }))].filter(x => x.g === n);
+
+  // ---------- 共通の小さなUI部品 ----------
+  const CSS = `<style>
+.og{position:fixed;inset:0;z-index:98;background:radial-gradient(ellipse at 50% 20%,#2c2470,#16123a 65%);color:#fff3d6;display:grid;place-items:center;padding:24px;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;overflow:auto}
+.og form,.og .box2{width:min(100%,380px);display:grid;gap:12px}
+.og h2{font-family:"Mochiy Pop One",system-ui,sans-serif;font-weight:400;font-size:28px;line-height:1.15;margin:0;color:#ffcf3f;text-shadow:0 3px 0 #e8343b}
+.og input{font:inherit;font-size:16px;min-height:50px;border-radius:12px;border:3px solid #4d4180;background:#0e0b28;color:#fff3d6;padding:0 14px;width:100%;box-sizing:border-box}
+.og .ob{min-height:50px;border-radius:14px;border:3px solid #1d1a2e;background:#e8343b;color:#fff;font:inherit;font-weight:800;box-shadow:0 4px 0 #1d1a2e;cursor:pointer}
+.og .ob.sub{background:rgb(255 255 255/.08);border-color:rgb(255 255 255/.3);box-shadow:none;color:#fff3d6}
+.og .ol{background:none;border:0;color:#b9acd9;font:inherit;text-decoration:underline;cursor:pointer;min-height:44px}
+.og p{margin:0;color:#c9bff0;font-size:14px;line-height:1.6}
+.og .err{color:#ff9a9a;font-weight:800;min-height:1.2em}
+.og .tabs{display:flex;gap:6px}.og .tabs button{flex:1;min-height:44px;border-radius:12px;border:2px solid #4d4180;background:none;color:#c9bff0;font:inherit;font-weight:800;cursor:pointer}.og .tabs button[aria-pressed=true]{background:#ffcf3f;color:#1d1a2e;border-color:#ffcf3f}
+.og .prev{display:grid;place-items:center;background:radial-gradient(circle,#3b2c8e,#231a5c);border-radius:20px;padding:10px;border:3px solid #4d4180}
+.og .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px;max-height:40vh;overflow:auto;padding:2px}
+.og .it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;border:2px solid #4d4180;background:#0e0b28;color:#fff3d6;font:inherit;font-size:13px;cursor:pointer;position:relative}
+.og .it[aria-pressed=true]{border-color:#ffcf3f;box-shadow:0 0 0 2px #ffcf3f}
+.og .it.lock{opacity:.45;cursor:not-allowed}.og .it .lk{font-size:13px;color:#ffcf3f;display:flex;align-items:center;gap:2px}
+.og .gb{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#ffcf3f}
+</style>`;
+  function overlay(html) { const d = document.createElement('div'); d.className = 'og'; d.innerHTML = CSS + html; document.body.appendChild(d); return d; }
+
+  // ---------- メールログイン ----------
+  const AUTH_ERR = {
+    'auth/invalid-email': 'メールアドレスの形が正しくありません', 'auth/missing-password': 'パスワードを入れてね',
+    'auth/weak-password': 'パスワードは6文字以上にしてね', 'auth/email-already-in-use': 'このメールアドレスはもう登録されています。ログインしてね',
+    'auth/invalid-credential': 'メールアドレスかパスワードが違います', 'auth/wrong-password': 'メールアドレスかパスワードが違います',
+    'auth/user-not-found': 'このメールアドレスは登録されていません', 'auth/too-many-requests': '回数が多すぎます。少し待ってからもう一度',
+    'auth/operation-not-allowed': 'Firebaseで「メール/パスワード」ログインがまだ有効になっていません', 'auth/network-request-failed': 'ネットにつながりません'
+  };
+  function showLogin() {
+    return new Promise(res => {
+      let mode = 'in';
+      const d = overlay(`<form><h2>オリゲ祭り</h2><p>メールアドレスでログインすると、アバターとゴブレットがどのスマホからでも引き継がれます。</p>
+<div class="tabs"><button type="button" data-m="in" aria-pressed="true">ログイン</button><button type="button" data-m="up" aria-pressed="false">はじめて登録</button></div>
+<input id="oName" maxlength="12" placeholder="なまえ（ゲームで表示）" autocomplete="nickname" hidden>
+<input id="oMail" type="email" placeholder="メールアドレス" autocomplete="email" required>
+<input id="oPass" type="password" placeholder="パスワード（6文字以上）" autocomplete="current-password" minlength="6" required>
+<p class="err" id="oErr"></p><button class="ob" id="oGo">ログイン</button><button type="button" class="ol" id="oReset">パスワードを忘れた</button></form>`);
+      const $ = s => d.querySelector(s), err = m => $('#oErr').textContent = m;
+      d.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+        mode = b.dataset.m; d.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b));
+        $('#oName').hidden = mode !== 'up'; $('#oGo').textContent = mode === 'up' ? '登録してはじめる' : 'ログイン';
+        $('#oPass').autocomplete = mode === 'up' ? 'new-password' : 'current-password'; err('');
+      }));
+      $('#oReset').addEventListener('click', async () => {
+        const m = $('#oMail').value.trim(); if (!m) { err('先にメールアドレスを入れてね'); return }
+        try { await firebase.auth().sendPasswordResetEmail(m); err(''); $('#oErr').textContent = 'パスワード再設定のメールを送りました（迷惑メールフォルダも見てね）' }
+        catch (e) { err(AUTH_ERR[e.code] || e.message) }
+      });
+      d.querySelector('form').addEventListener('submit', async e => {
+        e.preventDefault(); err('');
+        const m = $('#oMail').value.trim(), p = $('#oPass').value, n = $('#oName').value.trim().slice(0, 12);
+        if (mode === 'up' && !n) { err('なまえを入れてね'); return }
+        $('#oGo').disabled = true;
+        try {
+          const auth = firebase.auth();
+          const cred = mode === 'up' ? await auth.createUserWithEmailAndPassword(m, p) : await auth.signInWithEmailAndPassword(m, p);
+          if (mode === 'up') store.set('orige_pending_name', n);
+          d.remove(); res(cred.user);
+        } catch (e2) { err(AUTH_ERR[e2.code] || e2.message); $('#oGo').disabled = false }
+      });
+    });
+  }
+
+  // ---------- 合言葉 ----------
+  function askKey() {
+    return new Promise(res => {
+      const saved = store.get('orige_key', '');
+      if (saved) return res(saved);
+      const d = overlay(`<form><h2>合言葉を入れてね</h2><p>仲間うちで決めた合言葉です。同じ合言葉の人どうしで、同じ部屋とカードの写真を使えます。</p><input id="oKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="合言葉（8文字以上）" minlength="8" required><button class="ob">入る</button><p>合言葉が違うと、だれもいない別の部屋に入ります。</p></form>`);
+      d.querySelector('form').addEventListener('submit', e => {
+        e.preventDefault(); const v = d.querySelector('#oKey').value.trim(); if (v.length < 8) return;
+        store.set('orige_key', v); d.remove(); res(v);
+      });
+    });
+  }
+  async function hashKey(k) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('orige:' + k));
+    return 'k' + [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ---------- 起動 ----------
+  const ready = (async () => {
+    if (!CFG.apiKey || CFG.apiKey.includes('ここ')) throw { code: 'no-config' };
+    firebase.initializeApp(CFG);
+    db = firebase.database();
+    db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0 });
+    const user = await new Promise(res => {
+      let asked = false;
+      const un = firebase.auth().onAuthStateChanged(u => {
+        if (u && !u.isAnonymous) { un(); res(u) }
+        else if (!asked) { asked = true; showLogin().then(res) }
+      });
+    });
+    uid = user.uid; email = user.email || '';
+    const pref = db.ref('users/' + uid);
+    const first = (await pref.once('value')).val();
+    if (!first) {
+      const n = store.get('orige_pending_name', '') || (email.split('@')[0] || 'ねこ').slice(0, 12);
+      await pref.set({ name: n, avatar: DEF_AV, goblets: 0, wins: 0, games: 0 });
+    }
+    await new Promise(res => pref.on('value', s => {
+      const v = s.val() || {};
+      const gb = Math.max(0, v.goblets | 0); profile = { name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, gb), goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
+    }));
+    const key = await hashKey(await askKey());
+    return { db, uid, key };
+  })();
+
+  // 試合結果を自分のプロフィールに記録（同じ試合は1回だけ）。勝ったらゴブレット+1
+  async function award(gameId, won) {
+    const before = profile ? profile.goblets : 0;
+    let after = before, counted = false;
+    await db.ref('users/' + uid).transaction(p => {
+      if (!p) return p;
+      if (p.lastGame === gameId) { after = p.goblets | 0; return }
+      counted = true;
+      p.games = (p.games | 0) + 1; p.lastGame = gameId;
+      if (won) { p.wins = (p.wins | 0) + 1; p.goblets = (p.goblets | 0) + 1 }
+      after = p.goblets | 0; return p;
+    });
+    const unlocked = []; for (let g = before + 1; g <= after; g++) unlocked.push(...unlockedAt(g));
+    return { counted, goblets: after, unlocked };
+  }
+
+  // ---------- 着せかえ部屋 ----------
+  function openWardrobe() {
+    if (!profile) return;
+    let av = { ...profile.avatar }, tab = 'color', name = profile.name;
+    const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
+<div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}">
+<div class="tabs"><button type="button" data-t="color" aria-pressed="true">色</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="acc" aria-pressed="false">アクセ</button><button type="button" data-t="face" aria-pressed="false">目</button></div>
+<div class="items" id="wItems"></div><p>ゲームで勝つとゴブレットがもらえて、数に応じて新しい装飾品が解放されます。</p>
+<button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
+<p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
+    const $ = s => d.querySelector(s);
+    const draw = () => {
+      $('#wG').innerHTML = GOBLET + ' ×' + profile.goblets;
+      const list = tab === 'color' ? COLORS : tab === 'hat' ? HATS : tab === 'face' ? FACES : ACCS;
+      $('#wItems').innerHTML = list.map(x => {
+        const lock = x.g > profile.goblets, sample = { ...av, [tab]: x.id };
+        return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" ${lock ? 'aria-disabled="true"' : ''}>${avatar(sample, 56, x.n)}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>`;
+      }).join('');
+    };
+    draw();
+    d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; d.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() }));
+    $('#wItems').addEventListener('click', e => { const b = e.target.closest('.it'); if (!b || b.classList.contains('lock')) return; av[tab] = b.dataset.id; draw() });
+    $('#wName').addEventListener('input', e => { name = e.target.value.trim().slice(0, 12) });
+    const stop = spin($('#wPrev'), () => av, 170, 'アバター');
+    $('#wSave').addEventListener('click', async () => {
+      if (!name) { $('#wName').focus(); return }
+      const ok = okAv(av), g = profile.goblets;
+      for (const [list, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (find(list, ok[k]).g > g) ok[k] = list[0].id;
+      await db.ref('users/' + uid).transaction(p => { if (!p) return p; p.name = name; p.avatar = ok; return p });
+      stop(); d.remove();
+    });
+    $('#wClose').addEventListener('click', () => { stop(); d.remove() });
+    $('#wOut').addEventListener('click', async () => { await firebase.auth().signOut(); location.reload() });
+  }
+
   return {
-    ready,
+    ready, avatar, spin, GOBLET, award, openWardrobe,
     now: () => Date.now() + offset,
-    getName: () => store.get('orige_name', ''),
-    setName: n => store.set('orige_name', n),
+    profile: () => profile,
+    onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
+    getName: () => profile?.name || '',
+    setName: () => {},
+    randomAvatar() { const r = l => l[Math.floor(Math.random() * l.length)].id; return { color: r(COLORS.slice(0, 8)), hat: r(HATS.slice(0, 5)), acc: r(ACCS.slice(0, 3)), face: r(FACES.slice(0, 5)) } },
+    clearKey() { store.set('orige_key', ''); location.reload() },
+    async logout() { await firebase.auth().signOut(); location.reload() },
     errorText(e) {
       if (e && e.code === 'no-config') return 'まだFirebaseの設定値が入っていません。common.js の CFG に設定をはり付けてね。';
-      if (e && String(e.code).startsWith('auth/')) return 'ログインに失敗しました（' + e.code + '）。Firebaseで「匿名」ログインを有効にしてね。';
       return 'オンラインにつながりませんでした（' + ((e && (e.code || e.message)) || e) + '）';
     }
   };

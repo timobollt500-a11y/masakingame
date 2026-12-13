@@ -43,6 +43,8 @@ main{max-width:860px;margin:0 auto;padding:0 16px 48px}
 .me label{font-weight:800;flex:1 1 100%}
 .me input{flex:1 1 200px;font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px solid #3d3488;border-radius:12px;background:var(--deep);color:var(--ink)}
 .me p{margin:0;flex:1 1 100%;font-size:14px;color:var(--mute)}
+.me .who{display:flex;align-items:center;gap:12px;flex:1 1 auto}.me .who b{font-size:20px;display:block}.me .gb{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--gold)}
+.me button{min-height:48px;padding:0 16px;border-radius:14px;border:3px solid #1d1a2e;background:var(--red);color:#fff;font:inherit;font-weight:800;cursor:pointer}.me button.sub{background:none;border-color:#3d3488;color:var(--mute)}
 #net{font-weight:800}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px;margin-top:22px}
 .game{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;text-decoration:none;background:var(--pan);border:3px solid #3d3488;transition:transform .15s}
@@ -60,17 +62,14 @@ a.game:hover{transform:translateY(-4px)}
 footer{text-align:center;color:var(--mute);font-size:14px;padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
 </style>
 <main>
-  <div class="me">
-    <label for="name">あなたのなまえ（全ゲーム共通）</label>
-    <input id="name" maxlength="12" autocomplete="nickname" placeholder="例：まさきんぐ">
-    <p>オンライン：<span id="net">確認中…</span></p>
-  </div>
+  <div class="me" id="acct"><p>オンライン：<span id="net">確認中…</span></p></div>
   <section class="games" id="games"></section>
 </main>
-<footer>オリゲ祭り・身内用。ゲームはルーム名を合わせた人どうしで遊べます。</footer>
+<footer>オリゲ祭り・身内用。ゲームはルーム名を合わせた人どうしで遊べます。<br><button id="rekey" style="margin-top:10px;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #3d3488;background:none;color:#bfb4e6;font:inherit;cursor:pointer">合言葉を変える</button></footer>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="cat" viewBox="0 0 64 64"><path d="M10 27 8 5l17 11h14l17-11-2 22q4 5 4 12c0 14-12 20-26 20S6 53 6 39q0-7 4-12z" fill="#fff3d6" stroke="#1d1a2e" stroke-width="3" stroke-linejoin="round"/><g fill="#1d1a2e"><circle cx="23" cy="37" r="3.5"/><circle cx="41" cy="37" r="3.5"/><path d="M29 44h6l-3 3z"/></g></symbol>
+<symbol id="kb" viewBox="0 0 64 64"><path d="M12 30 9 12l13 8M52 30l3-18-13 8" fill="#1d1a2e"/><circle cx="32" cy="38" r="21" fill="#1d1a2e"/><path d="M38 17q6-12 16-8" stroke="#1d1a2e" stroke-width="3" fill="none"/><path d="M57 3l2 5 5 1-5 2-1 5-2-5-5-1 5-2z" fill="#e8343b"/><path d="M20 34l8 3M44 34l-8 3" stroke="#ffcc33" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="39" r="2.6" fill="#ffcc33"/><circle cx="39" cy="39" r="2.6" fill="#ffcc33"/><path d="M28 47q4 3 8 0" stroke="#ffcc33" stroke-width="2.5" fill="none" stroke-linecap="round"/></symbol>
 </defs></svg>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -82,8 +81,8 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding:12px 16px calc
 const $=s=>document.querySelector(s);
 // ゲームを増やすときは、ここに1行足してフォルダを作るだけ
 const GAMES=[
- {path:'dokan.html',title:'ドカン！ねこ',players:'2〜5人',time:'10〜15分',c:'#ffcf3f',desc:'山札からばくだんを引いたら脱落。カードで逃げ切って、最後まで生き残った人の勝ち。',
-  art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="18" width="84" height="84"/><circle cx="114" cy="66" r="30" fill="#1d1a2e"/><rect x="124" y="28" width="14" height="14" rx="3" transform="rotate(40 131 35)" fill="#1d1a2e"/><path d="M134 30q8-16 20-8" stroke="#1d1a2e" stroke-width="4" fill="none"/><path d="M154 8l3 8 8 2-8 3-2 8-3-8-8-2 8-3z" fill="#e8343b"/><circle cx="104" cy="56" r="7" fill="#fff" opacity=".3"/></svg>'}
+ {path:'dokan.html',title:'こねこばくはつ',players:'2〜5人・CPU対戦OK',time:'10〜15分',c:'#ffcf3f',desc:'山札から「こねこ爆発」を引いたら脱落。カードで逃げ切って、最後まで生き残った人の勝ち。',
+  art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="18" width="84" height="84"/><use href="#kb" x="80" y="16" width="80" height="80"/></svg>'}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map(g=>`<a class="game" href="${g.path}"><div class="art" style="--c:${g.c}">${g.art}</div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">あそぶ</span></div></a>`).join('')
@@ -93,9 +92,10 @@ $('#games').innerHTML=GAMES.map(g=>`<a class="game" href="${g.path}"><div class=
 const cols=['#e8343b','#ffcf3f','#e8343b','#ff8a3d','#e8343b','#ffcf3f','#e8343b'];
 $('#lans').innerHTML=cols.map((c,i)=>{const x=40+i*80,y=26+Math.sin(i*1.3)*8;return `<g class="lan" style="transform-box:fill-box"><line x1="${x}" y1="${y}" x2="${x}" y2="${y+14}" stroke="#6b5fb3" stroke-width="2"/><rect x="${x-14}" y="${y+12}" width="28" height="5" rx="2" fill="#1d1a2e"/><ellipse cx="${x}" cy="${y+44}" rx="22" ry="28" fill="${c}"/><path d="M${x-21} ${y+36}h42M${x-21} ${y+52}h42" stroke="#1d1a2e" stroke-opacity=".25" stroke-width="2"/><rect x="${x-14}" y="${y+70}" width="28" height="5" rx="2" fill="#1d1a2e"/><ellipse cx="${x}" cy="${y+44}" rx="34" ry="40" fill="${c}" opacity=".12"/></g>`}).join('');
 
-const nm=$('#name');nm.value=Orige.getName();
-nm.addEventListener('input',()=>Orige.setName(nm.value.trim().slice(0,12)));
-Orige.ready.then(()=>{$('#net').textContent='OK（遊べます）'}).catch(e=>{$('#net').textContent=Orige.errorText(e)});
+Orige.ready.then(()=>{
+ let stopSpin=null;
+ Orige.onProfile(pr=>{if(stopSpin)stopSpin();$('#acct').innerHTML=`<div class="who"><span id="mySpin" style="display:block;width:84px"></span><div><b></b><span class="gb">${Orige.GOBLET} ゴブレット ×${pr.goblets}</span><br><span style="font-size:13px;color:var(--mute)">${pr.wins}勝 / ${pr.games}試合</span></div></div><button id="ward">着せかえ</button><button class="sub" id="out">ログアウト</button><p>オンライン：<span id="net">OK（遊べます）</span></p>`;$('#acct b').textContent=pr.name;stopSpin=Orige.spin($('#mySpin'),()=>Orige.profile().avatar,84,pr.name);$('#ward').onclick=()=>Orige.openWardrobe();$('#out').onclick=()=>Orige.logout()});
+}).catch(e=>{$('#net').textContent=Orige.errorText(e)});
 }
 </script>
 </body>
