@@ -1,6 +1,6 @@
 // ホーム画面のBGM：ストリングスとピアノ、Dマイナーのホラー風・8小節ループ（音はブラウザで合成）
 (() => {
-  const KEY = 'mk_bgm';
+  const KEY = 'mk_bgm2';
   const BPM = 58, BEAT = 60 / BPM, BAR = BEAT * 4, LOOP = BAR * 8;
   const mid = n => 440 * Math.pow(2, (n - 69) / 12);
   // 8小節：下降するベース（D→C#→C→B→B♭→E→A→D）と不穏なコード
@@ -99,6 +99,7 @@
     try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch (er) { }
     on ? start() : stop(); show();
   });
+  on = want(); // はじめからオン（最初にさわった瞬間に流れる）
   document.body.appendChild(btn); show();
   // ブラウザは最初のタップまで音を出せないので、最初に画面をさわったときに流しはじめる
   // iPhoneはマナーモード中だとこのままでは鳴らないので、再生用の音声として扱わせる
