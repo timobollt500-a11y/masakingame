@@ -98,9 +98,9 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
 `;
 
   // 見た目から形と色のシェーダーを組み立てる（色そのものは uBase などで後から渡す）
-  let TEX = null;
+  let TEX = {};
   function build(a) {
-    TEX = null;
+    TEX = {};
     CUR = a.body === 'round' ? 'round' : 'rock'; TY = TYPES[CUR]; HOFF = TY.HOFF; HSC = TY.HSC;
     const RND = CUR === 'round';
     const parts = [], fns = [];
@@ -263,11 +263,11 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         hpart(`max(max(hb(p)-.07, .48-p.y), p.y-.64)`, w);
         hpart(`max(${EH('0.,.56,.7', '.46,.035,.42')}, .4-p.z)`, g); break; }
       case 'hachimaki': { // はちまき「必勝」
-        const w = hm('#fbf8f0', 0, `{ float an=atan(lp.x,lp.z); if(abs(an)<.85){ vec4 tx=texture2D(uTex, vec2(an/1.7+.5, 1.0-clamp((lp.y-.43)/.28,0.,1.))); col=mix(col, vec3(.75,.05,.08), tx.a); } }`);
+        const w = hm('#fbf8f0', 0, `{ float an=atan(lp.x,lp.z); if(abs(an)<.85){ vec4 tx=texture2D(uTex, vec2(an/1.7+.5, (1.0-clamp((lp.y-.43)/.28,0.,1.))*.5)); col=mix(col, vec3(.75,.05,.08), tx.a); } }`);
         hpart(`max(max(hb(p)-.06, .43-p.y), p.y-.71)`, w);
         const bk = hsurf(180, .56, .06);
         hpart(`min(sdBox(p-${v3(add(bk.p, [.17, -.13, -.04]))}, vec3(.15,.05,.025), .02), sdBox(p-${v3(add(bk.p, [-.13, -.22, -.04]))}, vec3(.13,.05,.025), .02))`, w);
-        TEX = '必勝'; break; }
+        TEX.hat = '必勝'; break; }
       case 'nejiri': { // ねじりはちまき（店長）
         const t = hm('#f4f0e6', 0, `{ float an=atan(lp.x,lp.z); if(fract(an*2.2+lp.y*9.0)<.5) col=pow(vec3(.15,.2,.45),vec3(2.2)); }`);
         hpart(`max(max(hb(p)-.12+.03*sin(atan(p.x,p.z)*14.0+p.y*60.0), .46-p.y), p.y-.66)`, t);
@@ -436,6 +436,58 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         ppart(`length(${Q}-vec3(.27,.37,.165))-(.035+.008*sin(uT*6.0))`, star);
         ppart(U(S(`.33,.42+.05*fract(uT*.8),.17`, '.012'), S(`.22,.46+.05*fract(uT*.8+.5),.15`, '.01')), star);
         petEyes(.05, .335, .2, .024, Q, '#ffd75a', .7); break; }
+      // ---- うちの子たち（ぬいぐるみがモデル） ----
+      case 'maruta': case 'ponta': case 'ronta': {
+        const fur = c => mat(c, 0, `col*=.9+.14*vn(lp*80.0)+.04*vn(lp*23.0);`);
+        const eye = mat('#0c0a10', 1), hl = mat('#ffffff', 0, 'em=1.0;');
+        const shine = (x, y, z, r) => { ppart(U(E(`${-x},${y},${z}`, `${r},${r * 1.1},${r * .75}`), E(`${x},${y},${z}`, `${r},${r * 1.1},${r * .75}`)), eye); ppart(U(S(`${-x - r * .3},${y + r * .4},${z + r * .62}`, r * .3), S(`${x - r * .3},${y + r * .4},${z + r * .62}`, r * .3)), hl) };
+        // 名札（首のひも＋白い札に名前）
+        const tag = (name, ny, nr, nz, ty, tz, tw = .075) => {
+          TEX.pet = name;
+          const tg = mat('#fbf8f0', 0, `{ vec3 q=pp(lq); vec2 uv=vec2((q.x)/${f4(tw * 2)}+.5, .5+(1.0-clamp((q.y-(${f4(ty - .038)}))/.076,0.,1.))*.5); if(q.z>${f4(tz)}) { vec4 tx=texture2D(uTex, uv); col=mix(col, vec3(.08), tx.a); } }`);
+          ppart(`length(vec2(length(vec2(${Q}.x,(${Q}.z-${nz})*1.08))-${nr}, ${Q}.y-${ny}))-.0045`, tg);
+          ppart(`sdBox(${Q}-vec3(0.,${ty},${tz}), vec3(${tw},.038,.006), .006)`, tg);
+        };
+        if (a.pet === 'maruta') { // たぬきのまるた：ずんぐり座り・目のマスク・大きな黒い鼻・しっぽの先が黒
+          const b = fur('#b6a088'), d = fur('#4d4540'), g = fur('#cfc8c0'), nose = mat('#0d0b0f', 1);
+          ppart(SU('.07', E('0.,.2,0.', '.21,.21,.19'), E('0.,.46,.02', '.18,.16,.16'), E('0.,.42,.15', '.065,.055,.06')), b);
+          ppart(E('0.,.16,.13', '.12,.13,.075'), g);
+          ppart(U(`sdCap(${Q},vec3(-.13,.29,.1),vec3(-.035,.06,.18),.048)`, `sdCap(${Q},vec3(.13,.29,.1),vec3(.035,.06,.18),.048)`, E('-.11,.025,.08', '.075,.04,.09'), E('.11,.025,.08', '.075,.04,.09')), d);
+          ppart(U(`sdEll(vec3(mat2(.94,.34,-.34,.94)*((${Q}).xy-vec2(-.07,.45)), (${Q}).z-.14), vec3(.065,.08,.035))`, `sdEll(vec3(mat2(.94,-.34,.34,.94)*((${Q}).xy-vec2(.07,.45)), (${Q}).z-.14), vec3(.065,.08,.035))`), d);
+          shine(.066, .475, .165, .02);
+          ppart(E('0.,.43,.2', '.038,.03,.028'), nose);
+          ppart(U(E('-.115,.6,0.', '.055,.055,.03'), E('.115,.6,0.', '.055,.055,.03')), b);
+          ppart(U(E('-.115,.6,.022', '.032,.034,.012'), E('.115,.6,.022', '.032,.034,.012')), d);
+          ppart(`sdEll(vec3((${Q}).x-.15, mat2(.8,-.6,.6,.8)*((${Q}).yz-vec2(.1,-.2))), vec3(.075,.08,.16))`, b);
+          ppart(`sdEll(vec3((${Q}).x-.16, mat2(.8,-.6,.6,.8)*((${Q}).yz-vec2(.03,-.33))), vec3(.055,.055,.06))`, d);
+          tag('まるた♪', .335, .19, .02, .29, .215);
+        } else if (a.pet === 'ponta') { // カワウソのぽんた：バンザイ・クリーム色の顔と胸・にっこり口
+          const b = fur('#a7a7ad'), c = fur('#efe7d6'), br = fur('#5b3d2c'), nose = mat('#121014', 1), tg2 = mat('#e98aa0', 0, 'em=.1;');
+          const mouth = mat('#efe7d6', 0, `col*=.9+.14*vn(lp*80.0); { vec3 q=pp(lq); float mx=abs(q.x), my=q.y-(.405-.02*cos(mx*28.0)); if(q.z>.15 && mx<.06 && abs(my)<.005) col=vec3(.1); if(q.z>.15 && mx<.005 && q.y>.41 && q.y<.435) col=vec3(.1); }`);
+          ppart(SU('.07', E('0.,.2,0.', '.18,.21,.16'), E('0.,.47,.02', '.16,.15,.14')), b);
+          ppart(SU('.04', E('0.,.27,.1', '.13,.15,.075'), E('0.,.42,.1', '.1,.075,.075')), mouth);
+          ppart(U(`sdCap(${Q},vec3(-.13,.32,.02),vec3(-.27,.52,.04),.048)`, `sdCap(${Q},vec3(.13,.32,.02),vec3(.27,.52,.04),.048)`), b);
+          ppart(U(E('-.285,.55,.045', '.045,.055,.04'), E('.285,.55,.045', '.045,.055,.04'), E('-.09,.02,.07', '.055,.03,.075'), E('.09,.02,.07', '.055,.03,.075')), br);
+          ppart(U(E('-.14,.54,0.', '.035,.035,.02'), E('.14,.54,0.', '.035,.035,.02')), b);
+          shine(.062, .5, .128, .027);
+          ppart(E('0.,.445,.178', '.022,.016,.014'), nose);
+          ppart(E('0.,.398,.172', '.016,.009,.007'), tg2);
+          ppart(`sdEll(vec3((${Q}).x, mat2(.9,-.44,.44,.9)*((${Q}).yz-vec2(.07,-.2))), vec3(.065,.045,.17))`, b);
+          tag('ぽんた', .335, .165, .03, .3, .185);
+        } else { // フェレットのろんた：細長い四つ足・白い顔にベージュの帯・ピンクの鼻と足
+          const b = fur('#e3caa2'), pk = mat('#f2b3ab', 0, 'em=.1;'), nose = mat('#ef8f8a', 0, 'em=.1;');
+          const face = mat('#f6f2ea', 0, `col*=.9+.14*vn(lp*80.0); { vec3 q=pp(lq); if(q.y>.185 && q.y<.24 && q.z<.3 && q.z>.15 && abs(q.x)<.11) col=pow(vec3(.89,.79,.63),vec3(2.2))*(.9+.14*vn(lp*80.0)); }`);
+          ppart(SU('.05', E('0.,.13,-.05', '.11,.1,.27'), `sdCap(${Q},vec3(0.,.12,-.3),vec3(.05,.08,-.56),.045)`), b);
+          ppart(SU('.05', E('0.,.19,.24', '.1,.095,.1'), E('0.,.16,.33', '.055,.05,.065')), face);
+          ppart(U(...[[-.07, .14], [.07, .14], [-.07, -.22], [.07, -.22]].map(([x, z]) => `sdCap(${Q},vec3(${x},.1,${z}),vec3(${x},.03,${z + .02}),.035)`)), b);
+          ppart(U(...[[-.07, .17], [.07, .17], [-.07, -.19], [.07, -.19]].map(([x, z]) => E(`${x},.018,${z}`, '.032,.018,.045'))), pk);
+          ppart(U(E('-.085,.27,.2', '.04,.04,.018'), E('.085,.27,.2', '.04,.04,.018')), b);
+          ppart(U(E('-.085,.27,.212', '.024,.026,.008'), E('.085,.27,.212', '.024,.026,.008')), pk);
+          shine(.05, .21, .318, .02);
+          ppart(E('0.,.168,.392', '.02,.016,.014'), nose);
+          tag('ろんた', .16, .1, .2, .09, .29, .062);
+        }
+        break; }
       case 'chalk': { // チョークのおばけ：粉っぽい白いもやもや
         const b = mat('#f5f3ee', 0, `col*=.82+.25*vn(lp*60.0); em=.18;`), G = `(${Q}-vec3(0.,.32+.05*sin(uT*1.7),0.))`;
         ppart(SU('.07', E('0.,.12,0.', '.19,.19,.17', G), S('-.12,-.05,.02', '.09', G), S('.12,-.06,0.', '.08', G), E('.02,-.12,-.03', '.08,.07,.08', G), S('-.14,.18,-.02', '.07', G), S('.13,.2,-.03', '.06', G)), b);
@@ -523,10 +575,12 @@ void main(){
       const U = { a: gl.getAttribLocation(p, 'a') };['uRes', 'uYaw', 'uBlink', 'uBob', 'uSq', 'uT', 'uWave', 'uBase', 'uLid', 'uInk', 'uFoc', 'uZoom', 'uTex'].forEach(n => U[n] = gl.getUniformLocation(p, n));
       // 文字入りの柄（はちまきの「必勝」など）は、文字を描いた画像を貼る
       let tex = null;
-      if (TEX) {
-        const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 64; const g = c2.getContext('2d');
+      if (TEX.hat || TEX.pet) {
+        const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 128; const g = c2.getContext('2d');
         g.clearRect(0, 0, 256, 64); g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = '900 50px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'; g.fillText(TEX, 128, 34);
+        g.clearRect(0, 0, 256, 128);
+        if (TEX.hat) { g.font = '900 50px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'; g.fillText(TEX.hat, 128, 34) }
+        if (TEX.pet) { g.font = '700 46px "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif'; g.fillText(TEX.pet, 128, 98) }
         tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c2);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -582,7 +636,7 @@ void main(){
   }
 
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
-  const SK = 'av3:p14:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
+  const SK = 'av3:p15:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
   let sgl = null, sdraw = null, scv = null, busy = false;
   const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cc || ''].join('-');
   const snapKey = (a, view) => keyOf(a) + (view ? '@' + view : '');

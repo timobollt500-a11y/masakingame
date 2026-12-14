@@ -75,6 +75,9 @@ window.Orige = (() => {
     { id: 'none', n: 'なし', g: 0 }, { id: 'pebble', n: 'こいし', g: 1 }, { id: 'chick', n: 'ひよこ', g: 3 },
     { id: 'kitten', n: 'こねこ', g: 5 }, { id: 'slime', n: 'スライム', g: 7 }, { id: 'ghost', n: 'おばけ', g: 10 },
     { id: 'chalk', n: 'チョークのおばけ', g: 8 }, { id: 'hold', n: 'ホールドの妖精', g: 12 }, { id: 'dragon', n: 'ミニドラゴン', g: 15 },
+    { id: 'maruta', n: 'たぬきのまるた', g: 5 },
+    { id: 'ponta', n: 'カワウソのぽんた', g: 5 },
+    { id: 'ronta', n: 'フェレットのろんた', g: 5 },
     { id: 'mouse', n: '魔術師のネズミ', g: -1, ach: 'lose5' }
   ];
   // 実績：条件を満たすと、ゴブレットでは買えない二つ名やアイテムが手に入る
@@ -654,7 +657,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   }
 
   return {
-    VERSION: '33', spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '34', spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
