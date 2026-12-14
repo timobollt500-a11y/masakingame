@@ -77,7 +77,7 @@
   function tick() { while (nextLoop < ctx.currentTime + 2) { schedule(nextLoop); nextLoop += LOOP } }
   function start() {
     if (!ctx) setup();
-    ctx.resume();
+    if (ctx.state !== 'running') ctx.resume();
     if (timer) return;
     nextLoop = ctx.currentTime + .1; tick(); timer = setInterval(tick, 500);
     master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(2.0, ctx.currentTime, .8);
@@ -101,8 +101,22 @@
   });
   document.body.appendChild(btn); show();
   // ブラウザは最初のタップまで音を出せないので、最初に画面をさわったときに流しはじめる
-  const first = () => { document.removeEventListener('pointerdown', first, true); if (want() && !on) { on = true; start(); show() } };
-  document.addEventListener('pointerdown', first, true);
+  // iPhoneはマナーモード中だとこのままでは鳴らないので、再生用の音声として扱わせる
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
+  let unlocked = false;
+  const silent = () => { // 無音の<audio>を一度鳴らすと、マナーモードでも音が出るようになる
+    try { const au = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='); au.playsInline = true; au.play().catch(() => { }) } catch (e) { }
+  };
+  const EVS = ['pointerdown', 'touchend', 'click', 'keydown'];
+  const first = () => {
+    if (!unlocked) { unlocked = true; silent() }
+    if (want() && !on) { on = true; show() }
+    if (on) start();
+    if (ctx && ctx.state === 'running') EVS.forEach(ev => document.removeEventListener(ev, first, true));
+  };
+  EVS.forEach(ev => document.addEventListener(ev, first, true));
+  // 音が出せる状態なら（前にこのサイトで音を出したことがある等）、さわる前から流しはじめる
+  if (want()) { try { setup(); ctx.resume().then(() => { if (ctx.state === 'running' && !timer) { on = true; show(); start() } }).catch(() => { }) } catch (e) { } }
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume() });
   window.MKBGM = { start, stop, _schedule: schedule };
 })();
