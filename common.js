@@ -78,18 +78,21 @@ window.Orige = (() => {
     { id: 'maruta', n: 'たぬきのまるた', g: 5 },
     { id: 'ponta', n: 'カワウソのぽんた', g: 5 },
     { id: 'ronta', n: 'フェレットのろんた', g: 5 },
-    { id: 'mouse', n: '魔術師のネズミ', g: -1, ach: 'lose5' }
+    { id: 'mouse', n: '魔術師のネズミ', g: -1, ach: 'lose5' },
+    { id: 'reaper', n: '死神', g: -1, ach: 'lose5x' }
   ];
   // 実績：条件を満たすと、ゴブレットでは買えない二つ名やアイテムが手に入る
   const ACHS = [
-    { id: 'lose5', n: '連敗の末路', d: 'どのゲームでも5連敗する', rewards: [['title', 'lonely'], ['pet', 'mouse']] }
+    { id: 'lose5', n: '連敗の末路', d: 'どのゲームでも3連敗する', rewards: [['title', 'lonely'], ['pet', 'mouse']] },
+    { id: 'lose5x', n: '大敗北時代', d: 'どのゲームでも5連敗する', rewards: [['title', 'deathaura'], ['pet', 'reaper']] }
   ];
   const TITLES = [
     { id: 'novice', n: '見習い挑戦者', g: 0 }, { id: 'first', n: '初陣を越えし者', g: 1 }, { id: 'ash', n: '灰かぶりの旅人', g: 2 },
     { id: 'snow', n: '雪原の狩人', g: 3 }, { id: 'cat', n: '猫に好かれし者', g: 5 }, { id: 'bomb', n: '爆弾処理の匠', g: 7 },
     { id: 'dawn', n: '夜明けを待つ者', g: 9 }, { id: 'iron', n: '不屈の鉄壁', g: 12 }, { id: 'abyss', n: '深淵を歩む者', g: 15 },
     { id: 'crown', n: '王冠を戴く者', g: 20 }, { id: 'legend', n: '伝説の勝負師', g: 30 }, { id: 'ruler', n: 'masakingameの覇者', g: 50 },
-    { id: 'lonely', n: '孤高の敗北者', g: -1, ach: 'lose5' }
+    { id: 'lonely', n: '孤高の敗北者', g: -1, ach: 'lose5' },
+    { id: 'deathaura', n: '死のオーラ', g: -1, ach: 'lose5x' }
   ];
   const titleOf = id => find(TITLES, id).n;
   const DEF_AV = { body: 'rock', color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none', cloth: 'none', back: 'none', cc: 'white' };
@@ -440,7 +443,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       p.lossStreak = won ? 0 : (p.lossStreak | 0) + 1;
       // 実績のチェック
       got = []; p.ach = p.ach || {}; p.owned = p.owned || {};
-      const ok = { lose5: p.lossStreak >= 5 };
+      const ok = { lose5: p.lossStreak >= 3, lose5x: p.lossStreak >= 5 };
       for (const a of ACHS) if (ok[a.id] && !p.ach[a.id]) { p.ach[a.id] = Date.now(); a.rewards.forEach(([c, id]) => { p.owned[c + ':' + id] = true }); got.push(a) }
       after = p.goblets | 0; return p;
     });
@@ -450,23 +453,25 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 
   const rewardName = ([c, id]) => { const l = c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : FACES_ALL; return { c: { title: '二つ名', pet: 'ペット', body: '体', color: '色', hat: '帽子', acc: 'アクセ', face: '目', cloth: '服', back: '背中' }[c], n: find(l, id).n } };
   // 実績で手に入れた物を、1個ずつポップアップで見せる
+  const achQ = []; let achBusy = false;
   function showAch(list) {
-    const q = []; list.forEach(a => a.rewards.forEach(r => q.push({ a, r })));
-    const next = i => {
-      if (i >= q.length) return;
-      const { a, r } = q[i], x = rewardName(r), [c, id] = r, last = i === q.length - 1;
+    list.forEach(a => a.rewards.forEach(r => achQ.push({ a, r })));
+    if (!achBusy) next();
+    function next() {
+      if (!achQ.length) { achBusy = false; return }
+      achBusy = true;
+      const { a, r } = achQ.shift(), x = rewardName(r), [c, id] = r, last = !achQ.length;
       const av = profile ? profile.avatar : DEF_AV;
       const show = c === 'title' ? `<p class="achttl">${esc(x.n)}</p>`
         : c === 'pet' ? `<div class="achpet"><div class="achpin">${avatar({ ...av, [c]: id }, 180, x.n)}</div></div>`
         : `<div class="achav">${avatar({ ...av, [c]: id }, 150, x.n)}</div>`;
       const o = document.createElement('div'); o.className = 'og ach';
-      o.innerHTML = CSS + `<div class="box2" role="dialog" aria-label="実績解除"><p class="achk">ACHIEVEMENT UNLOCKED</p><h2 class="ot">実績解除！</h2><p class="achn">「${esc(a.n)}」<small>${esc(a.d)}</small></p>${show}<p class="achg">${x.c}「${esc(x.n)}」を手に入れた！</p>${q.length > 1 ? `<p class="achp">${i + 1} / ${q.length}</p>` : ''}<button class="ob" id="achOk">${last ? 'やったね' : '次へ'}</button></div>`;
+      o.innerHTML = CSS + `<div class="box2" role="dialog" aria-label="実績解除"><p class="achk">ACHIEVEMENT UNLOCKED</p><h2 class="ot">実績解除！</h2><p class="achn">「${esc(a.n)}」<small>${esc(a.d)}</small></p>${show}<p class="achg">${x.c}「${esc(x.n)}」を手に入れた！</p>${achQ.length ? `<p class="achp">あと${achQ.length}個</p>` : ''}<button class="ob" id="achOk">${last ? 'やったね' : '次へ'}</button></div>`;
       document.body.appendChild(o);
       let stop3 = null; const pin = o.querySelector('.achpin');
       if (pin && window.Avatar3D && Avatar3D.supported()) stop3 = Avatar3D.mount(pin, () => okAv({ ...av, [c]: id }), 180, { auto: false, yaw: .35, tapJump: false, focus: 'pet' });
-      o.querySelector('#achOk').onclick = () => { stop3 && stop3(); o.remove(); next(i + 1) };
-    };
-    next(0);
+      o.querySelector('#achOk').onclick = () => { stop3 && stop3(); o.remove(); next() };
+    }
   }
   const achList = () => ACHS.map(a => { const done = !!(profile && profile.ach && profile.ach[a.id]); return done ? { ...a, done, rewardText: a.rewards.map(r => { const x = rewardName(r); return `${x.c}「${x.n}」` }).join('・') } : { id: a.id, n: '？？？', d: '？？？', done, rewardText: '？？？' } });
 
@@ -657,7 +662,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   }
 
   return {
-    VERSION: '34', spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '35', spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
