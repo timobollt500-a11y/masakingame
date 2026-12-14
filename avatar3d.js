@@ -98,10 +98,12 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
 `;
 
   // 見た目から形と色のシェーダーを組み立てる（色そのものは uBase などで後から渡す）
-  let TEX = {};
+  let TEX = {}, AURA = false;
   function build(a) {
-    TEX = {};
+    TEX = {}; AURA = false;
     CUR = a.body === 'round' ? 'round' : 'rock'; TY = TYPES[CUR]; HOFF = TY.HOFF; HSC = TY.HSC;
+    // 死神はアバターの2倍の大きさで後ろに浮かぶので、カメラを引いて全身が入るようにする
+    if (a.pet === 'reaper') TY = { ...TY, F: TY.F * .5, TA: TY.TA + 1.05, RO: TY.RO + 1.5 };
     const RND = CUR === 'round';
     const parts = [], fns = [];
     const mats = [];
@@ -500,8 +502,9 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         }
         break; }
       case 'reaper': { // 死神：フードをかぶった黒い衣、すそは煙のように薄れる
-        const G = `(${Q}-vec3(0.,.07+.035*sin(uT*1.6),0.))`;
-        const robe = mat('#1a191c', 0, `{ vec3 q=pp(lq); float y=q.y-(.07+.035*sin(uT*1.6)); float n=vn(lp*38.0+vec3(0.,uT*.6,0.)), n2=vn(lp*9.0+vec3(0.,uT*.3,0.));
+        const RK = 8.6, RP = `vec3(.95,${f4(TY.GY)}+.05*sin(uT*1.1),-1.35)`;
+        const G = `((p-${RP})/${RK})`;
+        const robe = mat('#1a191c', 0, `{ vec3 q=(lq-${RP})/${f4(RK)}; float y=q.y; lp=q*1.4; float n=vn(lp*38.0+vec3(0.,uT*.6,0.)), n2=vn(lp*9.0+vec3(0.,uT*.3,0.));
           float fold=.75+.35*n2+.12*sin(atan(q.x,q.z)*9.0+y*14.0);
           float smoke=smoothstep(.26,.02,y);
           col=mix(vec3(.022,.021,.025)*fold, vec3(.42,.42,.44)*(.7+.5*n), smoke*(.55+.45*n)); kd=1.0-.6*smoke; em=.35*smoke; }`);
@@ -510,8 +513,21 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         const rad = `(.075+.16*pow(clamp((.48-(${G}).y)/.46,0.,1.),.85)+.012*sin(${ang}*9.0+(${G}).y*16.0+uT*1.3))`;
         const body = `max(max((length(vec2((${G}).x,(${G}).z*1.12))-${rad})*.8, (${G}).y-.5), (.035+.03*sin(${ang}*7.0+uT*2.1)+.02*sin(${ang}*13.0-uT*1.7))-(${G}).y)`;
         const hood = `smin(${E('0.,.5,-.005', '.105,.11,.1', G)}, ${E('0.,.56,-.07', '.05,.06,.07', G)}, .05)`;
-        ppart(`max(smin(${body}, ${hood}, .06), -${E('0.,.475,.095', '.06,.078,.075', G)})`, robe);
-        ppart(E('0.,.48,.02', '.07,.08,.06', G), voidM);
+        part(`(max(smin(${body}, ${hood}, .06), -${E('0.,.475,.095', '.06,.078,.075', G)}))*${f4(RK)}`, robe);
+        const skull = mat('#77716a', 0, `{ vec3 q=(lq-${RP})/${f4(RK)}; vec2 e=vec2(abs(q.x)-.022,q.y-.49); float so=length(e*vec2(1.,.8));
+            float nose=length(vec2(q.x*1.5,(q.y-.462)*1.1));
+            col*=.45+.35*vn(lp*26.0); col*=smoothstep(.035,.09,q.z)*.85+.05;
+            col=mix(col, vec3(.0), smoothstep(.019,.013,so)); col=mix(col, vec3(.0), smoothstep(.01,.006,nose)*step(q.y,.472));
+            float jaw=step(abs(q.y-.442),.005)*step(abs(q.x),.024); col=mix(col, vec3(.01), jaw*step(.45,fract(q.x*90.0))*.9);
+            float gl=smoothstep(.006,.0,length(e-vec2(.002,-.003))); col+=vec3(1.,.06,.03)*gl*(1.6+.7*sin(uT*2.7)); em=gl; kd=.75; }`);
+        part(`(${E('0.,.48,.0', '.07,.085,.06', G)})*${f4(RK)}`, voidM);
+        part(`(${E('0.,.474,.028', '.05,.062,.045', G)})*${f4(RK)}`, skull);
+        // 立ちのぼる黒い煙のかたまり
+        const wisp = (k, x, z, sp) => `(length(${G}-vec3(${x}+.03*sin(uT*1.3+${k}.0),.06+fract(uT*${sp}+${k}.0*.31)*.62,${z}))-(.018*(1.0-fract(uT*${sp}+${k}.0*.31))))`;
+        const smokeM = mat('#120f16', 0, `col=vec3(.09,.02,.16)*(.6+.6*vn(lp*20.0)); em=.6;`);
+        part(`(${U(wisp(1, .2, .05, .23), wisp(2, -.21, .02, .19), wisp(3, .15, -.14, .27), wisp(4, -.13, -.16, .21), wisp(5, .25, -.05, .17), wisp(6, -.26, -.06, .25))})*${f4(RK)}`, smokeM);
+        AURA = true;
+        fns.push(`float auraD(vec3 p){ vec3 g=(p-${RP})/${f4(RK)}; float r=.11+.17*pow(clamp((.6-g.y)/.58,0.,1.),.8); return max(length(vec2(g.x,g.z*1.1))-r, max(g.y-.64, .03-g.y))*${f4(RK)}; }`);
         break; }
       case 'chalk': { // チョークのおばけ：粉っぽい白いもやもや
         const b = mat('#f5f3ee', 0, `col*=.82+.25*vn(lp*60.0); em=.18;`), G = `(${Q}-vec3(0.,.32+.05*sin(uT*1.7),0.))`;
@@ -549,13 +565,15 @@ void main(){
   vec3 ww=normalize(ta-ro), uu=normalize(cross(ww,vec3(0,1,0))), vv=cross(uu,ww);
   vec3 rd=normalize(uv.x*uu+uv.y*vv+${f4(TY.F)}*uZoom*ww);
   float t=4.2; vec2 h=vec2(1.0,-1.0); bool hit=false;
-  for(int i=0;i<130;i++){ h=sceneW(ro+rd*t); if(h.x<.0012*t){hit=true;break;} t+=h.x; if(t>10.5) break; }
+  float gw=0.0;
+  for(int i=0;i<130;i++){ h=sceneW(ro+rd*t); ${AURA ? `{ vec3 al=toLocal(ro+rd*t); float ad=max(auraD(al),0.); gw+=exp(-ad*2.2)*clamp(h.x,.02,.35)*(.35+.9*vn(al*2.2+vec3(0.,-uT*1.1,uT*.3))); }` : ''} if(h.x<.0012*t){hit=true;break;} t+=h.x; if(t>10.5) break; }
+  vec3 AC=vec3(.32,.05,.5); float ga=clamp(gw*.55,0.,.85);
   vec3 L=normalize(vec3(-.55,.78,.62));
   if(!hit){
     float tp=((${f4(TY.GY)})-.005-ro.y)/rd.y; if(tp>0.){ vec3 gp=ro+rd*tp; float r=length(gp.xz);
       float sh=shadow(gp+vec3(0,.01,0), L); float cont=clamp(sceneW(gp).x*1.6,0.,1.);
-      float a=(1.0-sh*cont)*.55*smoothstep(2.6,.6,r); gl_FragColor=vec4(0.,0.,0.,a); return; }
-    gl_FragColor=vec4(0.); return; }
+      float a=(1.0-sh*cont)*.55*smoothstep(2.6,.6,r); float A=a+ga*(1.0-a); gl_FragColor=vec4(AC*ga, A); return; }
+    gl_FragColor=vec4(AC*ga, ga); return; }
   vec3 p=ro+rd*t, n=nrm(p), v=-rd, lp=toLocal(p);
   vec3 col; float kind, kd, em; material(h.y, lp, n, col, kind, kd, em);
   float sh=shadow(p+n*.005, L), oc=ao(p,n);
@@ -572,6 +590,7 @@ void main(){
     c=col*(amb*oc*1.15 + dif*sh*vec3(1.08,1.0,.94)*1.05*kd + fill + (1.0-kd)*.55) + sp*sh + rim*.3*oc;
     c=mix(c, col, em); }
   c=c/(1.0+c*.18); c=pow(c, vec3(1.0/2.2));
+  c=mix(c, AC*1.2, ga*.22);
   gl_FragColor=vec4(c,1.0);
 }`;
 
@@ -651,7 +670,7 @@ void main(){
       const jt = T - jumpAt; if (mode === 'win' || jt < .9) { const ph = mode === 'win' ? (T % 1.1) / 1.1 : jt / .9; const up = Math.sin(Math.min(1, ph / .8) * Math.PI); bob = up * .5; sq = ph < .12 ? 1 - ph * 1.4 : ph > .8 ? .84 + (ph - .8) * .8 : 1 + up * .06 }
       const bc = T % 3.7, blink = bc < .12 ? Math.max(.08, Math.abs(bc - .06) / .06) : 1;
       const wc = T % 6.5, wave = mode === 'win' ? Math.sin(T * 9) : wc < 1.6 ? Math.sin(wc * 10) * Math.sin(wc / 1.6 * Math.PI) : 0;
-      let foc = null, zoom = 1; if (opts.focus === 'pet') { const av0 = getAv(), ty = TYPES[av0.body === 'round' ? 'round' : 'rock'], c0 = Math.cos(yaw), s0 = Math.sin(yaw); foc = [ty.PX * c0 + ty.PZ * s0, ty.GY + .42 - ty.TA, -ty.PX * s0 + ty.PZ * c0]; zoom = 2.6 }
+      let foc = null, zoom = 1; if (opts.focus === 'pet' && getAv().pet !== 'reaper') { const av0 = getAv(), ty = TYPES[av0.body === 'round' ? 'round' : 'rock'], c0 = Math.cos(yaw), s0 = Math.sin(yaw); foc = [ty.PX * c0 + ty.PZ * s0, ty.GY + .42 - ty.TA, -ty.PX * s0 + ty.PZ * c0]; zoom = 2.6 }
       try { draw(getAv(), cv.width, cv.height, { yaw, blink, bob, sq, t: T, wave, foc, zoom }) }
       catch (e) { if (!failed) { failed = true; console.warn('3D avatar', e); stop(); opts.onFail && opts.onFail() } }
     };
@@ -661,7 +680,7 @@ void main(){
   }
 
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
-  const SK = 'av3:p18:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
+  const SK = 'av3:p19:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
   let sgl = null, sdraw = null, scv = null, busy = false;
   const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cc || ''].join('-');
   const snapKey = (a, view) => keyOf(a) + (view ? '@' + view : '');
