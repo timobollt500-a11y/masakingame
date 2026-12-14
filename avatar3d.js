@@ -36,7 +36,7 @@
   }
   // 体の種類ごとの寸法（地面の高さ・カメラ・目の位置・ペットの位置）
   const TYPES = {
-    rock: { HOFF: .575, HSC: .75, GY: -1.02, TA: .48, RO: .8, F: 1.98, eyeY: .66, eyePhi: 17, ES: 26, PX: 1.08, PZ: .42 },
+    rock: { HOFF: .45, HSC: .88, GY: -1.02, TA: .48, RO: .8, F: 1.98, eyeY: .66, eyePhi: 17, ES: 26, PX: 1.08, PZ: .42 },
     round: { HOFF: 0, HSC: 1, GY: -1.17, TA: .3, RO: .62, F: 1.95, eyeY: (33.75 - 31) / 22.5, eyePhi: 16, ES: 22.5, PX: 1.1, PZ: .72 }
   };
   let CUR = 'rock', TY = TYPES.rock;
@@ -57,7 +57,7 @@
   const HELP = () => `
 precision highp float;
 uniform vec2 uRes; uniform float uYaw, uBlink, uBob, uSq, uT, uWave;
-uniform vec3 uBase, uLid, uInk, uFoc; uniform float uZoom;
+uniform vec3 uBase, uLid, uInk, uFoc; uniform float uZoom; uniform sampler2D uTex;
 float plen8(vec2 v){ v=abs(v); return max(max(v.x,v.y),(v.x+v.y)*.70711); }
 float plen6(vec2 v){ v=abs(v); return max(v.x*.86603+v.y*.5, v.y); }
 float sdEll(vec3 p, vec3 r){ float k0=length(p/r); float k1=length(p/(r*r)); return k0*(k0-1.0)/max(k1,1e-4); }
@@ -98,7 +98,9 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
 `;
 
   // 見た目から形と色のシェーダーを組み立てる（色そのものは uBase などで後から渡す）
+  let TEX = null;
   function build(a) {
+    TEX = null;
     CUR = a.body === 'round' ? 'round' : 'rock'; TY = TYPES[CUR]; HOFF = TY.HOFF; HSC = TY.HSC;
     const RND = CUR === 'round';
     const parts = [], fns = [];
@@ -155,7 +157,7 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
     });
 
     // ---- 体（岩）＋手足 ----
-    part(RND ? `smin(smin(body(p), limbs(p), .1), ${a.acc === 'cape' ? '1e3' : 'length(p-vec3(0.,-.55,-.9))-.17'}, .06)` : `min(body(p), limbs(p))`, BODY);
+    part(RND ? `smin(smin(body(p), limbs(p), .1), ${a.acc === 'cape' || (a.back && a.back !== 'none') ? '1e3' : 'length(p-vec3(0.,-.55,-.9))-.17'}, .06)` : `min(body(p), limbs(p))`, BODY);
     if (decals.length) mats[BODY].code += decals.join('\n');
 
     // ---- 帽子（頭の上の座標で作る） ----
@@ -242,6 +244,138 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         const c = mat('#b8323e', 0, `if(dot(n,lp)<0.0) col=pow(vec3(.55,.12,.16),vec3(2.2));`);
         part(`capeD(p)`, c); capeCode = true; break;
       }
+    }
+    // ==== 彼女さんデザインの帽子・服・背中 ====
+    const EL = RND ? 'sdEll' : 'pe', CN = RND ? 'sdConeS' : 'sdCone';
+    const EH = (c, r) => `${EL}(p-vec3(${c}),vec3(${r}))`;
+    const NAVY = '#26305e', DARK = '#1b1820';
+    switch (a.hat) {
+      case 'cap_f': case 'cap_b': { // キャップ（前つば／後ろつば）
+        const c = hm('#d8433b'), d = hm('#b2332d'), s = a.hat === 'cap_f' ? 1 : -1;
+        hpart(`max(hb(p)-.09, .6-p.y)`, c); hpart(EH('0.,1.21,0.', '.07,.045,.07'), d);
+        hpart(`max(${EH(`0.,.66,${s * .7}`, '.44,.04,.4')}, ${s > 0 ? '.42-p.z' : 'p.z+.42'})`, d); break; }
+      case 'knit_p': case 'knit': { // ニット帽（ぽんぽん有・無）
+        const h = hm('#3f6fb8', 0, `col*=0.82+0.18*step(0.5,fract(atan(lp.z,lp.x)*2.546));`), w = hm('#efe9df');
+        hpart(`max(hb(p)-.1, .5-p.y)`, h); hpart(`max(max(hb(p)-.15, .38-p.y), p.y-.56)`, w);
+        if (a.hat === 'knit_p') hpart(`${EL}(p-vec3(0.,1.28,0.),vec3(.18))`, w); break; }
+      case 'visor': { // テニスのサンバイザー
+        const w = hm('#f4f2ea'), g = hm('#3a9a62');
+        hpart(`max(max(hb(p)-.07, .48-p.y), p.y-.64)`, w);
+        hpart(`max(${EH('0.,.56,.7', '.46,.035,.42')}, .4-p.z)`, g); break; }
+      case 'hachimaki': { // はちまき「必勝」
+        const w = hm('#fbf8f0', 0, `{ float an=atan(lp.x,lp.z); if(abs(an)<.85){ vec4 tx=texture2D(uTex, vec2(an/1.7+.5, 1.0-clamp((lp.y-.43)/.28,0.,1.))); col=mix(col, vec3(.75,.05,.08), tx.a); } }`);
+        hpart(`max(max(hb(p)-.06, .43-p.y), p.y-.71)`, w);
+        const bk = hsurf(180, .56, .06);
+        hpart(`min(sdBox(p-${v3(add(bk.p, [.17, -.13, -.04]))}, vec3(.15,.05,.025), .02), sdBox(p-${v3(add(bk.p, [-.13, -.22, -.04]))}, vec3(.13,.05,.025), .02))`, w);
+        TEX = '必勝'; break; }
+      case 'nejiri': { // ねじりはちまき（店長）
+        const t = hm('#f4f0e6', 0, `{ float an=atan(lp.x,lp.z); if(fract(an*2.2+lp.y*9.0)<.5) col=pow(vec3(.15,.2,.45),vec3(2.2)); }`);
+        hpart(`max(max(hb(p)-.12+.03*sin(atan(p.x,p.z)*14.0+p.y*60.0), .46-p.y), p.y-.66)`, t);
+        const sd = hsurf(80, .56, .1);
+        hpart(`min(${EL}(p-${v3(sd.p)},vec3(.1)), min(sdCap(p, ${v3(sd.p)}, ${v3(add(sd.p, [.16, -.2, .08]))}, .045), sdCap(p, ${v3(sd.p)}, ${v3(add(sd.p, [.2, -.05, -.1]))}, .045)))`, t); break; }
+      case 'detective': { // 探偵帽
+        const b = hm('#9a7550', 0, `col*=0.8+0.3*abs(step(.5,fract(lp.x*9.0))-step(.5,fract(lp.y*9.0)));`);
+        hpart(`max(hb(p)-.09, .54-p.y)`, b);
+        hpart(`max(${EH('0.,.6,.62', '.38,.035,.34')}, .38-p.z)`, b); hpart(`max(${EH('0.,.6,-.62', '.38,.035,.34')}, p.z+.38)`, b);
+        hpart(`min(${EH('-.09,1.2,0.', '.1,.04,.05')}, ${EH('.09,1.2,0.', '.1,.04,.05')})`, b); break; }
+      case 'police': { // 警察帽
+        const n = hm(NAVY), k = hm('#121016', 1), gd = hm('#f2c230', 2), bd = hsurf(0, .66, .1);
+        hpart(`max(max(hb(p)-.08, .5-p.y), p.y-.76)`, n);
+        hpart(EH('0.,.92,-.04', '.74,.15,.72'), n);
+        hpart(`max(${EH('0.,.55,.66', '.42,.035,.32')}, .38-p.z)`, k);
+        hpart(`max(max(hb(p)-.095, .5-p.y), p.y-.56)`, k);
+        hpart(`sdEll(frameQ(p, ${v3(bd.p)}, ${v3(bd.t)}, ${v3(bd.b)}, ${v3(bd.n)}), vec3(.07,.085,.025))`, gd); break; }
+      case 'ear_cat': case 'ear_fox': { // ネコ・キツネの耳（頭の表面から生やす）
+        const fox = a.hat === 'ear_fox', o = hm(fox ? '#e6802e' : '#3a3540'), pk = hm(fox ? '#f6efe4' : '#f3a0b3', 0, 'em=.1;'), h = fox ? .22 : .18;
+        for (const sg of [-1, 1]) {
+          const e = hsurf(sg * 42, .93, 0), Fq = `frameQ(p, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.n)}, ${v3(e.b)})`;
+          hpart(`${CN}(${Fq}-vec3(0.,${h * .75},0.), ${h}, ${fox ? .17 : .16}, .012)`, o);
+          hpart(`max(${CN}(${Fq}-vec3(0.,${h * .75},.05), ${h * .78}, ${fox ? .1 : .095}, .008), -(${Fq}).z+.03)`, pk);
+        } break; }
+      case 'ear_dog': { // イヌのたれ耳（頭の横から垂れる）
+        const o = hm('#6b4a33');
+        hpart([-1, 1].map(sg => { const e = hsurf(sg * 80, .74, .05); return `sdEll(frameQ(p, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)})-vec3(0.,-.08,0.), vec3(.17,.3,.07))` }).reduce((x, y) => `min(${x},${y})`), o); break; }
+      case 'ear_tanuki': { // タヌキの丸耳
+        const o = hm('#7a6655'), d = hm('#3b2f28');
+        for (const sg of [-1, 1]) {
+          const e = hsurf(sg * 42, .95, 0), Fq = `frameQ(p, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.n)}, ${v3(e.b)})`;
+          hpart(`${EL}(${Fq}-vec3(0.,.1,0.),vec3(.15,.14,.07))`, o); hpart(`${EL}(${Fq}-vec3(0.,.1,.05),vec3(.08,.08,.03))`, d);
+        } break; }
+      case 'ear_rabbit': { // ウサギの長い耳
+        const o = hm('#f2efe9'), pk = hm('#f3a0b3', 0, 'em=.1;');
+        hpart(`min(sdEll(vec3(mat2(.98,.17,-.17,.98)*(p.xy-vec2(-.16,1.42)), p.z), vec3(.1,.4,.06)), sdEll(vec3(mat2(.98,-.17,.17,.98)*(p.xy-vec2(.16,1.42)), p.z), vec3(.1,.4,.06)))`, o);
+        hpart(`min(sdEll(vec3(mat2(.98,.17,-.17,.98)*(p.xy-vec2(-.16,1.42)), p.z-.04), vec3(.055,.3,.03)), sdEll(vec3(mat2(.98,-.17,.17,.98)*(p.xy-vec2(.16,1.42)), p.z-.04), vec3(.055,.3,.03)))`, pk); break; }
+    }
+    // ---- 服（体にぴったり沿う布） ----
+    const Z = RND ? { y0: -1.12, y1: -.24, tail: -.62, wing: -.12, pack: -.5 } : { y0: -.93, y1: .34, tail: -.55, wing: .32, pack: -.12 };
+    const SH = (k, y0 = Z.y0, y1 = Z.y1) => `max(max(body0(p)-${k}, (${f4(y0)})-p.y), p.y-(${f4(y1)}))`;
+    const top = Z.y1;
+    switch (a.cloth) {
+      case 'simple': { const c = mat(COLS[a.cc] || '#f6f3ec'); part(SH('.035'), c); break; }
+      case 'apron': {
+        const c = mat('#e5866a'), pk = mat('#c86a52');
+        part(`max(${SH('.05', Z.y0 + .06, top - .02)}, (abs(atan(p.x,p.z))-.95)*.8)`, c);
+        part(`max(max(${SH('.075', Z.y0 + .2, Z.y0 + .45)}, (abs(atan(p.x,p.z))-.35)*.8), -p.z)`, pk);
+        part(`max(max(${SH('.045', top - .05, top + .02)}, -p.z), (abs(atan(p.x,p.z))-1.6)*.8)`, c); break; }
+      case 'shirt_tie': case 'shirt_bow': {
+        const w = mat('#dfe8f5', 0, `if(abs(atan(lp.x,lp.z))<.03 && fract(lp.y*5.0)<.25) col=vec3(.75);`), r = mat(a.cloth === 'shirt_tie' ? '#2e4a8c' : '#c0392b', 1);
+        part(SH('.035'), w);
+        const cl = [-1, 1].map(s => surf(s * 13, top - .04, .05));
+        part(cl.map(c => `sdEll(frameQ(p, ${v3(c.p)}, ${v3(c.t)}, ${v3(c.b)}, ${v3(c.n)}), vec3(.13,.07,.025))`).reduce((x, y) => `min(${x},${y})`), w);
+        const k = surf(0, top - .1, .06);
+        if (a.cloth === 'shirt_tie') {
+          const bl = surf(0, top - .38, .05);
+          part(`min(sdEll(frameQ(p, ${v3(k.p)}, ${v3(k.t)}, ${v3(k.b)}, ${v3(k.n)}), vec3(.055,.045,.03)), sdEll(frameQ(p, ${v3(bl.p)}, ${v3(bl.t)}, ${v3(bl.b)}, ${v3(bl.n)}), vec3(.075,.25,.025)))`, r);
+        } else part(`min(sdEll(frameQ(p, ${v3(k.p)}, ${v3(k.t)}, ${v3(k.b)}, ${v3(k.n)}), vec3(.04,.04,.035)), min(sdEll(frameQ(p, ${v3(add(k.p, k.t, -.1))}, ${v3(k.t)}, ${v3(k.b)}, ${v3(k.n)}), vec3(.1,.065,.03)), sdEll(frameQ(p, ${v3(add(k.p, k.t, .1))}, ${v3(k.t)}, ${v3(k.b)}, ${v3(k.n)}), vec3(.1,.065,.03))))`, r);
+        break; }
+      case 'suit': {
+        const s = mat('#2a2f45', 0, `{ float an=abs(atan(lp.x,lp.z)); float vy=${f4(top)}-.6+an*1.5; if(lp.z>0. && an<.38 && lp.y>vy){ col=vec3(.93); if(an<.05 && lp.y<${f4(top)}-.08) col=pow(vec3(.55,.08,.12),vec3(2.2)); } else if(lp.z>0. && an<.44 && lp.y>vy-.06) col*=.6; if(lp.z>0. && an<.03 && lp.y<vy && fract(lp.y*4.5)<.18) col=vec3(.75,.6,.2); }`);
+        part(SH('.05'), s); break; }
+      case 'prisoner': {
+        const s = mat('#f2efe8', 0, `if(fract(lp.y*6.5)<.5) col=pow(vec3(.12,.11,.13),vec3(2.2));`), m = mat('#2a2830', 2);
+        part(SH('.04'), s);
+        const gy = TY.GY, b0 = [RND ? .58 : .34, gy + .1, RND ? .45 : .32], ball = [RND ? 1.05 : .9, gy + .19, RND ? .75 : .62];
+        const pts = [0, 1, 2, 3, 4].map(i => { const t = i / 4; return [b0[0] + (ball[0] - b0[0]) * t, b0[1] + (ball[1] - b0[1]) * t - Math.sin(t * Math.PI) * .06, b0[2] + (ball[2] - b0[2]) * t] });
+        part(`min(length(p-${v3(ball)})-.19, ${pts.slice(0, 4).map((q, i) => `sdCap(p, ${v3(q)}, ${v3(pts[i + 1])}, .028)`).reduce((x, y) => `min(${x},${y})`)})`, m); break; }
+    }
+    // ---- 背中（しっぽ・羽・カバン） ----
+    const bk = (y, out = 0, phi = 180) => surf(phi, y, out);
+    const base = mat(null, 0, 'col=uBase;');
+    switch (a.back) {
+      case 't_round': { const t = bk(Z.tail, .08), w = mat('#f6f4ef', 0, 'col*=.9+.15*vn(lp*40.0);'); part(`${EL}(p-${v3(t.p)},vec3(.16))`, w); break; }
+      case 't_point': { const t = bk(Z.tail, 0); part(`${CN}(vec3((p-${v3(t.p)}).x, -((p-${v3(t.p)}).z)-.17, (p-${v3(t.p)}).y), .22, .2, .02)`, base); break; }
+      case 't_devil': case 't_cat': {
+        const dev = a.back === 't_devil', c = mat(dev ? '#7a1f2a' : '#4a4452');
+        const t0 = bk(Z.tail, -.02), sw = '(.06*sin(uT*2.5))';
+        const P = [t0.p, add(t0.p, [.05, .02, -.3]), add(t0.p, [.12, .3, -.42]), add(t0.p, [.08, .55, -.38])];
+        const seg = P.slice(0, 3).map((q, i) => `sdCap(p-vec3(${sw}*${i}.0,0.,0.), ${v3(q)}, ${v3(P[i + 1])}, ${(.05 - i * .008).toFixed(3)})`).reduce((x, y) => `min(${x},${y})`);
+        part(dev ? `min(${seg}, ${CN}(p-vec3(${sw}*3.0,0.,0.)-${v3(add(P[3], [0, .06, 0]))}, .08, .09, .005))` : seg, c); break; }
+      case 't_fox': case 't_stripe': {
+        const fox = a.back === 't_fox', t0 = bk(Z.tail, -.05);
+        const c = mat(fox ? '#e6802e' : '#7a6655', 0, fox ? `if(lp.y>${f4(Z.tail + .52)}) col=vec3(.95);` : `if(fract(lp.y*5.5)<.45) col=pow(vec3(.2,.16,.14),vec3(2.2));`);
+        const q = `(p-${v3(t0.p)}-vec3(.06*sin(uT*2.0)*clamp((p.y-(${f4(Z.tail)}))*2.0,0.,1.),0.,0.))`;
+        part(`${EL}(vec3(${q}.x, mat2(.8,-.6,.6,.8)*(${q}.yz-vec2(.28,-.28))), vec3(.17,.36,.17))`, c); break; }
+      case 'w_angel': case 'w_bat': {
+        const ang = a.back === 'w_angel', c = ang ? mat('#fbfaf6', 1, 'em=.15;') : mat('#2a2032', 0);
+        const parts2 = [];
+        for (const s of [-1, 1]) {
+          const r = bk(Z.wing + .05, .03, 180 - s * 28), o = r.p;
+          const F = `vec3(mat2(cos(${s}.0*(.5+.18*sin(uT*4.0))),-sin(${s}.0*(.5+.18*sin(uT*4.0))),sin(${s}.0*(.5+.18*sin(uT*4.0))),cos(${s}.0*(.5+.18*sin(uT*4.0))))*((p-${v3(o)}).xy), (p-${v3(o)}).z)`;
+          if (ang) parts2.push([[.34, .12, .34, .11], [.3, -.08, .3, .1], [.24, -.26, .24, .085], [.17, -.42, .16, .07]].map(([x, y, rx, ry]) => `${EL}(${F}-vec3(${s * x},${y},0.),vec3(${rx},${ry},.045))`).reduce((x, y) => `min(${x},${y})`));
+          else parts2.push(`min(max(sdEll(${F}-vec3(${s * .36},-.06,0.),vec3(.4,.26,.018)), -min(min(length((${F}).xy-vec2(${s * .14},-.34))-.13, length((${F}).xy-vec2(${s * .42},-.36))-.13), length((${F}).xy-vec2(${s * .7},-.26))-.1)), min(sdCap(${F}, vec3(0.), vec3(${s * .72},.1,0.), .03), sdCap(${F}, vec3(${s * .72},.1,0.), vec3(${s * .76},-.16,0.), .02)))`);
+        }
+        part(parts2.reduce((x, y) => `min(${x},${y})`), c); break; }
+      case 'backpack': {
+        const r = mat('#d8433b'), d = mat('#a8302a'), pk = bk(Z.pack, .14);
+        part(`sdBox(frameQ(p, ${v3(pk.p)}, ${v3(pk.t)}, ${v3(pk.b)}, ${v3(pk.n)}), vec3(.3,.34,.13), .09)`, r);
+        part(`sdBox(frameQ(p, ${v3(add(pk.p, pk.n, .1))}, ${v3(pk.t)}, ${v3(pk.b)}, ${v3(pk.n)})-vec3(0.,-.1,0.), vec3(.2,.13,.06), .05)`, d);
+        part(`max(${SH('.04', Z.pack - .25, Z.y1 + .25)}, abs(abs(p.x)-.28)-.055)`, d); break; }
+      case 'shoulder': {
+        const s = mat('#6a4528'), bg = mat('#8a5a36'), env = mat('#f8f6f0', 0, `if(abs(abs(lp.x-(${f4(RND ? .66 : .52)}))*1.0-(lp.y-(${f4(Z.pack + .18)}))*-1.0)<.012) col=vec3(.6);`);
+        const by = Z.pack - .05, bx = RND ? .66 : .52, bz = RND ? .55 : .45;
+        part(`max(${SH('.035', Z.y0, Z.y1 + .3)}, abs(dot(p.xy, vec2(.6,.8))-(${f4(bx * .6 + (by + .25) * .8)}))-.05)`, s);
+        part(`sdBox(p-vec3(${bx},${f4(by)},${bz}), vec3(.2,.16,.07), .04)`, bg);
+        part(`sdBox(p-vec3(${bx},${f4(by + .19)},${bz + .02}), vec3(.13,.09,.01), .005)`, env); break; }
     }
     // ---- ペット（右足元でぴょこぴょこ。なめらかで細かく作り込む） ----
     const Q = `pp(p)`, ppart = (d, id) => part(`(${d})*1.4`, id);
@@ -371,7 +505,7 @@ void main(){
     try { const c = document.createElement('canvas'); support = !!(c.getContext('webgl')) } catch (e) { support = false }
     return support;
   }
-  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.pet || 'none', a.color === 'galaxy' ? 'g' : a.color === 'gold' ? 'm' : ''].join('|');
+  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : a.color === 'gold' ? 'm' : ''].join('|');
   function colorsOf(a) {
     const hex = COLS[a.color] || COLS.white, base = hx(hex);
     const h = hex.replace('#', ''), lum = [0, 2, 4].reduce((t, i, j) => t + parseInt(h.substr(i, 2), 16) * [.3, .59, .11][j], 0);
@@ -386,11 +520,22 @@ void main(){
       const k = progKey(av); if (progs.has(k)) return progs.get(k);
       const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, build(av))); gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      const U = { a: gl.getAttribLocation(p, 'a') };['uRes', 'uYaw', 'uBlink', 'uBob', 'uSq', 'uT', 'uWave', 'uBase', 'uLid', 'uInk', 'uFoc', 'uZoom'].forEach(n => U[n] = gl.getUniformLocation(p, n));
-      const o = { p, U }; if (progs.size > 24) { for (const [kk, v] of progs) { gl.deleteProgram(v.p); progs.delete(kk); break } } progs.set(k, o); return o;
+      const U = { a: gl.getAttribLocation(p, 'a') };['uRes', 'uYaw', 'uBlink', 'uBob', 'uSq', 'uT', 'uWave', 'uBase', 'uLid', 'uInk', 'uFoc', 'uZoom', 'uTex'].forEach(n => U[n] = gl.getUniformLocation(p, n));
+      // 文字入りの柄（はちまきの「必勝」など）は、文字を描いた画像を貼る
+      let tex = null;
+      if (TEX) {
+        const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 64; const g = c2.getContext('2d');
+        g.clearRect(0, 0, 256, 64); g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '900 50px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif'; g.fillText(TEX, 128, 34);
+        tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c2);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      const o = { p, U, tex }; if (progs.size > 24) { for (const [kk, v] of progs) { gl.deleteProgram(v.p); progs.delete(kk); break } } progs.set(k, o); return o;
     };
     return (av, w, h, s) => {
-      const { p, U } = get(av); gl.useProgram(p);
+      const { p, U, tex } = get(av); gl.useProgram(p);
+      if (tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.uTex, 0) }
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(U.a); gl.vertexAttribPointer(U.a, 2, gl.FLOAT, false, 0, 0);
       const c = colorsOf(av);
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -437,21 +582,22 @@ void main(){
   }
 
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
-  const SK = 'av3:p12:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
+  const SK = 'av3:p14:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
   let sgl = null, sdraw = null, scv = null, busy = false;
-  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none'].join('-');
-  function snap(a) {
-    const k = keyOf(a); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;
+  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cc || ''].join('-');
+  const snapKey = (a, view) => keyOf(a) + (view ? '@' + view : '');
+  function snap(a, view = '') {
+    const k = snapKey(a, view); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;
     try { const v = sessionStorage.getItem(SK + k); if (v) { cache.set(k, v); return v } } catch (_) {}
-    if (!queue.some(q => q.k === k)) queue.push({ k, a }); pump(); return null;
+    if (!queue.some(q => q.k === k)) queue.push({ k, a, view }); pump(); return null;
   }
   function pump() {
     if (busy || !queue.length) return; busy = true;
     setTimeout(() => {
-      const { k, a } = queue.shift();
+      const { k, a, view } = queue.shift();
       try {
         if (!sgl) { scv = document.createElement('canvas'); scv.width = SW; scv.height = SH; sgl = scv.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: true, alpha: true }); if (!sgl) throw new Error('no gl'); sdraw = makeRenderer(sgl) }
-        sdraw(a, SW, SH, { yaw: .35, blink: 1, bob: 0, sq: 1, t: 0, wave: .8 });
+        sdraw(a, SW, SH, { yaw: view === 'back' ? 2.75 : .35, blink: 1, bob: 0, sq: 1, t: 0, wave: .8 });
         const url = scv.toDataURL('image/png'); cache.set(k, url);
         try { sessionStorage.setItem(SK + k, url) } catch (_) { try { Object.keys(sessionStorage).filter(x => x.startsWith('av3:')).slice(0, 20).forEach(x => sessionStorage.removeItem(x)) } catch (__) {} }
         window.dispatchEvent(new CustomEvent('av3ready', { detail: { key: k, url } }));
@@ -459,5 +605,5 @@ void main(){
       busy = false; pump();
     }, 0);
   }
-  window.Avatar3D = { mount, supported, snap, keyOf, _build: build };
+  window.Avatar3D = { mount, supported, snap, keyOf, snapKey, _build: build };
 })();

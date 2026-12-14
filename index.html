@@ -130,7 +130,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=32"></script><script src="common.js?v=32"></script>
+<script src="avatar3d.js?v=33"></script><script src="common.js?v=33"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -139,7 +139,7 @@ const GAMES=[
  {id:'dokan',path:'dokan.html',title:'こねこばくはつ',players:'2〜5人・CPU対戦OK',time:'10〜15分',c:'#ffcf3f',desc:'山札から「こねこ爆発」を引いたら脱落。カードで逃げ切って、最後まで生き残った人の勝ち。',
   art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="22" width="80" height="80"/><use href="#kb" x="78" y="18" width="80" height="80"/></svg>'}
 ];
-const PAGE_VER='32';
+const PAGE_VER='33';
 {const el=document.getElementById('ver');const cv=window.Orige?.VERSION;el.textContent='ver '+PAGE_VER+(cv&&cv!==PAGE_VER?'（共通部品 ver '+cv+'：再読み込みしてね）':'')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map((g,i)=>`<a class="game" href="${g.path}"><span class="num">${['I','II','III','IV','V'][i]||''}</span><div class="art" data-g="${g.id}">${g.art}<button class="cam" data-cam="${g.id}" hidden aria-label="写真を変える">📷</button></div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">挑む</span></div></a>`).join('')
