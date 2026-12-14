@@ -65,7 +65,7 @@
   }
   function schedule(t0) {
     // 4小節ごとに鐘を鳴らす（ゴーン…ゴーン）
-    [0, 4].forEach(i => { bell(62, t0 + i * BAR, .09); bell(62, t0 + i * BAR + BEAT * 2, .06) });
+    [0, 4].forEach(i => { bell(50, t0 + i * BAR, .12); bell(50, t0 + i * BAR + BEAT * 2, .08) });
     BARS.forEach((b, i) => {
       const t = t0 + i * BAR;
       b.pad.forEach(n => strings(n, t, BAR, .028));
