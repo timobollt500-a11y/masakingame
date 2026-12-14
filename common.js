@@ -22,49 +22,61 @@ window.Orige = (() => {
   const subs = new Set();
 
   // ---------- 着せかえアイテム（g = 解放に必要なゴブレット数） ----------
+  // 体の種類（アバターの形）。増やすときはここに足す
+  const BODIES = [{ id: 'rock', n: 'いわっこ', g: 0 }, { id: 'round', n: 'ぷにっこ', g: 0 }];
+  // 色：最初はしろだけ。基本の10色をゴブレットで買える
   const COLORS = [
-    { id: 'white', n: 'しろ', c: '#fbf8f2', g: 0 }, { id: 'cream', n: 'ミルク', c: '#f3e3c3', g: 1 },
-    { id: 'pink', n: 'さくら', c: '#f3a6c0', g: 2 }, { id: 'mint', n: 'ミント', c: '#9fe0c8', g: 3 },
-    { id: 'blue', n: 'そら', c: '#8fb8f0', g: 4 }, { id: 'orange', n: 'みかん', c: '#f2a25a', g: 5 },
-    { id: 'grey', n: 'グレー', c: '#a9a4b8', g: 6 }, { id: 'black', n: 'くろ', c: '#4a4558', g: 8 },
-    { id: 'shadow', n: 'よぞら', c: '#27305e', g: 10 }, { id: 'gold', n: 'ゴールド', c: '#f2c230', g: 15 },
-    { id: 'galaxy', n: 'ギャラクシー', c: 'gal', g: 25 }
+    { id: 'white', n: 'しろ', c: '#e9e4da', g: 0 },
+    { id: 'red', n: 'あか', c: '#d8493f', g: 3 }, { id: 'orange', n: 'オレンジ', c: '#e98a3c', g: 3 },
+    { id: 'yellow', n: 'きいろ', c: '#ecc94b', g: 3 }, { id: 'green', n: 'みどり', c: '#5aae5e', g: 3 },
+    { id: 'blue', n: 'あお', c: '#4f83d6', g: 3 }, { id: 'purple', n: 'むらさき', c: '#8a63c6', g: 3 },
+    { id: 'pink', n: 'ピンク', c: '#eb93b3', g: 3 }, { id: 'brown', n: 'ちゃいろ', c: '#8b5d40', g: 3 },
+    { id: 'grey', n: 'グレー', c: '#9d98a8', g: 3 }, { id: 'black', n: 'くろ', c: '#3e3a45', g: 3 }
   ];
-  const HATS = [
+  // 帽子・アクセ・目は今は非公開（データは残してあり、順次出していく）
+  const SOON = list => list.filter(x => x.g === 0);
+  const HATS_ALL = [
     { id: 'none', n: 'なし', g: 0 }, { id: 'beanie', n: 'ニット帽', g: 1 }, { id: 'party', n: 'パーティー帽', g: 2 },
     { id: 'band', n: 'はちまき', g: 3 }, { id: 'beret', n: 'ベレー帽', g: 4 }, { id: 'flower', n: 'お花', g: 5 },
     { id: 'chef', n: 'コック帽', g: 7 }, { id: 'witch', n: '魔女の帽子', g: 9 }, { id: 'crown', n: '王冠', g: 12 },
     { id: 'halo', n: '天使の輪', g: 20 }
   ];
-  const ACCS = [
+  const ACCS_ALL = [
     { id: 'none', n: 'なし', g: 0 }, { id: 'scarf', n: 'マフラー', g: 1 }, { id: 'bow', n: '蝶ネクタイ', g: 2 },
     { id: 'glasses', n: 'まるめがね', g: 3 }, { id: 'mustache', n: 'おひげ', g: 5 }, { id: 'shades', n: 'サングラス', g: 7 },
     { id: 'cape', n: 'マント', g: 10 }, { id: 'monocle', n: '片めがね', g: 15 }
   ];
-  const FACES = [
+  const FACES_ALL = [
     { id: 'red', n: 'あかめ', g: 0 }, { id: 'derp', n: 'ちぐはぐ', g: 1 }, { id: 'deadpan', n: 'ジト目', g: 1 }, { id: 'dot', n: 'てんてん', g: 2 },
     { id: 'smug', n: 'ドヤ目', g: 3 }, { id: 'wide', n: 'びっくり', g: 4 }, { id: 'cross', n: 'ぎゅっ', g: 6 },
     { id: 'sleepy', n: 'すやすや', g: 9 }, { id: 'cute', n: 'きゅるん', g: 14 }
   ];
+  const HATS = SOON(HATS_ALL), ACCS = SOON(ACCS_ALL), FACES = SOON(FACES_ALL);
   const PETS = [
     { id: 'none', n: 'なし', g: 0 }, { id: 'pebble', n: 'こいし', g: 1 }, { id: 'chick', n: 'ひよこ', g: 3 },
     { id: 'kitten', n: 'こねこ', g: 5 }, { id: 'slime', n: 'スライム', g: 7 }, { id: 'ghost', n: 'おばけ', g: 10 },
-    { id: 'chalk', n: 'チョークのおばけ', g: 8 }, { id: 'hold', n: 'ホールドの妖精', g: 12 }, { id: 'dragon', n: 'ミニドラゴン', g: 15 }
+    { id: 'chalk', n: 'チョークのおばけ', g: 8 }, { id: 'hold', n: 'ホールドの妖精', g: 12 }, { id: 'dragon', n: 'ミニドラゴン', g: 15 },
+    { id: 'mouse', n: '魔術師のネズミ', g: -1, ach: 'lose5' }
+  ];
+  // 実績：条件を満たすと、ゴブレットでは買えない二つ名やアイテムが手に入る
+  const ACHS = [
+    { id: 'lose5', n: '連敗の末路', d: 'どのゲームでも5連敗する', rewards: [['title', 'lonely'], ['pet', 'mouse']] }
   ];
   const TITLES = [
     { id: 'novice', n: '見習い挑戦者', g: 0 }, { id: 'first', n: '初陣を越えし者', g: 1 }, { id: 'ash', n: '灰かぶりの旅人', g: 2 },
     { id: 'snow', n: '雪原の狩人', g: 3 }, { id: 'cat', n: '猫に好かれし者', g: 5 }, { id: 'bomb', n: '爆弾処理の匠', g: 7 },
     { id: 'dawn', n: '夜明けを待つ者', g: 9 }, { id: 'iron', n: '不屈の鉄壁', g: 12 }, { id: 'abyss', n: '深淵を歩む者', g: 15 },
-    { id: 'crown', n: '王冠を戴く者', g: 20 }, { id: 'legend', n: '伝説の勝負師', g: 30 }, { id: 'ruler', n: 'masakingameの覇者', g: 50 }
+    { id: 'crown', n: '王冠を戴く者', g: 20 }, { id: 'legend', n: '伝説の勝負師', g: 30 }, { id: 'ruler', n: 'masakingameの覇者', g: 50 },
+    { id: 'lonely', n: '孤高の敗北者', g: -1, ach: 'lose5' }
   ];
   const titleOf = id => find(TITLES, id).n;
-  const DEF_AV = { color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none' };
+  const DEF_AV = { body: 'rock', color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
   // ゴブレットで買った物だけ使える（0個の物は最初から持っている）
   const owns = (owned, cat, x) => x.g === 0 || !!(owned && owned[cat + ':' + x.id]);
-  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet']]) if (!owns(owned, k, find(l, o[k]))) o[k] = l[0].id; return o };
+  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[BODIES, 'body'], [COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet']]) if (!owns(owned, k, find(l, o[k]))) o[k] = l[0].id; return o };
   const ownTitle = (owned, id) => { const t = find(TITLES, id); return owns(owned, 'title', t) ? t.id : 'novice' };
-  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id });
+  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id, body: find(BODIES, a?.body).id });
 
   // ---------- アバター「ぷにっこ」（オリジナル・3Dソフビ風、360度回転） ----------
   // 体を楕円体として扱い、目や飾りを表面上の角度(φ)と高さ(y)で置く。yaw だけ回すと立体的に回り込む。
@@ -220,6 +232,13 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .oav.av3{object-fit:contain;-webkit-user-drag:none;user-select:none}
 .picon{display:inline-block;position:relative;flex:none;border-radius:50%;overflow:hidden;border:2px solid #c9a45c;background:radial-gradient(circle at 50% 40%,#4a4252,#17141c 75%);box-shadow:0 2px 8px rgb(0 0 0/.5)}
 .picon>*{position:absolute;left:49%;top:-50%;transform:translateX(-50%)}.picon .oav{animation:none}
+.og.ach .box2{text-align:center;gap:12px;animation:achIn .5s cubic-bezier(.2,1.4,.4,1)}@keyframes achIn{from{transform:scale(.6);opacity:0}}
+.og .achk{margin:0;font-family:Cinzel,serif;letter-spacing:.3em;font-size:12px;color:#c9a45c}
+.og .achn{margin:0;font-size:20px;color:#f0dfb4;display:grid;gap:2px}.og .achn small{font-size:13px;color:#a99c86}
+.og .achpet{position:relative;width:180px;height:180px;margin:0 auto;overflow:hidden;border-radius:50%;background:radial-gradient(circle,#3a3240,#17141c 72%);border:1px solid #4a3d26}.og .achpet>.achpin{position:absolute;left:0;top:-14px}.og .achpet .oav{animation:none}
+.og .achav{display:flex;justify-content:center;min-height:170px;align-items:center}.og .achttl{margin:8px 0;font-family:'Shippori Mincho B1',serif;font-size:30px;color:#f2d98a;text-shadow:0 0 18px rgb(242 200 90/.45)}
+.og .achg{margin:0;font-weight:700;color:#e8d9b8}.og .achp{margin:0;font-size:12px;color:#8a7f6c}
+.og .achi{border:1px solid #4a3d26;padding:12px;display:grid;gap:4px}.og .achi b{font-size:20px;color:#f0dfb4}.og .achi small{color:#a99c86}.og .achi ul{margin:6px 0 0;padding:0;list-style:none;color:#e8d9b8}
 .og .items .oav{animation:none}.og .items .oav .oeye{animation:none}
 @media (prefers-reduced-motion:reduce){.oav,.oav .oeye{animation:none!important}}`;
     const s = document.createElement('style'); s.textContent = css; (document.head || document.documentElement).appendChild(s);
@@ -371,7 +390,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     }
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
     await approvalGate(user);
@@ -387,17 +406,45 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // 試合結果を自分のプロフィールに記録（同じ試合は1回だけ）。勝ったらゴブレット+1
   async function award(gameId, won) {
     const before = profile ? profile.goblets : 0;
-    let after = before, counted = false;
+    let after = before, counted = false, got = [];
     await db.ref('users/' + uid).transaction(p => {
       if (!p) return p;
       if (p.lastGame === gameId) { after = p.goblets | 0; return }
       counted = true;
       p.games = (p.games | 0) + 1; p.lastGame = gameId;
       if (won) { p.wins = (p.wins | 0) + 1; p.goblets = (p.goblets | 0) + 1 }
+      p.lossStreak = won ? 0 : (p.lossStreak | 0) + 1;
+      // 実績のチェック
+      got = []; p.ach = p.ach || {}; p.owned = p.owned || {};
+      const ok = { lose5: p.lossStreak >= 5 };
+      for (const a of ACHS) if (ok[a.id] && !p.ach[a.id]) { p.ach[a.id] = Date.now(); a.rewards.forEach(([c, id]) => { p.owned[c + ':' + id] = true }); got.push(a) }
       after = p.goblets | 0; return p;
     });
-    return { counted, goblets: after, unlocked: [] };
+    if (counted && got.length) setTimeout(() => showAch(got), 2600);
+    return { counted, goblets: after, unlocked: [], achievements: got.map(a => a.id) };
   }
+
+  const rewardName = ([c, id]) => { const l = c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : FACES_ALL; return { c: { title: '二つ名', pet: 'ペット', body: '体', color: '色', hat: '帽子', acc: 'アクセ', face: '目' }[c], n: find(l, id).n } };
+  // 実績で手に入れた物を、1個ずつポップアップで見せる
+  function showAch(list) {
+    const q = []; list.forEach(a => a.rewards.forEach(r => q.push({ a, r })));
+    const next = i => {
+      if (i >= q.length) return;
+      const { a, r } = q[i], x = rewardName(r), [c, id] = r, last = i === q.length - 1;
+      const av = profile ? profile.avatar : DEF_AV;
+      const show = c === 'title' ? `<p class="achttl">${esc(x.n)}</p>`
+        : c === 'pet' ? `<div class="achpet"><div class="achpin">${avatar({ ...av, [c]: id }, 180, x.n)}</div></div>`
+        : `<div class="achav">${avatar({ ...av, [c]: id }, 150, x.n)}</div>`;
+      const o = document.createElement('div'); o.className = 'og ach';
+      o.innerHTML = CSS + `<div class="box2" role="dialog" aria-label="実績解除"><p class="achk">ACHIEVEMENT UNLOCKED</p><h2 class="ot">実績解除！</h2><p class="achn">「${esc(a.n)}」<small>${esc(a.d)}</small></p>${show}<p class="achg">${x.c}「${esc(x.n)}」を手に入れた！</p>${q.length > 1 ? `<p class="achp">${i + 1} / ${q.length}</p>` : ''}<button class="ob" id="achOk">${last ? 'やったね' : '次へ'}</button></div>`;
+      document.body.appendChild(o);
+      let stop3 = null; const pin = o.querySelector('.achpin');
+      if (pin && window.Avatar3D && Avatar3D.supported()) stop3 = Avatar3D.mount(pin, () => okAv({ ...av, [c]: id }), 180, { auto: false, yaw: .35, tapJump: false, focus: 'pet' });
+      o.querySelector('#achOk').onclick = () => { stop3 && stop3(); o.remove(); next(i + 1) };
+    };
+    next(0);
+  }
+  const achList = () => ACHS.map(a => ({ ...a, done: !!(profile && profile.ach && profile.ach[a.id]), rewardText: a.rewards.map(r => { const x = rewardName(r); return `${x.c}「${x.n}」` }).join('・') }));
 
   // ---------- 管理者の承認 ----------
   // 新しく登録した人は「承認待ち」になり、管理者（正木さん）が承認するまで遊べない。
@@ -531,10 +578,10 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- 着せかえ部屋 ----------
   function openWardrobe() {
     if (!profile) return;
-    let av = { ...profile.avatar }, tab = 'color', name = profile.name, title = profile.title;
+    let av = { ...profile.avatar }, tab = 'body', name = profile.name, title = profile.title;
     const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
 <p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}">
-<div class="tabs"><button type="button" data-t="color" aria-pressed="true">色</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="acc" aria-pressed="false">アクセ</button><button type="button" data-t="face" aria-pressed="false">目</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button></div>
+<div class="tabs"><button type="button" data-t="body" aria-pressed="true">体</button><button type="button" data-t="color" aria-pressed="false">色</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button></div>
 <div class="items" id="wItems"></div><p id="wMsg" style="min-height:1.4em;margin:0;color:#c9a45c"></p><p>ゲームで勝つとゴブレットがもらえます。ゴブレットを使って装飾品や二つ名を買えます（買った物はずっと使えます）。</p>
 <button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
 <p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
@@ -543,24 +590,25 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       $('#wG').innerHTML = GOBLET + ' ×' + profile.goblets;
       $('#wTitle').textContent = titleOf(title);
       if (tab === 'title') {
-        $('#wItems').innerHTML = TITLES.map(x => { const lock = !owns(profile.owned, 'title', x); return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>` }).join('');
+        $('#wItems').innerHTML = TITLES.map(x => { const lock = !owns(profile.owned, 'title', x); return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.ach ? '実績' : GOBLET + x.g}</span>` : ''}</button>` }).join('');
         return;
       }
-      const list = tab === 'color' ? COLORS : tab === 'hat' ? HATS : tab === 'face' ? FACES : tab === 'pet' ? PETS : ACCS;
+      const list = tab === 'body' ? BODIES : tab === 'color' ? COLORS : tab === 'hat' ? HATS : tab === 'face' ? FACES : tab === 'pet' ? PETS : ACCS;
       $('#wItems').innerHTML = list.map(x => {
         const lock = !owns(profile.owned, tab, x), sample = { ...av, [tab]: x.id };
-        return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" >${avatar(sample, 56, x.n)}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>`;
+        return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" >${avatar(sample, 56, x.n)}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.ach ? '実績' : GOBLET + x.g}</span>` : ''}</button>`;
       }).join('');
     };
     draw();
     d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; d.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() }));
     let arm = '';
-    const listOf = t => t === 'title' ? TITLES : t === 'color' ? COLORS : t === 'hat' ? HATS : t === 'face' ? FACES : t === 'pet' ? PETS : ACCS;
+    const listOf = t => t === 'title' ? TITLES : t === 'body' ? BODIES : t === 'color' ? COLORS : t === 'hat' ? HATS : t === 'face' ? FACES : t === 'pet' ? PETS : ACCS;
     const pick = id => { if (tab === 'title') title = id; else av[tab] = id };
     $('#wItems').addEventListener('click', async e => {
       const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id, x = find(listOf(tab), id);
       if (!b.classList.contains('lock')) { arm = ''; $('#wMsg').textContent = ''; pick(id); draw(); return }
       if (tab !== 'title') { av[tab] = id; draw() } // 試着
+      if (x.ach) { arm = ''; const a = ACHS.find(q => q.id === x.ach); $('#wMsg').textContent = `「${x.n}」は実績「${a.n}」（${a.d}）で手に入ります`; return }
       if (profile.goblets < x.g) { arm = ''; $('#wMsg').textContent = `「${x.n}」は ${x.g}個。あと${x.g - profile.goblets}個たりません（試着中）`; return }
       const key = tab + ':' + id;
       if (arm !== key) { arm = key; $('#wMsg').textContent = `もう一度タップで「${x.n}」をゴブレット${x.g}個で買う`; return }
@@ -581,7 +629,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   }
 
   return {
-    VERSION: '27', spin3d, icon, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '32', spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

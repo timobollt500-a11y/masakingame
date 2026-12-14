@@ -100,6 +100,9 @@ body.pf .pfbtn{display:none}
 .phead .acts{justify-content:center}
 .phead .stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.phead .stats span{border:1px solid #4a3d26;padding:3px 12px;font-size:14px;color:#e8d9b8}
 .frow .picon{margin-right:2px}
+.achrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #2a241c}.achrow:last-child{border:0}
+.achrow>div{flex:1;display:grid;gap:2px}.achrow b{color:#e8d9b8}.achrow small{color:var(--mute);font-size:13px}.achrow .rw{color:#a99c86}
+.achm{font-size:22px;color:#5a5040}.achrow.done .achm{color:var(--gold)}.achs{font-size:12px;color:var(--mute);border:1px solid #3a3226;padding:2px 8px}.achrow.done .achs{color:var(--gold);border-color:#c9a45c}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
 footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4a3d26;background:none;color:var(--mute);font:inherit;cursor:pointer}
 </style>
@@ -111,6 +114,8 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <section class="prof" id="profile" hidden>
   <div class="ptop"><button class="pback" id="pfBack">← 遊戯場へ</button><span class="ptl">PROFILE</span></div>
   <div class="me phead" id="acct"><p class="net">接続：<span id="net">確認中…</span></p></div>
+  <div class="sec">実績</div>
+  <div class="panel fr" id="achs"></div>
   <div class="sec">盟友（フレンド）</div>
   <div class="panel fr" id="friends"><p class="hint2">読み込み中…</p></div>
   <div id="adminBox" hidden><div class="sec">管理（参加の承認）</div><div class="panel fr" id="admin"></div></div>
@@ -125,7 +130,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=27"></script><script src="common.js?v=27"></script>
+<script src="avatar3d.js?v=32"></script><script src="common.js?v=32"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -134,7 +139,7 @@ const GAMES=[
  {id:'dokan',path:'dokan.html',title:'こねこばくはつ',players:'2〜5人・CPU対戦OK',time:'10〜15分',c:'#ffcf3f',desc:'山札から「こねこ爆発」を引いたら脱落。カードで逃げ切って、最後まで生き残った人の勝ち。',
   art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="22" width="80" height="80"/><use href="#kb" x="78" y="18" width="80" height="80"/></svg>'}
 ];
-const PAGE_VER='27';
+const PAGE_VER='32';
 {const el=document.getElementById('ver');const cv=window.Orige?.VERSION;el.textContent='ver '+PAGE_VER+(cv&&cv!==PAGE_VER?'（共通部品 ver '+cv+'：再読み込みしてね）':'')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map((g,i)=>`<a class="game" href="${g.path}"><span class="num">${['I','II','III','IV','V'][i]||''}</span><div class="art" data-g="${g.id}">${g.art}<button class="cam" data-cam="${g.id}" hidden aria-label="写真を変える">📷</button></div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">挑む</span></div></a>`).join('')
@@ -185,7 +190,8 @@ Orige.ready.then(({db})=>{
   $('#acct').innerHTML=`<div class="who"><span id="mySpin" style="display:block;width:170px"></span><small class="ttl"></small><b></b><div class="stats"><span class="gb">${Orige.GOBLET} ×${pr.goblets}</span><span>${pr.wins}勝 / ${pr.games}戦</span></div></div><div class="acts"><button id="ward">着せかえ</button><button class="sub" id="out">ログアウト</button></div><p class="net">接続：<span id="net">良好</span></p>`;
   $('#acct b').textContent=pr.name;$('#acct .ttl').textContent=Orige.titleOf(pr.title);
   stopSpin=Orige.spin3d($('#mySpin'),()=>Orige.profile().avatar,170,pr.name,{tapJump:true});
-  $('#ward').onclick=()=>Orige.openWardrobe();$('#out').onclick=()=>Orige.logout()});
+  $('#ward').onclick=()=>Orige.openWardrobe();$('#out').onclick=()=>Orige.logout();
+  $('#achs').innerHTML=Orige.achList().map(a=>`<div class="achrow${a.done?' done':''}"><span class="achm">${a.done?'★':'☆'}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small><small class="rw">ほうび：${esc(a.rewardText)}</small></div><span class="achs">${a.done?'達成':'未達成'}</span></div>`).join('')});
 
  // 管理者パネル
  if(Orige.isAdmin()){

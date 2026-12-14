@@ -121,7 +121,6 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <ellipse cx="166" cy="140" rx="16" ry="12" fill="#fff3d6" stroke="#1d1a2e" stroke-width="3"/>
     </svg>
     <h1>こねこばくはつ</h1>
-    <p>山札から「こねこばくはつ」を引いたら脱落。カードを駆使して最後まで生き残れ！ 2〜5人のオンラインカードゲーム</p>
   </div>
   <div class="wrap">
     <div class="box">
@@ -134,7 +133,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 27</p>
+      <p class="hint" style="text-align:end" id="dver">ver 32</p>
     </div>
     <div class="box" id="artBox" hidden>
       <h2 style="font-size:22px">カードの絵を撮って変える</h2>
@@ -302,7 +301,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=27"></script><script src="common.js?v=27"></script>
+<script src="avatar3d.js?v=32"></script><script src="common.js?v=32"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -315,7 +314,7 @@ const T={
  skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを終える。アタックを受けていても、残りのターンごと終わって次の人へ。'},
  favor:{n:'いいね',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
  shuffle:{n:'シャッフル',c:'#7553cf',d:'山札をよく混ぜる。'},
- future:{n:'予知能力',c:'#1694aa',d:'山札の上3枚をこっそり見る。'},
+ future:{n:'予知能力',c:'#1694aa',d:'山札の上3枚をこっそり見る。ほかのカードを使う前なら何回でも使える。'},
  c1:{n:'スイカねこ',c:'#7f64b8',cat:'<path d="M18 37q5 4 10 0M36 37q5 4 10 0" stroke="#1d1a2e" stroke-width="3" fill="none"/><path d="M29 44h6l-3 3z" fill="#1d1a2e"/><text x="47" y="24" font-size="13" font-weight="800" fill="#1d1a2e">z</text>'},
  c2:{n:'じゃがねこ',c:'#2f8c86',cat:EY+'<g fill="none" stroke="#1d1a2e" stroke-width="3"><circle cx="23" cy="37" r="8"/><circle cx="41" cy="37" r="8"/></g>'},
  c3:{n:'ひげねこ',c:'#c0587a',cat:EY+'<path d="M38 12l9 5-9 5zM56 12l-9 5 9 5z" fill="#e8343b" stroke="#1d1a2e" stroke-width="2"/>'},
@@ -323,7 +322,7 @@ const T={
  c5:{n:'虹を吐くねこ',c:'#567a2a',cat:EY+'<path d="M20 3l6 8 6-8 6 8 6-8v13H20z" fill="#ffcc33" stroke="#1d1a2e" stroke-width="2"/>'}
 };
 const CATS=['c1','c2','c3','c4','c5'];
-CATS.forEach(c=>{T[c].d='効果なし。同じカード2枚組で相手から1枚ランダムにうばう。3枚組なら欲しいカードを指名してうばう。'});
+CATS.forEach(c=>{T[c].d='効果なし。同じカード2枚組で相手から1枚ランダムにうばう。'});
 const ORDER=Object.keys(T);
 const ACTS=['attack','skip','favor','shuffle','future'];
 const AV=['#ffcf3f','#7fd1c7','#ff9ab8','#b6a3ff','#ffb067'];
@@ -361,7 +360,8 @@ const alive=st=>st.players.filter(p=>!p.out);
 const ev=(st,o)=>{st.ev={id:rid(),...o}};
 function nextIdx(st,i){const n=st.players.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(!st.players[j].out)return j}return i}
 function endTurn(st){st.turnsLeft--;st.used=0;if(st.turnsLeft<=0){st.turn=nextIdx(st,st.turn);st.turnsLeft=1}}
-const usedUp=(st,t)=>t!=='future'&&(st.used|0)>=1;
+// 1ターンに効果は1回。予知能力は「ほかの効果を使う前」なら何回でも（使った後はダメ）
+const usedUp=(st,t)=>(st.used|0)>=1;
 function checkWin(st){const a=alive(st);if(a.length<=1){st.phase='over';st.winner=a[0]?.id||null;log(st,`${nm(st,st.winner)} の勝ち！`)}}
 function canActFor(st,who){if(!st||st.phase!=='play'||st.pending||st.wait)return false;const c=st.players[st.turn];return c&&c.id===who&&!c.out}
 function canAct(st){return canActFor(st,me)}
@@ -369,7 +369,7 @@ const driverId=st=>st.players.find(p=>!p.cpu)?.id;
 function kindOf(ts){
  if(!ts.length)return null;
  if(ts.length===1)return ACTS.includes(ts[0])?ts[0]:null;
- if(ts.length<=3&&ts.every(t=>t===ts[0])&&CATS.includes(ts[0]))return ts.length===2?'pair':'triple';
+ if(ts.length===2&&ts[0]===ts[1]&&CATS.includes(ts[0]))return 'pair';
  return null;
 }
 // shared moves, usable by a person or by a CPU
@@ -628,7 +628,7 @@ function renderGame(){
  $('#log').innerHTML=st.log.slice(-2).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
  // my hand, fanned at the front
  setHtml($('#myName'),my?`<i class="avs${rcls(my.id)}${my.out?' out':''}" style="display:inline-flex;font-style:normal">${avS(my.av,30,my.name)}</i><span>${esc(my.name+(my.out?'（脱落）':''))}</span>`:'観戦中');
- $('#hint').textContent=!my?'次のゲームから参加できます':my.out?'観戦中':mine?((st.used|0)>=1?'このターンの効果は使用済み（予知能力はOK）。山札を引こう':'効果は1ターン1回まで（予知能力は何回でも）。最後に山札を引こう'):`手札 ${my.hand.length}枚・タップで確認`;
+ $('#hint').textContent=!my?'次のゲームから参加できます':my.out?'観戦中':mine?((st.used|0)>=1?'このターンの効果は使用済み。山札を引こう':'効果は1ターン1回まで（予知能力は何回でも）。最後に山札を引こう'):`手札 ${my.hand.length}枚・タップで確認`;
  const h=my&&!my.out?my.hand:[];
  const grew=prevHand>=0&&h.length>prevHand,newI=grew?h.length-1:-1;prevHand=h.length;
  const items=h.map((t,i)=>[t,i]).sort((a,b)=>ORDER.indexOf(a[0])-ORDER.indexOf(b[0])||a[1]-b[1]);
@@ -655,9 +655,8 @@ function zoomBtns(){
  const t=zoomT,cnt=my.hand.filter(x=>x===t).length,spent=usedUp(S,t),ca=canAct(S)&&!spent,b=[];
  if(ca&&ACTS.includes(t))b.push(`<button class="btn go" data-a="zplay" data-k="1">このカードを使う</button>`);
  if(ca&&CATS.includes(t)&&cnt>=2)b.push(`<button class="btn go" data-a="zplay" data-k="2">2枚組で使う（相手から1枚うばう）</button>`);
- if(ca&&CATS.includes(t)&&cnt>=3)b.push(`<button class="btn go" data-a="zplay" data-k="3">3枚組で使う（指名してうばう）</button>`);
  if(t==='nope'&&S.pending)b.push(`<button class="btn go" data-a="nope">ダメ！を出す</button>`);
- if(!b.length)b.push(`<p class="hint">${canAct(S)&&spent&&t!=='defuse'&&t!=='nope'?'このターンはもうカードの効果を使いました（予知能力は何回でもOK）。山札を引いてね':t==='defuse'?'こねこばくはつを引いたとき自動で使われます':t==='nope'?'だれかがカードを出したときに使えます':ca?'同じカードが2枚以上あると組にして使えます':'自分の番になったら使えます'}</p>`);
+ if(!b.length)b.push(`<p class="hint">${canAct(S)&&spent&&t!=='defuse'&&t!=='nope'?'このターンはもうカードの効果を使いました（予知能力は、ほかのカードを使う前なら何回でもOK）。山札を引いてね':t==='defuse'?'こねこばくはつを引いたとき自動で使われます':t==='nope'?'だれかがカードを出したときに使えます':ca?'同じカードが2枚以上あると組にして使えます':'自分の番になったら使えます'}</p>`);
  b.push(`<button class="btn" data-a="zclose">閉じる</button>`);
  const z=$('#zbtns');if(z)z.innerHTML=b.join('');
 }
@@ -900,13 +899,13 @@ function botTurn(st,bot){
  const bombs=Math.max(0,alive(st).length-1),danger=st.deck.length?bombs/st.deck.length:1,safe=h.includes('defuse');
  const knowsBomb=st.peek&&st.peek.pid===bot.id&&st.deck[0]==='bomb';
  let c=null;
- if(plays<3&&!((st.used|0)>=1&&!h.includes('future'))){
+ if(plays<3&&(st.used|0)<1){
   const esc1=['skip','attack'].find(t=>h.includes(t));
   if(knowsBomb&&esc1)c={k:1,t:esc1};
   else if(knowsBomb&&h.includes('shuffle'))c={k:1,t:'shuffle'};
   else if(!safe&&danger>0.15&&esc1&&Math.random()<0.8)c={k:1,t:esc1};
   else if(h.includes('future')&&!(st.peek&&st.peek.pid===bot.id)&&Math.random()<0.3)c={k:1,t:'future'};
-  else if(opps.length&&Math.random()<0.35){const t=CATS.find(x=>h.filter(y=>y===x).length>=2);if(t)c={k:h.filter(y=>y===t).length>=3?3:2,t}}
+  else if(opps.length&&Math.random()<0.35){const t=CATS.find(x=>h.filter(y=>y===x).length>=2);if(t)c={k:2,t}}
   if(!c&&opps.length&&h.includes('favor')&&Math.random()<0.2)c={k:1,t:'favor'};
  }
  if(c&&usedUp(st,c.t))c=null;
@@ -988,7 +987,7 @@ function renderCards(){
  applyBack();
 }
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='27')$('#dver').textContent='ver 27（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='32')$('#dver').textContent='ver 32（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();

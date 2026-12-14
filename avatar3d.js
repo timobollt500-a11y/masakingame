@@ -5,8 +5,9 @@
   'use strict';
   const R = Math.PI / 180;
   const COLS = {
-    white: '#e9e4da', cream: '#e8d6b0', pink: '#e9a2b6', mint: '#9fd8c2', blue: '#86aee8', orange: '#e9995a',
-    grey: '#9d98a8', black: '#4a4652', shadow: '#2d3560', gold: '#f2c230', galaxy: '#5a3ab0'
+    white: '#e9e4da', red: '#d8493f', orange: '#e98a3c', yellow: '#ecc94b', green: '#5aae5e', blue: '#4f83d6',
+    purple: '#8a63c6', pink: '#eb93b3', brown: '#8b5d40', grey: '#9d98a8', black: '#3e3a45',
+    cream: '#e8d6b0', mint: '#9fd8c2', shadow: '#2d3560', gold: '#f2c230', galaxy: '#5a3ab0'
   };
   const hx = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2)) };
   const f4 = x => (Math.abs(x) < 1e-6 ? 0 : x).toFixed(4);
@@ -18,15 +19,30 @@
   // 体（背の高い豆）の表面の点と、向き n・横 t・上 b
   const BC = .25, BRX = .82, BRY = 1.15, BRZ = .72, TAP = .18;
   const TOPX = .72, TOPZ = .64, BOTX = .86, BOTZ = .76;
-  function surf(phi, y, out = 0) {
+  function surfRock(phi, y, out = 0) {
     const qy = y - BC, f = Math.max(0, 1 - (qy / BRY) ** 2), up = qy > 0, rx = (up ? TOPX : BOTX) * Math.sqrt(f), rz = (up ? TOPZ : BOTZ) * Math.sqrt(f);
     const p = [rx * Math.sin(phi * R), y, rz * Math.cos(phi * R)];
     const n = norm([p[0] / ((up ? TOPX : BOTX) ** 2), qy / (BRY * BRY), p[2] / ((up ? TOPZ : BOTZ) ** 2)]);
     const t = norm(cross([0, 1, 0], n)), b = cross(n, t);
     return { p: add(p, n, out), n, t, b };
   }
-  // 帽子は頭の上に合わせた座標（昔の体の寸法）で作り、ここで変換する
-  const HOFF = .575, HSC = .75;
+  // ぷにっこ（まるい体）の表面
+  function surfRound(phi, y, out = 0) {
+    const f = Math.max(0, 1 - (y / 1.1) ** 2), tp = 1 + .09 * y, rx = Math.sqrt(f) / tp, rz = .92 * Math.sqrt(f) / tp;
+    const p = [rx * Math.sin(phi * R), y, rz * Math.cos(phi * R)];
+    const n = norm([p[0], p[1] / 1.21, p[2] / .8464]);
+    const t = norm(cross([0, 1, 0], n)), b = cross(n, t);
+    return { p: add(p, n, out), n, t, b };
+  }
+  // 体の種類ごとの寸法（地面の高さ・カメラ・目の位置・ペットの位置）
+  const TYPES = {
+    rock: { HOFF: .575, HSC: .75, GY: -1.02, TA: .48, RO: .8, F: 1.98, eyeY: .66, eyePhi: 17, ES: 26, PX: 1.08, PZ: .42 },
+    round: { HOFF: 0, HSC: 1, GY: -1.17, TA: .3, RO: .62, F: 1.95, eyeY: (33.75 - 31) / 22.5, eyePhi: 16, ES: 22.5, PX: 1.1, PZ: .72 }
+  };
+  let CUR = 'rock', TY = TYPES.rock;
+  const surf = (...a) => CUR === 'round' ? surfRound(...a) : surfRock(...a);
+  // 帽子は頭の上に合わせた座標（ぷにっこの寸法）で作り、ここで変換する
+  let HOFF = .575, HSC = .75;
   const toHat = P => [P[0] / HSC, (P[1] - HOFF) / HSC, P[2] / HSC];
   function hsurf(phi, oldY, out = 0) { const s = surf(phi, HOFF + HSC * oldY, out * HSC); return { ...s, p: toHat(s.p) } }
   // ポリゴンの面：体は46面（少しだけ不揃いに欠けた岩）、小物は20面
@@ -38,10 +54,10 @@
   for (const a of [-1, 1]) for (const b of [-1, 1]) { for (const c of [-1, 1]) D20.push([a, b, c]); D20.push([0, a * ip, b * PHI]); D20.push([a * ip, b * PHI, 0]); D20.push([a * PHI, 0, b * ip]) }
   const PE = D20.map(norm).map(n => `d=max(d,dot(q,${v3(n)})-length(r*${v3(n)}));`).join('');
 
-  const HELP = `
+  const HELP = () => `
 precision highp float;
 uniform vec2 uRes; uniform float uYaw, uBlink, uBob, uSq, uT, uWave;
-uniform vec3 uBase, uLid, uInk;
+uniform vec3 uBase, uLid, uInk, uFoc; uniform float uZoom;
 float plen8(vec2 v){ v=abs(v); return max(max(v.x,v.y),(v.x+v.y)*.70711); }
 float plen6(vec2 v){ v=abs(v); return max(v.x*.86603+v.y*.5, v.y); }
 float sdEll(vec3 p, vec3 r){ float k0=length(p/r); float k1=length(p/(r*r)); return k0*(k0-1.0)/max(k1,1e-4); }
@@ -68,35 +84,38 @@ float hash(vec3 p){ p=fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(
 float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float body0(vec3 p){ vec3 q=p-vec3(0.,${BC.toFixed(3)},0.); float d=-1e3; ${BODYPOLY} return d; }
+${CUR === 'round' ? `float body0(vec3 p){ vec3 q=p; q.xz*=1.0+0.09*p.y; return sdEll(q, vec3(1.0,1.1,0.92))*0.92; }` : `float body0(vec3 p){ vec3 q=p-vec3(0.,${BC.toFixed(3)},0.); float d=-1e3; ${BODYPOLY} return d; }`}
 float body(vec3 p){ return body0(p); }
-float hb(vec3 q){ return body0(q*${HSC}+vec3(0.,${HOFF},0.))/${HSC}; }
+float hb(vec3 q){ return body0(q*${f4(HSC)}+vec3(0.,${f4(HOFF)},0.))/${f4(HSC)}; }
 vec3 frameQ(vec3 p, vec3 c, vec3 t, vec3 b, vec3 n){ vec3 d=p-c; return vec3(dot(d,t),dot(d,b),dot(d,n)); }
-float legP(vec3 p, float x){ vec3 q=p-vec3(x,-.9,.01); float r=mix(.17,.2,clamp((q.y+.18)/.36,0.,1.)); vec2 d=vec2(plen6(q.xz)-r, abs(q.y)-.18); return min(max(d.x,d.y),0.)+length(max(d,0.)); }
+${CUR === 'round' ? `float limbs(vec3 p){ return min(sdEll(p-vec3(-.56,-1.0,.3),vec3(.3,.17,.36)), sdEll(p-vec3(.56,-1.0,.3),vec3(.3,.17,.36))); }
+` : `float legP(vec3 p, float x){ vec3 q=p-vec3(x,-.9,.01); float r=mix(.17,.2,clamp((q.y+.18)/.36,0.,1.)); vec2 d=vec2(plen6(q.xz)-r, abs(q.y)-.18); return min(max(d.x,d.y),0.)+length(max(d,0.)); }
 float limbs(vec3 p){ float l=1e3;
   float f=min(pe(p-vec3(-.3,-.88,.12),vec3(.26,.14,.33)), pe(p-vec3(.3,-.88,.12),vec3(.26,.14,.33)));
   return min(l,f); }
-vec3 pp(vec3 p){ return (p-vec3(1.08,-1.02+.07*abs(sin(uT*3.0)),.42))/1.4; }
-vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-s,c)*p.xz; p.y=(p.y+1.02)/uSq-1.02; p.xz*=sqrt(uSq); return p; }
+`}vec3 pp(vec3 p){ return (p-vec3(${f4(TY.PX)},${f4(TY.GY)}+.07*abs(sin(uT*3.0)),${f4(TY.PZ)}))/1.4; }
+vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-s,c)*p.xz; p.y=(p.y-(${f4(TY.GY)}))/uSq+(${f4(TY.GY)}); p.xz*=sqrt(uSq); return p; }
 `;
 
   // 見た目から形と色のシェーダーを組み立てる（色そのものは uBase などで後から渡す）
   function build(a) {
+    CUR = a.body === 'round' ? 'round' : 'rock'; TY = TYPES[CUR]; HOFF = TY.HOFF; HSC = TY.HSC;
+    const RND = CUR === 'round';
     const parts = [], fns = [];
     const mats = [];
     const mat = (c, k = 0, code = '', hat = false) => { mats.push({ c: c === null ? null : (typeof c === 'string' ? hx(c) : c), k, code, hat }); return mats.length - 1 };
     const part = (d, id) => parts.push({ d, id });
-    const hpart = (d, id) => { fns.push(`float hp${fns.length}(vec3 p){ return ${d}; }`); parts.push({ d: `hp${fns.length - 1}((p-vec3(0.,${HOFF},0.))/${HSC})*${HSC}`, id }) };
+    const hpart = (d, id) => { fns.push(`float hp${fns.length}(vec3 p){ return ${d}; }`); parts.push({ d: `hp${fns.length - 1}((p-vec3(0.,${f4(HOFF)},0.))/${f4(HSC)})*${f4(HSC)}`, id }) };
     const gal = a.color === 'galaxy', metalB = a.color === 'gold';
-    const ES = 26;  // 目の大きさ（2Dアバターの単位 → 3D）
-    const eyes = [surf(-17, .66), surf(17, .66)];
+    const ES = TY.ES;  // 目の大きさ（2Dアバターの単位 → 3D）
+    const eyes = [surf(-TY.eyePhi, TY.eyeY), surf(TY.eyePhi, TY.eyeY)];
     const decals = [];
     const BODY = mat(null, metalB ? 2 : 0, `
       col=uBase;
       ${gal ? `vec3 q=lp*7.0; float st=0.0; vec3 cell=floor(q); float h=hash(cell);
       if(h>0.86){ vec3 f=fract(q)-0.5; st=smoothstep(0.16,0.0,length(f))*(0.6+0.4*sin(uT*3.0+h*40.0)); }
       col=mix(pow(vec3(.42,.23,.75),vec3(2.2)), pow(vec3(.08,.1,.3),vec3(2.2)), clamp(.5-lp.y*.45+.25*sin(lp.x*3.0+lp.z*2.0),0.,1.)) + vec3(st*1.4);` : ''}
-      { float c0=cos(uYaw), s0=sin(uYaw); vec3 nl=n; nl.xz=mat2(c0,s0,-s0,c0)*n.xz; float fv=hash(floor(nl*5.0+.5)+3.0); col*=${metalB ? '.94+.12*fv' : '.88+.2*fv'}; }`);
+      ${RND ? `col*=.95+.08*vn(lp*12.0);` : `{ float c0=cos(uYaw), s0=sin(uYaw); vec3 nl=n; nl.xz=mat2(c0,s0,-s0,c0)*n.xz; float fv=hash(floor(nl*5.0+.5)+3.0); col*=${metalB ? '.94+.12*fv' : '.88+.2*fv'}; }`}`);
     const WHITE = mat('#ffffff', 1, 'em=.22;'), PUP = mat('#0d0b14', 1);
     const eyeWhite = (e, rx, ry, px, py, pr, lidY) => {
       const r = [rx / ES, ry / ES, Math.min(rx, ry) / ES * .75];
@@ -113,7 +132,7 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
     const decal2 = (e, side, expr) => decals.push(`{ vec3 q=frameQ(lp, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)})*${ES}.0; float sd=1e3; float s=${side.toFixed(1)}; ${expr} if(sd<1.15 && q.z>-4.0) { col=uInk; kd=0.15; } }`);
     eyes.forEach((e, i) => {
       const side = i ? 1 : -1;
-      switch (a.face) {
+      switch (RND && a.face === 'red' ? 'derp' : a.face) {  // ぷにっこは元の「ちぐはぐ」の目
         case 'derp': if (side < 0) eyeWhite(e, 5.4, 6.2, -1.9, -1.9, 2.4); else eyeWhite({ ...e, p: add(e.p, e.b, -1.4 / ES) }, 3.6, 4, 1.5, 1.2, 1.6); break;
         case 'deadpan': eyeWhite(e, 5, 4.6, 0, 1.6, 2.3, -0.02); break;
         case 'smug': eyeWhite(e, 4.8, 4.2, 2.5, 1.1, 2.1, 0.02);
@@ -136,7 +155,7 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
     });
 
     // ---- 体（岩）＋手足 ----
-    part(`min(body(p), limbs(p))`, BODY);
+    part(RND ? `smin(smin(body(p), limbs(p), .1), ${a.acc === 'cape' ? '1e3' : 'length(p-vec3(0.,-.55,-.9))-.17'}, .06)` : `min(body(p), limbs(p))`, BODY);
     if (decals.length) mats[BODY].code += decals.join('\n');
 
     // ---- 帽子（頭の上の座標で作る） ----
@@ -194,11 +213,11 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
     switch (a.acc) {
       case 'scarf': {
         const s = mat('#e8434b', 0, `col*=0.85+0.15*step(0.5,fract(lp.x*6.0+lp.y*2.0));`);
-        part(`sdTorP(vec3(p.x, (p.y-.1)*1.3, p.z/.9), vec2(.85,.12))*.75`, s);
-        part(`sdCap(p, vec3(.38,.06,.68), vec3(.46,-.38,.68), .09)`, s); break;
+        if (RND) { part(`sdTorP(vec3(p.x, (p.y+.4)*1.3, p.z/.92), vec2(.94,.13))*.75`, s); part(`sdCap(p, vec3(.42,-.42,.78), vec3(.5,-.92,.72), .1)`, s) }
+        else { part(`sdTorP(vec3(p.x, (p.y-.1)*1.3, p.z/.9), vec2(.85,.12))*.75`, s); part(`sdCap(p, vec3(.38,.06,.68), vec3(.46,-.38,.68), .09)`, s) } break;
       }
       case 'bow': {
-        const b = mat('#3a6fd8', 1), e = surf(0, -.1, .06);
+        const b = mat('#3a6fd8', 1), e = surf(0, RND ? -.678 : -.1, .06);
         part(`min(pe(p-${v3(e.p)},vec3(.07)), min(pe(frameQ(p, ${v3(add(e.p, e.t, -.17))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.17,.11,.06)), pe(frameQ(p, ${v3(add(e.p, e.t, .17))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.17,.11,.06))))`, b); break;
       }
       case 'glasses': case 'monocle': case 'shades': {
@@ -216,7 +235,7 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
       }
       case 'mustache': {
         const m = mat('#4a3020');
-        const a1 = surf(-10, .42, .03), a2 = surf(10, .42, .03);
+        const a1 = surf(-10, RND ? -.05 : .42, .03), a2 = surf(10, RND ? -.05 : .42, .03);
         part(`min(pe(frameQ(p, ${v3(a1.p)}, ${v3(a1.t)}, ${v3(a1.b)}, ${v3(a1.n)}), vec3(.17,.065,.06)), pe(frameQ(p, ${v3(a2.p)}, ${v3(a2.t)}, ${v3(a2.b)}, ${v3(a2.n)}), vec3(.17,.065,.06)))`, m); break;
       }
       case 'cape': {
@@ -232,8 +251,8 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
     const SU = (k, ...a) => a.reduce((x, y) => `smin(${x},${y},${k})`);
     // つやのある黒目＋白いハイライト
     // 小さい黒い点の目
-    const petEyes = (x, y, z, r, o = Q) => {
-      const ink = mat('#141018'), d = r * .55;
+    const petEyes = (x, y, z, r, o = Q, col = '#141018', glow = 0) => {
+      const ink = mat(col, 0, glow ? `em=${glow};` : ''), d = r * .55;
       ppart(U(E(`${-x},${y},${z + r * .35}`, `${d},${d * 1.1},${d * .7}`, o), E(`${x},${y},${z + r * .35}`, `${d},${d * 1.1},${d * .7}`, o)), ink);
     };
     const cheeks = (x, y, z, o = Q) => ppart(U(E(`${-x},${y},${z}`, '.03,.018,.01', o), E(`${x},${y},${z}`, '.03,.018,.01', o)), mat('#ff8fa3', 0, 'em=.3;'));
@@ -269,6 +288,20 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         ppart(U(wing('-'), wing('')), wg);
         ppart(U(`sdConeS(${Q}-vec3(-.06,.47,.07),.05,.03,.004)`, `sdConeS(${Q}-vec3(.06,.47,.07),.05,.03,.004)`, E('0.,.12,.13', '.1,.1,.06')), h);
         petEyes(.05, .37, .22, .024); break; }
+      case 'mouse': { // 魔術師のネズミ：とんがり帽子と光る杖
+        const b = mat('#2b2730', 0, `col*=.92+.1*vn(lp*50.0);`), pk = mat('#e98aa2', 0, 'em=.12;'), wh = mat('#4a4450');
+        const hat = mat('#4b3a9a', 0, `{ vec3 q=fract(lp*vec3(9.0,7.0,9.0))-.5; if(length(q.xy)<.12) { col=vec3(1.,.85,.3); em=.8; } }`), band = mat('#f2c230', 2), wd = mat('#6a4528'), star = mat('#ffe27a', 3);
+        ppart(SU('.05', E('0.,.14,-.03', '.15,.14,.19'), E('0.,.31,.08', '.13,.11,.12'), E('0.,.27,.18', '.06,.045,.07')), b);
+        ppart(U(E('-.12,.43,.04', '.085,.085,.02'), E('.12,.43,.04', '.085,.085,.02')), b);
+        ppart(U(E('-.12,.43,.058', '.06,.06,.01'), E('.12,.43,.058', '.06,.06,.01'), S('0.,.28,.245', '.022')), pk);
+        ppart(U(`sdCap(${Q},vec3(0.,.06,-.2),vec3(.1,.04,-.34),.016)`, `sdCap(${Q},vec3(.1,.04,-.34),vec3(.16,.14,-.4),.014)`, `sdCap(${Q},vec3(.16,.14,-.4),vec3(.12,.24,-.42),.012)`), pk);
+        ppart(E('0.,.2,.13', '.06,.05,.04'), wh);
+        ppart(`sdConeS(vec3(${Q}.x+.05*pow(clamp((${Q}.y-.4)/.32,0.,1.),2.0),${Q}.y-.56,${Q}.z-.06), .16, .12, .01)`, hat);
+        ppart(`max(sdConeS(${Q}-vec3(0.,.56,.06), .16, .12, .01)-.012, abs(${Q}.y-.43)-.025)`, band);
+        ppart(`sdCap(${Q},vec3(.14,.12,.12),vec3(.26,.34,.16),.014)`, wd);
+        ppart(`length(${Q}-vec3(.27,.37,.165))-(.035+.008*sin(uT*6.0))`, star);
+        ppart(U(S(`.33,.42+.05*fract(uT*.8),.17`, '.012'), S(`.22,.46+.05*fract(uT*.8+.5),.15`, '.01')), star);
+        petEyes(.05, .335, .2, .024, Q, '#ffd75a', .7); break; }
       case 'chalk': { // チョークのおばけ：粉っぽい白いもやもや
         const b = mat('#f5f3ee', 0, `col*=.82+.25*vn(lp*60.0); em=.18;`), G = `(${Q}-vec3(0.,.32+.05*sin(uT*1.7),0.))`;
         ppart(SU('.07', E('0.,.12,0.', '.19,.19,.17', G), S('-.12,-.05,.02', '.09', G), S('.12,-.06,0.', '.08', G), E('.02,-.12,-.03', '.08,.07,.08', G), S('-.14,.18,-.02', '.07', G), S('.13,.2,-.03', '.06', G)), b);
@@ -283,16 +316,17 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         ppart(U(wg('-'), wg('')), w);
         petEyes(.065, .07, .13, .03, H); break; }
     }
-    const capeFn = `float capeD(vec3 p){ float u=clamp((.62-p.y)/2.1,0.,1.); float qy=clamp(p.y,-.9,.62)-${BC}; float rb=(qy>0.?${TOPX}:${BOTX})*sqrt(max(0.,1.-qy*qy/${(BRY * BRY).toFixed(4)}));
+    const capeFn = RND ? `float capeD(vec3 p){ float u=clamp((.36-p.y)/1.56,0.,1.); float rc=.95+.06*u+.32*u*u+.03*sin(atan(p.x,-p.z)*7.0+uT*1.5)*u;
+  float d=abs(plen8(vec2(p.x,p.z/.94))-rc)-.028; float ang=abs(atan(p.x,-p.z)); d=max(d,(ang-(1.25+.25*u))*rc); d=max(d,p.y-.36); d=max(d,-1.12-p.y); return d*.8; }\n` : `float capeD(vec3 p){ float u=clamp((.62-p.y)/2.1,0.,1.); float qy=clamp(p.y,-.9,.62)-${BC}; float rb=(qy>0.?${TOPX}:${BOTX})*sqrt(max(0.,1.-qy*qy/${(BRY * BRY).toFixed(4)}));
   float rc=rb+.08+.3*u*u+.03*sin(atan(p.x,-p.z)*7.0+uT*1.5)*u;
   float d=abs(plen8(vec2(p.x,p.z/.88))-rc)-.028; float ang=abs(atan(p.x,-p.z)); d=max(d,(ang-(1.15+.2*u))*rc); d=max(d,p.y-.62); d=max(d,-.92-p.y); return d*.8; }\n`;
 
     const mapCode = fns.join('\n') + '\n' + (capeCode ? capeFn : '') + `vec2 map(vec3 p){ float d=1e3, id=-1.0, e;\n${parts.map(q => `  e=${q.d}; if(e<d){d=e;id=${q.id}.0;}`).join('\n')}\n  return vec2(d*.85, id); }`;
-    const matCode = `void material(float id, vec3 lp, vec3 n, out vec3 col, out float kind, out float kd, out float em){ kd=1.0; em=0.0; kind=0.0; col=vec3(1.0); vec3 lq=lp;\n${mats.map((m, i) => `  if(abs(id-${i}.0)<.5){ ${m.c ? `col=${v3(m.c)};` : ''} kind=${m.k}.0; ${m.hat ? `{ vec3 lp=(lq-vec3(0.,${HOFF},0.))/${HSC}; ${m.code} }` : m.code} }`).join('\n')}\n}`;
-    return HELP + mapCode + '\n' + matCode + MAIN;
+    const matCode = `void material(float id, vec3 lp, vec3 n, out vec3 col, out float kind, out float kd, out float em){ kd=1.0; em=0.0; kind=0.0; col=vec3(1.0); vec3 lq=lp;\n${mats.map((m, i) => `  if(abs(id-${i}.0)<.5){ ${m.c ? `col=${v3(m.c)};` : ''} kind=${m.k}.0; ${m.hat ? `{ vec3 lp=(lq-vec3(0.,${f4(HOFF)},0.))/${f4(HSC)}; ${m.code} }` : m.code} }`).join('\n')}\n}`;
+    return HELP() + mapCode + '\n' + matCode + MAIN();
   }
 
-  const MAIN = `
+  const MAIN = () => `
 vec2 sceneW(vec3 p){ vec2 r=map(toLocal(p)); r.x*=min(uSq,1.0/sqrt(uSq)); return r; }
 vec3 nrm(vec3 p){ const vec2 k=vec2(1,-1); float h=.002;
   return normalize(k.xyy*sceneW(p+k.xyy*h).x+k.yyx*sceneW(p+k.yyx*h).x+k.yxy*sceneW(p+k.yxy*h).x+k.xxx*sceneW(p+k.xxx*h).x); }
@@ -300,14 +334,14 @@ float shadow(vec3 ro, vec3 rd){ float res=1.0, t=.03; for(int i=0;i<26;i++){ flo
 float ao(vec3 p, vec3 n){ float o=0., s=1.; for(int i=1;i<=5;i++){ float h=.04*float(i); o+=(h-sceneW(p+n*h).x)*s; s*=.75; } return clamp(1.0-1.6*o,0.,1.); }
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
-  vec3 ro=vec3(0.,.8,7.2), ta=vec3(0.,.48,0.);
+  vec3 ro=vec3(0.,${f4(TY.RO)},7.2)+uFoc, ta=vec3(0.,${f4(TY.TA)},0.)+uFoc;
   vec3 ww=normalize(ta-ro), uu=normalize(cross(ww,vec3(0,1,0))), vv=cross(uu,ww);
-  vec3 rd=normalize(uv.x*uu+uv.y*vv+1.98*ww);
+  vec3 rd=normalize(uv.x*uu+uv.y*vv+${f4(TY.F)}*uZoom*ww);
   float t=4.2; vec2 h=vec2(1.0,-1.0); bool hit=false;
   for(int i=0;i<130;i++){ h=sceneW(ro+rd*t); if(h.x<.0012*t){hit=true;break;} t+=h.x; if(t>10.5) break; }
   vec3 L=normalize(vec3(-.55,.78,.62));
   if(!hit){
-    float tp=(-1.025-ro.y)/rd.y; if(tp>0.){ vec3 gp=ro+rd*tp; float r=length(gp.xz);
+    float tp=((${f4(TY.GY)})-.005-ro.y)/rd.y; if(tp>0.){ vec3 gp=ro+rd*tp; float r=length(gp.xz);
       float sh=shadow(gp+vec3(0,.01,0), L); float cont=clamp(sceneW(gp).x*1.6,0.,1.);
       float a=(1.0-sh*cont)*.55*smoothstep(2.6,.6,r); gl_FragColor=vec4(0.,0.,0.,a); return; }
     gl_FragColor=vec4(0.); return; }
@@ -337,7 +371,7 @@ void main(){
     try { const c = document.createElement('canvas'); support = !!(c.getContext('webgl')) } catch (e) { support = false }
     return support;
   }
-  const progKey = a => [a.hat, a.acc, a.face, a.pet || 'none', a.color === 'galaxy' ? 'g' : a.color === 'gold' ? 'm' : ''].join('|');
+  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.pet || 'none', a.color === 'galaxy' ? 'g' : a.color === 'gold' ? 'm' : ''].join('|');
   function colorsOf(a) {
     const hex = COLS[a.color] || COLS.white, base = hx(hex);
     const h = hex.replace('#', ''), lum = [0, 2, 4].reduce((t, i, j) => t + parseInt(h.substr(i, 2), 16) * [.3, .59, .11][j], 0);
@@ -352,7 +386,7 @@ void main(){
       const k = progKey(av); if (progs.has(k)) return progs.get(k);
       const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, build(av))); gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      const U = { a: gl.getAttribLocation(p, 'a') };['uRes', 'uYaw', 'uBlink', 'uBob', 'uSq', 'uT', 'uWave', 'uBase', 'uLid', 'uInk'].forEach(n => U[n] = gl.getUniformLocation(p, n));
+      const U = { a: gl.getAttribLocation(p, 'a') };['uRes', 'uYaw', 'uBlink', 'uBob', 'uSq', 'uT', 'uWave', 'uBase', 'uLid', 'uInk', 'uFoc', 'uZoom'].forEach(n => U[n] = gl.getUniformLocation(p, n));
       const o = { p, U }; if (progs.size > 24) { for (const [kk, v] of progs) { gl.deleteProgram(v.p); progs.delete(kk); break } } progs.set(k, o); return o;
     };
     return (av, w, h, s) => {
@@ -361,7 +395,7 @@ void main(){
       const c = colorsOf(av);
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uYaw, s.yaw); gl.uniform1f(U.uBlink, s.blink); gl.uniform1f(U.uBob, s.bob); gl.uniform1f(U.uSq, s.sq); gl.uniform1f(U.uT, s.t); gl.uniform1f(U.uWave, s.wave);
-      gl.uniform3fv(U.uBase, c.base); gl.uniform3fv(U.uLid, c.lid); gl.uniform3fv(U.uInk, c.ink);
+      gl.uniform3fv(U.uFoc, s.foc || [0, 0, 0]); gl.uniform1f(U.uZoom, s.zoom || 1); gl.uniform3fv(U.uBase, c.base); gl.uniform3fv(U.uLid, c.lid); gl.uniform3fv(U.uInk, c.ink);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
   }
@@ -393,7 +427,8 @@ void main(){
       const jt = T - jumpAt; if (mode === 'win' || jt < .9) { const ph = mode === 'win' ? (T % 1.1) / 1.1 : jt / .9; const up = Math.sin(Math.min(1, ph / .8) * Math.PI); bob = up * .5; sq = ph < .12 ? 1 - ph * 1.4 : ph > .8 ? .84 + (ph - .8) * .8 : 1 + up * .06 }
       const bc = T % 3.7, blink = bc < .12 ? Math.max(.08, Math.abs(bc - .06) / .06) : 1;
       const wc = T % 6.5, wave = mode === 'win' ? Math.sin(T * 9) : wc < 1.6 ? Math.sin(wc * 10) * Math.sin(wc / 1.6 * Math.PI) : 0;
-      try { draw(getAv(), cv.width, cv.height, { yaw, blink, bob, sq, t: T, wave }) }
+      let foc = null, zoom = 1; if (opts.focus === 'pet') { const av0 = getAv(), ty = TYPES[av0.body === 'round' ? 'round' : 'rock'], c0 = Math.cos(yaw), s0 = Math.sin(yaw); foc = [ty.PX * c0 + ty.PZ * s0, ty.GY + .42 - ty.TA, -ty.PX * s0 + ty.PZ * c0]; zoom = 2.6 }
+      try { draw(getAv(), cv.width, cv.height, { yaw, blink, bob, sq, t: T, wave, foc, zoom }) }
       catch (e) { if (!failed) { failed = true; console.warn('3D avatar', e); stop(); opts.onFail && opts.onFail() } }
     };
     requestAnimationFrame(frame);
@@ -402,9 +437,9 @@ void main(){
   }
 
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
-  const SK = 'av3:p7:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
+  const SK = 'av3:p12:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
   let sgl = null, sdraw = null, scv = null, busy = false;
-  const keyOf = a => [a.color, a.hat, a.acc, a.face, a.pet || 'none'].join('-');
+  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none'].join('-');
   function snap(a) {
     const k = keyOf(a); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;
     try { const v = sessionStorage.getItem(SK + k); if (v) { cache.set(k, v); return v } } catch (_) {}
