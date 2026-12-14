@@ -85,17 +85,36 @@ a.game:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 4px #0f0e12,inset
 .frow small{display:block;color:var(--gold);font-size:13px;font-family:"Shippori Mincho B1",serif}.frow b{display:block;color:#efe4cf}.frow .st{font-size:13px;color:var(--mute)}.frow .st.on{color:#7fd18a}
 .frow .x{margin-left:auto;display:flex;gap:6px}.frow .x button{min-height:40px;padding:0 12px;font-size:14px}
 .fmsg{min-height:1.2em;margin:0;font-size:14px;color:#e0a06a}
+/* プロフィール */
+.pfbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:60;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;line-height:0}
+.pfbtn .picon{width:48px!important;height:48px!important}
+.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#c0392b;color:#fff;font:700 12px/20px sans-serif;font-style:normal;border:2px solid #0c0b0f;text-align:center}
+body.pf .pfbtn{display:none}
+.prof{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 0}
+.ptop{display:flex;align-items:center;justify-content:space-between;margin-bottom:34px}
+.pback{min-height:44px;padding:0 14px;border:1px solid #4a3d26;background:none;color:var(--gold);font:inherit;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.ptl{font-family:Cinzel,serif;letter-spacing:.35em;color:var(--mute);font-size:13px}
+.phead{flex-direction:column;text-align:center;margin-top:0}
+.phead .who{flex-direction:column;flex:none;gap:6px}
+.phead .who b{font-size:26px}
+.phead .acts{justify-content:center}
+.phead .stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.phead .stats span{border:1px solid #4a3d26;padding:3px 12px;font-size:14px;color:#e8d9b8}
+.frow .picon{margin-right:2px}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
 footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4a3d26;background:none;color:var(--mute);font:inherit;cursor:pointer}
 </style>
-<main>
-  <div class="me" id="acct"><p class="net">接続：<span id="net">確認中…</span></p></div>
-  <div id="adminBox" hidden><div class="sec">管理（参加の承認）</div><div class="panel fr" id="admin"></div></div>
-  <div class="sec">盟友（フレンド）</div>
-  <div class="panel fr" id="friends"><p class="hint2">読み込み中…</p></div>
+<button class="pfbtn" id="pfBtn" aria-label="プロフィールを開く"><span id="pfIcon"><span class="picon" style="width:48px;height:48px"></span></span><i class="badge" id="pfBadge" hidden></i></button>
+<main id="home">
   <div class="sec">遊戯一覧</div>
   <section class="games" id="games"></section>
 </main>
+<section class="prof" id="profile" hidden>
+  <div class="ptop"><button class="pback" id="pfBack">← 遊戯場へ</button><span class="ptl">PROFILE</span></div>
+  <div class="me phead" id="acct"><p class="net">接続：<span id="net">確認中…</span></p></div>
+  <div class="sec">盟友（フレンド）</div>
+  <div class="panel fr" id="friends"><p class="hint2">読み込み中…</p></div>
+  <div id="adminBox" hidden><div class="sec">管理（参加の承認）</div><div class="panel fr" id="admin"></div></div>
+</section>
 <footer>masakingame・身内用。ゲームはルーム名を合わせた人どうしで遊べます。<br><span id="ver" style="font-family:Cinzel,serif;letter-spacing:.15em;color:#c9a45c"></span></footer>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -106,7 +125,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="common.js?v=16"></script>
+<script src="avatar3d.js?v=27"></script><script src="common.js?v=27"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -115,7 +134,7 @@ const GAMES=[
  {id:'dokan',path:'dokan.html',title:'こねこばくはつ',players:'2〜5人・CPU対戦OK',time:'10〜15分',c:'#ffcf3f',desc:'山札から「こねこ爆発」を引いたら脱落。カードで逃げ切って、最後まで生き残った人の勝ち。',
   art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="22" width="80" height="80"/><use href="#kb" x="78" y="18" width="80" height="80"/></svg>'}
 ];
-const PAGE_VER='16';
+const PAGE_VER='27';
 {const el=document.getElementById('ver');const cv=window.Orige?.VERSION;el.textContent='ver '+PAGE_VER+(cv&&cv!==PAGE_VER?'（共通部品 ver '+cv+'：再読み込みしてね）':'')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map((g,i)=>`<a class="game" href="${g.path}"><span class="num">${['I','II','III','IV','V'][i]||''}</span><div class="art" data-g="${g.id}">${g.art}<button class="cam" data-cam="${g.id}" hidden aria-label="写真を変える">📷</button></div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">挑む</span></div></a>`).join('')
@@ -152,12 +171,21 @@ function openThumb(id){
 $('#games').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;e.preventDefault();e.stopPropagation();openThumb(b.dataset.cam)});
 
 Orige.ready.then(({db})=>{
- fdb=db;thumbRef=db.ref('portal-art');
+ fdb=db;
+ const route=()=>{const pf=location.hash==='#profile';document.body.classList.toggle('pf',pf);$('#profile').hidden=!pf;$('#home').hidden=pf;const h=document.querySelector('header.hero');if(h)h.hidden=pf;window.scrollTo(0,0)};
+ $('#pfBtn').onclick=()=>{location.hash='profile'};$('#pfBack').onclick=()=>{if(history.length>1&&location.hash==='#profile')history.back();else location.hash=''};
+ window.addEventListener('hashchange',route);route();thumbRef=db.ref('portal-art');
  thumbRef.on('value',s=>{const v=s.val()||{};TH={};for(const k in v)if(okJpg(v[k]))TH[k]=v[k];applyThumbs()},()=>{});
  if(Orige.isAdmin())document.querySelectorAll('.game .cam').forEach(b=>b.hidden=false);
 
  let stopSpin=null;
- Orige.onProfile(pr=>{if(stopSpin)stopSpin();$('#acct').innerHTML=`<div class="who"><span id="mySpin" style="display:block;width:84px"></span><div><small class="ttl"></small><b></b><span class="gb">${Orige.GOBLET} ゴブレット ×${pr.goblets}</span><span class="rec">${pr.wins}勝 / ${pr.games}戦</span></div></div><div class="acts"><button id="ward">着せかえ</button><button class="sub" id="out">ログアウト</button></div><p class="net">接続：<span id="net">良好</span></p>`;$('#acct b').textContent=pr.name;$('#acct .ttl').textContent=Orige.titleOf(pr.title);stopSpin=Orige.spin($('#mySpin'),()=>Orige.profile().avatar,84,pr.name);$('#ward').onclick=()=>Orige.openWardrobe();$('#out').onclick=()=>Orige.logout()});
+ Orige.onProfile(pr=>{
+  $('#pfIcon').innerHTML=Orige.icon(pr.avatar,48,pr.name);
+  if(stopSpin)stopSpin();
+  $('#acct').innerHTML=`<div class="who"><span id="mySpin" style="display:block;width:170px"></span><small class="ttl"></small><b></b><div class="stats"><span class="gb">${Orige.GOBLET} ×${pr.goblets}</span><span>${pr.wins}勝 / ${pr.games}戦</span></div></div><div class="acts"><button id="ward">着せかえ</button><button class="sub" id="out">ログアウト</button></div><p class="net">接続：<span id="net">良好</span></p>`;
+  $('#acct b').textContent=pr.name;$('#acct .ttl').textContent=Orige.titleOf(pr.title);
+  stopSpin=Orige.spin3d($('#mySpin'),()=>Orige.profile().avatar,170,pr.name,{tapJump:true});
+  $('#ward').onclick=()=>Orige.openWardrobe();$('#out').onclick=()=>Orige.logout()});
 
  // 管理者パネル
  if(Orige.isAdmin()){
@@ -176,9 +204,9 @@ Orige.ready.then(({db})=>{
  Orige.onProfile(pr=>{$('#myCode').textContent=Orige.fmtCode(pr.code)||'発行中…'});
  $('#copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(Orige.fmtCode(Orige.profile().code));$('#fmsg').textContent='コピーしました。LINEなどで送ってね'}catch(e){$('#fmsg').textContent='長押しでコピーしてね'}};
  $('#addf').onsubmit=async e=>{e.preventDefault();$('#fmsg').textContent='';try{await Orige.sendRequest($('#fcode').value);$('#fmsg').textContent='申請しました。相手が承認するとフレンドになります';$('#fcode').value=''}catch(err){$('#fmsg').textContent=err.message}};
- Orige.listenRequests(list=>{$('#freq').innerHTML=list.map(r=>`<div class="frow"><div><small>フレンド申請</small><b>${esc(r.name)}</b></div><span class="x"><button class="fbtn" data-ok="${esc(r.id)}">承認</button><button class="fbtn sub" data-no="${esc(r.id)}">拒否</button></span></div>`).join('')});
+ Orige.listenRequests(list=>{const bd=$('#pfBadge');bd.hidden=!list.length;bd.textContent=list.length;$('#freq').innerHTML=list.map(r=>`<div class="frow"><div><small>フレンド申請</small><b>${esc(r.name)}</b></div><span class="x"><button class="fbtn" data-ok="${esc(r.id)}">承認</button><button class="fbtn sub" data-no="${esc(r.id)}">拒否</button></span></div>`).join('')});
  $('#freq').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;if(b.dataset.ok)Orige.acceptRequest(b.dataset.ok);else Orige.declineRequest(b.dataset.no)};
- Orige.listenFriends(list=>{$('#flist').innerHTML=list.length?list.map(f=>`<div class="frow">${Orige.avatar(f.avatar,40,f.name)}<div><small>${esc(Orige.titleOf(f.title))}</small><b>${esc(f.name)}</b><span class="st${f.online?' on':''}">${f.online?'● オンライン':'オフライン'}</span>　<span class="st">ゴブレット${f.goblets}</span></div><span class="x"><button class="fbtn sub" data-rm="${esc(f.id)}" aria-label="${esc(f.name)}をフレンドから外す">外す</button></span></div>`).join(''):'<p class="hint2">まだフレンドがいません。コードを交換して申請してみよう。</p>'});
+ Orige.listenFriends(list=>{$('#flist').innerHTML=list.length?list.map(f=>`<div class="frow">${Orige.icon(f.avatar,44,f.name)}<div><small>${esc(Orige.titleOf(f.title))}</small><b>${esc(f.name)}</b><span class="st${f.online?' on':''}">${f.online?'● オンライン':'オフライン'}</span>　<span class="st">ゴブレット${f.goblets}</span></div><span class="x"><button class="fbtn sub" data-rm="${esc(f.id)}" aria-label="${esc(f.name)}をフレンドから外す">外す</button></span></div>`).join(''):'<p class="hint2">まだフレンドがいません。コードを交換して申請してみよう。</p>'});
  let rmArm='';$('#flist').onclick=e=>{const b=e.target.closest('button[data-rm]');if(!b)return;if(rmArm!==b.dataset.rm){rmArm=b.dataset.rm;b.textContent='本当に外す？';return}Orige.removeFriend(b.dataset.rm)};
 }).catch(e=>{$('#net').textContent=Orige.errorText(e)});
 }

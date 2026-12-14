@@ -77,11 +77,12 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 </style>
 
 <style>
-.hero{background:repeating-conic-gradient(from 0deg at 50% 62%,var(--ray) 0 9deg,transparent 9deg 18deg);padding:28px 16px 20px;text-align:center}
+.hero{background:#000;padding:28px 16px 20px;text-align:center}
+.hero:not(.photo) svg{visibility:hidden}
 .hero{position:relative}
 .hero.photo{background:linear-gradient(180deg,rgb(10 8 30/.25),rgb(10 8 30/.1) 40%,rgb(23 18 58/.92) 92%),var(--hp) center/cover no-repeat}
 .hero.photo svg{visibility:hidden}
-.hero.photo h1,.hero.photo p,.hero.photo .home{color:#fff3d6;text-shadow:0 2px 8px rgb(0 0 0/.9)}
+.hero h1,.hero p,.hero .home{color:#fff3d6;text-shadow:0 2px 8px rgb(0 0 0/.9)}
 .hcam{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:2px solid #ffcf3f;background:rgb(15 12 40/.7);font-size:20px;display:grid;place-items:center;cursor:pointer;z-index:2}
 .hcam[hidden]{display:none}
 #heroC{display:block;width:100%;height:auto;border-radius:12px;border:3px solid var(--line);touch-action:none;background:#000;margin:10px 0}
@@ -120,7 +121,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <ellipse cx="166" cy="140" rx="16" ry="12" fill="#fff3d6" stroke="#1d1a2e" stroke-width="3"/>
     </svg>
     <h1>こねこばくはつ</h1>
-    <p>山札から「こねこ爆発」を引いたら脱落。カードを駆使して最後まで生き残れ！ 2〜5人のオンラインカードゲーム</p>
+    <p>山札から「こねこばくはつ」を引いたら脱落。カードを駆使して最後まで生き残れ！ 2〜5人のオンラインカードゲーム</p>
   </div>
   <div class="wrap">
     <div class="box">
@@ -133,14 +134,9 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 16</p>
+      <p class="hint" style="text-align:end" id="dver">ver 27</p>
     </div>
-    <div class="box">
-      <h2 style="font-size:22px">カード一覧</h2>
-      <p class="hint">自分の番にカードの効果を使えるのは1回まで（みらいよちだけは何回でもOK）。最後に山札を1枚引いて終了。出されたカードには、誰でも「ダメ」で割り込めます。</p>
-      <div id="cardList"></div>
-    </div>
-    <div class="box">
+    <div class="box" id="artBox" hidden>
       <h2 style="font-size:22px">カードの絵を撮って変える</h2>
       <p class="hint">カードをタップして写真を撮ると、四隅を見つけてまっすぐに直し、そのカードの絵が変わります。裏面も変えられます。「まとめて撮影」なら、レシートのように1枚ずつ続けて撮れます。写真は承認された仲間だけに表示されます。</p>
       <button class="btn go" data-a="artBatch" style="width:100%;margin:6px 0 14px">まとめて撮影</button>
@@ -306,20 +302,20 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="common.js?v=16"></script>
+<script src="avatar3d.js?v=27"></script><script src="common.js?v=27"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const EY='<use href="#i-eyes"/>';
 const T={
- bomb:{n:'こねこ爆発',c:'#2a2440',f:'#ff5a4e',d:'引いたら「爆弾処理」がないと脱落。'},
- defuse:{n:'爆弾処理',c:'#2a9d57',d:'こねこ爆発を引いたとき自動で使う。こねこ爆発を山札の好きな場所へ戻せる。'},
+ bomb:{n:'こねこばくはつ',c:'#2a2440',f:'#ff5a4e',d:'引いたら「爆弾処理」がないと脱落。'},
+ defuse:{n:'爆弾処理',c:'#2a9d57',d:'こねこばくはつを引いたとき自動で使う。こねこばくはつを山札の好きな場所へ戻せる。'},
  nope:{n:'ダメ',c:'#e8343b',d:'いつでも出せる。直前のアクションを無効にする（重ねて出すと取り消しの取り消し）。'},
  attack:{n:'アタック',c:'#e9731a',d:'山札を引かずにターン終了。次の人は2ターン連続になる（アタックは重ならず、受けた側が出すと残りを消して次の人へ2ターン）。'},
  skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを終える。アタックを受けていても、残りのターンごと終わって次の人へ。'},
  favor:{n:'いいね',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
  shuffle:{n:'シャッフル',c:'#7553cf',d:'山札をよく混ぜる。'},
- future:{n:'みらいよち',c:'#1694aa',d:'山札の上3枚をこっそり見る。'},
+ future:{n:'予知能力',c:'#1694aa',d:'山札の上3枚をこっそり見る。'},
  c1:{n:'スイカねこ',c:'#7f64b8',cat:'<path d="M18 37q5 4 10 0M36 37q5 4 10 0" stroke="#1d1a2e" stroke-width="3" fill="none"/><path d="M29 44h6l-3 3z" fill="#1d1a2e"/><text x="47" y="24" font-size="13" font-weight="800" fill="#1d1a2e">z</text>'},
  c2:{n:'じゃがねこ',c:'#2f8c86',cat:EY+'<g fill="none" stroke="#1d1a2e" stroke-width="3"><circle cx="23" cy="37" r="8"/><circle cx="41" cy="37" r="8"/></g>'},
  c3:{n:'ひげねこ',c:'#c0587a',cat:EY+'<path d="M38 12l9 5-9 5zM56 12l-9 5 9 5z" fill="#e8343b" stroke="#1d1a2e" stroke-width="2"/>'},
@@ -396,8 +392,8 @@ function drawFor(st,who){
  st.drawn={pid:who,card:c,id:rid()};
  if(c==='bomb'){
   const i=p.hand.indexOf('defuse');
-  if(i>=0){p.hand.splice(i,1);st.discard.push('defuse');st.wait={type:'defuse',from:who};log(st,`${p.name} が「こねこ爆発」を引いた！…けど爆弾処理に成功`)}
-  else{p.out=true;st.discard.push(...p.hand,'bomb');p.hand=[];log(st,`こねこ爆発！ ${p.name} は脱落`);st.turn=nextIdx(st,st.turn);st.turnsLeft=1;st.used=0;checkWin(st)}
+  if(i>=0){p.hand.splice(i,1);st.discard.push('defuse');st.wait={type:'defuse',from:who};log(st,`${p.name} が「こねこばくはつ」を引いた！…けど爆弾処理に成功`)}
+  else{p.out=true;st.discard.push(...p.hand,'bomb');p.hand=[];log(st,`こねこばくはつ！ ${p.name} は脱落`);st.turn=nextIdx(st,st.turn);st.turnsLeft=1;st.used=0;checkWin(st)}
  }else{p.hand.push(c);endTurn(st)}
  return st;
 }
@@ -410,7 +406,7 @@ function nopeFor(st,who){
 function placeBomb(st,who,v){
  const w=st?.wait;if(!w||w.type!=='defuse'||w.from!==who)return null;
  const n=st.deck.length,k=v<0?Math.floor(Math.random()*(n+1)):Math.min(v,n);
- st.deck.splice(k,0,'bomb');st.wait=null;log(st,`${nm(st,who)} は「こねこ爆発」を山札にこっそり戻した`);ev(st,{t:'tuck',from:who});endTurn(st);return st;
+ st.deck.splice(k,0,'bomb');st.wait=null;log(st,`${nm(st,who)} は「こねこばくはつ」を山札にこっそり戻した`);ev(st,{t:'tuck',from:who});endTurn(st);return st;
 }
 function giveFor(st,who,i,t){
  const w=st?.wait;if(!w||w.type!=='favor'||w.from!==who)return null;
@@ -426,7 +422,7 @@ function startGame(st){
  add('defuse',1);add('bomb',n-1);shuf(d);
  Object.assign(st,{used:0,phase:'play',deck:d,discard:[],turn:Math.floor(Math.random()*n),turnsLeft:1,pending:null,wait:null,peek:null,drawn:null,winner:null,log:[],gid:rid()});
  ev(st,{t:'deal'});
- log(st,`ゲーム開始！ こねこ爆発は${n-1}枚。${st.players[st.turn].name} からスタート`);
+ log(st,`ゲーム開始！ こねこばくはつは${n-1}枚。${st.players[st.turn].name} からスタート`);
 }
 function resolve(pid){
  return act(st=>{
@@ -532,17 +528,17 @@ function detect(){
  if(q&&q.id!==seenPend){seenPend=q.id;seenNopes=q.nopes||0;if(!init){
   discHold++;
   fx({run:()=>{const a=fly(tc(q.cards[0]),rectOf(q.by),rectOf('disc'),{dur:520,s0:.6,s1:.9});if(a)a.onfinish=()=>{a.effect.target.remove();landDisc()};else landDisc()},ms:420});
-  fx({who:nm(st,q.by),card:q.cards[0],cap:capOf(st,q),ms:1300});
+  fx({who:nm(st,q.by),card:q.cards[0],cap:capOf(st,q),ms:1300});react(q.by,'r-hop',900);
  }}
  else if(q&&(q.nopes||0)>seenNopes){seenNopes=q.nopes;if(!init){
   discHold++;
   fx({run:()=>{const a=fly(tc('nope'),rectOf(q.nopeBy),rectOf('disc'),{dur:420,s0:.6,s1:.9});if(a)a.onfinish=()=>{a.effect.target.remove();landDisc()};else landDisc()},ms:300});
-  fx({who:nm(st,q.nopeBy),card:'nope',cap:'ダメ！',cls:'stamp',ms:1200});
+  fx({who:nm(st,q.nopeBy),card:'nope',cap:'ダメ！',cls:'stamp',ms:1200});react(q.nopeBy,'r-stamp',1100);
  }}
  const d=st.drawn;
  if(d&&d.id!==seenDrawn){seenDrawn=d.id;if(!init){
   fx({run:()=>fly(BACK,rectOf('deck'),rectOf(d.pid),{dur:450,s0:.9,s1:d.pid===me?1:.5}),ms:d.card==='bomb'?450:200});
-  if(d.card==='bomb'){const out=P(st,d.pid)?.out;fx({who:nm(st,d.pid),card:'bomb',cap:out?'こねこ爆発！ 脱落…':'こねこ爆発！…でも 爆弾処理成功',cls:out?'boom':'shake',sparks:true,ms:2000})}
+  if(d.card==='bomb'){const out=P(st,d.pid)?.out;fx({who:nm(st,d.pid),card:'bomb',cap:out?'こねこばくはつ！ 脱落…':'こねこばくはつ！…でも 爆弾処理成功',cls:out?'boom':'shake',sparks:true,ms:2000});react(d.pid,out?'r-boom':'r-shake',out?1400:1600);if(!out)setTimeout(()=>react(d.pid,'r-phew',1000),1700)}
   else if(d.pid===me)fx({who:'ドロー',card:d.card,cap:T[d.card].n+' を引いた',cls:'draw',ms:1000});
  }}
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;const won=st.winner===me;
@@ -566,6 +562,11 @@ function nextFx(){
 }
 
 // ---- rendering ----
+const setHtml=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
+const AVC=new Map();const avS=(av,sz,n)=>{const k=JSON.stringify(av||{})+'|'+sz+'|'+n;if(!AVC.has(k)){if(AVC.size>60)AVC.clear();AVC.set(k,Orige.avatar(av,sz,n))}return AVC.get(k)};
+window.addEventListener('av3ready',()=>{AVC.clear();const a=$('#seats'),b=$('#myName');if(a)a._h='';if(b)b._h='';if(S)render()});
+const REACT={};const react=(pid,cls,ms)=>{if(!pid)return;REACT[pid]={cls,until:Date.now()+ms};render();setTimeout(()=>{if(REACT[pid]&&REACT[pid].until<=Date.now()+30){delete REACT[pid];render()}},ms+40)};
+const rcls=pid=>{const r=REACT[pid];return r&&r.until>Date.now()?' '+r.cls:''};
 function render(){
  const inGame=!!S&&S.phase!=='lobby';
  $('#lobby').hidden=inGame;$('#game').hidden=!inGame;document.body.classList.toggle('ingame',inGame);
@@ -596,18 +597,18 @@ function renderGame(){
  const mi=st.players.findIndex(p=>p.id===me);
  const others=mi<0?st.players.slice():[...st.players.slice(mi+1),...st.players.slice(0,mi)];
  const pos=POS[others.length]||[];
- $('#seats').innerHTML=others.map((p,k)=>{
+ setHtml($('#seats'),others.map((p,k)=>{
   const i=st.players.indexOf(p),c=p.hand.length,show=Math.min(c,8),mid=(show-1)/2;
   const fan=Array.from({length:show},(_,j)=>`<span class="back xs" style="transform:rotate(${(j-mid)*9}deg) translateY(${Math.abs(j-mid)*1.5}px)"></span>`).join('');
   const bump=prevCnt[p.id]!==undefined&&prevCnt[p.id]!==c?' bump':'';
   const note=p.out?'脱落':(live&&p.id===cur?.id?(st.turnsLeft>1?`番・あと${st.turnsLeft}`:'番'):'')+(!p.cpu&&presAt&&!online.has(p.id)?' オフライン':'');
   const rot={T:180,TL:125,TR:-125,L:90,R:-90}[pos[k]]||0;
-  return `<div class="seat pos-${pos[k]} ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="who"><span class="av avs">${Orige.avatar(p.av,46,p.name)}${p.out?'':`<span class="cnt${bump}">${c}</span>`}</span><b>${esc(p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div><div class="fanbox"><div class="fan" style="--rot:${rot}deg">${fan}</div></div></div>`;
- }).join('');
+  return `<div class="seat pos-${pos[k]} ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="who"><span class="av avs${rcls(p.id)}${!live&&S&&S.phase==='over'&&S.winner===p.id?' r-win':''}">${avS(p.av,46,p.name)}${p.out?'':`<span class="cnt${bump}">${c}</span>`}</span><b>${esc(p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div><div class="fanbox"><div class="fan" style="--rot:${rot}deg">${fan}</div></div></div>`;
+ }).join(''));
  st.players.forEach(p=>prevCnt[p.id]=p.hand.length);
  let tx='';
  if(!live)tx=`${esc(nm(st,st.winner))} の勝ち！`;
- else if(st.wait?.type==='defuse')tx=st.wait.from===me?'こねこ爆発を戻す場所を選んでね':`${esc(nm(st,st.wait.from))} が爆弾処理中…`;
+ else if(st.wait?.type==='defuse')tx=st.wait.from===me?'こねこばくはつを戻す場所を選んでね':`${esc(nm(st,st.wait.from))} が爆弾処理中…`;
  else if(st.wait?.type==='favor')tx=st.wait.from===me?`${esc(nm(st,st.wait.to))} にあげるカードを選んでね`:`${esc(nm(st,st.wait.from))} があげるカードを選び中…`;
  else if(cur?.id===me)tx='あなたの番！'+(st.turnsLeft>1?`（あと${st.turnsLeft}ターン）`:'');
  else tx=`${esc(cur?.name)} の番`;
@@ -626,8 +627,8 @@ function renderGame(){
  }
  $('#log').innerHTML=st.log.slice(-2).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
  // my hand, fanned at the front
- $('#myName').innerHTML=my?`${Orige.avatar(my.av,30,my.name)}<span></span>`:'観戦中';if(my)$('#myName span').textContent=my.name+(my.out?'（脱落）':'');
- $('#hint').textContent=!my?'次のゲームから参加できます':my.out?'観戦中':mine?((st.used|0)>=1?'このターンの効果は使用済み（みらいよちはOK）。山札を引こう':'効果は1ターン1回まで（みらいよちは何回でも）。最後に山札を引こう'):`手札 ${my.hand.length}枚・タップで確認`;
+ setHtml($('#myName'),my?`<i class="avs${rcls(my.id)}${my.out?' out':''}" style="display:inline-flex;font-style:normal">${avS(my.av,30,my.name)}</i><span>${esc(my.name+(my.out?'（脱落）':''))}</span>`:'観戦中');
+ $('#hint').textContent=!my?'次のゲームから参加できます':my.out?'観戦中':mine?((st.used|0)>=1?'このターンの効果は使用済み（予知能力はOK）。山札を引こう':'効果は1ターン1回まで（予知能力は何回でも）。最後に山札を引こう'):`手札 ${my.hand.length}枚・タップで確認`;
  const h=my&&!my.out?my.hand:[];
  const grew=prevHand>=0&&h.length>prevHand,newI=grew?h.length-1:-1;prevHand=h.length;
  const items=h.map((t,i)=>[t,i]).sort((a,b)=>ORDER.indexOf(a[0])-ORDER.indexOf(b[0])||a[1]-b[1]);
@@ -656,7 +657,7 @@ function zoomBtns(){
  if(ca&&CATS.includes(t)&&cnt>=2)b.push(`<button class="btn go" data-a="zplay" data-k="2">2枚組で使う（相手から1枚うばう）</button>`);
  if(ca&&CATS.includes(t)&&cnt>=3)b.push(`<button class="btn go" data-a="zplay" data-k="3">3枚組で使う（指名してうばう）</button>`);
  if(t==='nope'&&S.pending)b.push(`<button class="btn go" data-a="nope">ダメ！を出す</button>`);
- if(!b.length)b.push(`<p class="hint">${canAct(S)&&spent&&t!=='defuse'&&t!=='nope'?'このターンはもうカードの効果を使いました（みらいよちは何回でもOK）。山札を引いてね':t==='defuse'?'こねこ爆発を引いたとき自動で使われます':t==='nope'?'だれかがカードを出したときに使えます':ca?'同じカードが2枚以上あると組にして使えます':'自分の番になったら使えます'}</p>`);
+ if(!b.length)b.push(`<p class="hint">${canAct(S)&&spent&&t!=='defuse'&&t!=='nope'?'このターンはもうカードの効果を使いました（予知能力は何回でもOK）。山札を引いてね':t==='defuse'?'こねこばくはつを引いたとき自動で使われます':t==='nope'?'だれかがカードを出したときに使えます':ca?'同じカードが2枚以上あると組にして使えます':'自分の番になったら使えます'}</p>`);
  b.push(`<button class="btn" data-a="zclose">閉じる</button>`);
  const z=$('#zbtns');if(z)z.innerHTML=b.join('');
 }
@@ -671,14 +672,14 @@ function renderOv(){
    const n=st.deck.length,seen=new Set();
    const opts=[[0,'いちばん上'],[1,'上から2枚目'],[2,'上から3枚目'],[Math.floor(n/2),'まんなかあたり'],[n,'いちばん下']].filter(([v])=>v<=n&&!seen.has(v)&&seen.add(v));
    key='def'+n;
-   html=`<h2>爆弾処理 成功！</h2><p>「こねこ爆発」を山札（${n}枚）のどこに戻す？ 場所はほかの人には見えません。</p><div class="list">${opts.map(([v,l])=>`<button class="btn" data-a="pos" data-v="${v}">${l}</button>`).join('')}<button class="btn go" data-a="pos" data-v="-1">ランダム</button></div>`;
+   html=`<h2>爆弾処理 成功！</h2><p>「こねこばくはつ」を山札（${n}枚）のどこに戻す？ 場所はほかの人には見えません。</p><div class="list">${opts.map(([v,l])=>`<button class="btn" data-a="pos" data-v="${v}">${l}</button>`).join('')}<button class="btn go" data-a="pos" data-v="-1">ランダム</button></div>`;
   }else if(w&&w.type==='favor'&&w.from===me&&my){
    key='fav'+my.hand.join();
    html=`<h2>${esc(nm(st,w.to))} から「いいね」された</h2><p>あげるカードを1枚タップしてね。</p><div class="cards">${my.hand.map((t,i)=>pickCard(t,`data-a="give" data-i="${i}" data-t="${t}"`)).join('')}</div>`;
   }else if(st.peek&&st.peek.pid===me&&shownPeek!==st.peek.id&&st.players[st.turn]?.id===me){
    key='peek'+st.peek.id;
    const top=st.deck.slice(0,3);
-   html=`<h2>みらいよち</h2><p>山札の上から順に（左がいちばん上）</p><div class="cards">${top.length?top.map((t,i)=>`<div class="pk">${i+1}枚目${tc(t)}</div>`).join(''):'山札がありません'}</div><button class="btn go" data-a="peekok" style="width:100%">わかった</button>`;
+   html=`<h2>予知能力</h2><p>山札の上から順に（左がいちばん上）</p><div class="cards">${top.length?top.map((t,i)=>`<div class="pk">${i+1}枚目${tc(t)}</div>`).join(''):'山札がありません'}</div><button class="btn go" data-a="peekok" style="width:100%">わかった</button>`;
   }else if(pick){
    if(pick.step==='target'){
     const ts=st.players.filter(p=>p.id!==me&&!p.out&&p.hand.length);
@@ -690,11 +691,12 @@ function renderOv(){
    }
   }else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;
-   const wp=P(st,st.winner);html=`<div style="text-align:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:32px;text-align:center">${esc(nm(st,st.winner))} の勝ち！</h2><p style="text-align:center">${st.winner===me?'おめでとう！ゴブレットを1個ゲット！':wp?.cpu?'CPUに負けた…（ゴブレットは人間の勝者だけ）':'こねこ爆発…また挑戦しよう'}</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><button class="btn" data-a="closeOv">盤面を見る</button></div>`;
+   const wp=P(st,st.winner);html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:32px;text-align:center">${esc(nm(st,st.winner))} の勝ち！</h2><p style="text-align:center">${st.winner===me?'おめでとう！ゴブレットを1個ゲット！':wp?.cpu?'CPUに負けた…（ゴブレットは人間の勝者だけ）':'こねこばくはつ…また挑戦しよう'}</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><button class="btn" data-a="closeOv">盤面を見る</button></div>`;
   }
  }
  if(key===ovKey)return;
- ovKey=key;$('#ov').hidden=!key;$('#ov').innerHTML=key?`<div class="sh" role="dialog">${html}</div>`:'';
+ ovKey=key;if(winStop){winStop();winStop=null}$('#ov').hidden=!key;$('#ov').innerHTML=key?`<div class="sh" role="dialog">${html}</div>`:'';
+ {const w=$('#winAv'),wp=st&&P(st,st.winner);if(w&&wp)winStop=Orige.spin3d(w,()=>wp.av,170,wp.name,{mode:'win',auto:true})}
 }
 
 // ---- actions ----
@@ -941,7 +943,7 @@ function applyBack(){let el=$('#backCss');if(!el){el=document.createElement('sty
  el.textContent=ART.back?`.back{background:#120e2b url("${ART.back.img}") center/cover no-repeat !important;box-shadow:inset 0 0 0 2px rgb(0 0 0/.35) !important}.back svg{display:none}`:''}
 // ---- タイトルの背景写真（管理者だけが変更、仲間全員に表示） ----
 function applyHero(v){const h=$('#hero');if(v&&okImg(v)){h.style.setProperty('--hp',`url("${v}")`);h.classList.add('photo')}else{h.style.removeProperty('--hp');h.classList.remove('photo')}}
-let heroImg=null;
+let heroImg=null,winStop=null;
 function openHero(){
  const st={img:null,z:1,ox:0,oy:0};
  $('#artEd').innerHTML=`<div class="sh"><h2>タイトルの背景</h2><p class="hint">写真を選んで、指でずらし、スライダーで大きさを合わせてね。ねこのイラストの代わりに写真が入ります。</p>
@@ -981,12 +983,12 @@ function openMigrate(){
  $('#migGo').onclick=async()=>{const k=$('#migK').value.trim();if(!k)return;$('#migGo').disabled=true;await migrateArt(k,true);close()};
 }
 function renderCards(){
- $('#cardList').innerHTML=ORDER.filter(t=>!CATS.includes(t)||t==='c1').map(t=>`<div class="cl">${tc(t)}<p><b>${t==='c1'?'ねこカード（5種類）':T[t].n}</b><br>${T[t].d}</p></div>`).join('');
+ if($('#cardList'))$('#cardList').innerHTML=ORDER.filter(t=>!CATS.includes(t)||t==='c1').map(t=>`<div class="cl">${tc(t)}<p><b>${t==='c1'?'ねこカード（5種類）':T[t].n}</b><br>${T[t].d}</p></div>`).join('');
  $('#artGrid').innerHTML=ORDER.map(t=>`<button data-a="art" data-v="${t}">${tc(t)}<span>${ART[t]?'写真に変更済み':'元の絵'}</span></button>`).join('')+`<button data-a="art" data-v="back">${BACK}<span>裏面${ART.back?'（写真）':''}</span></button>`;
  applyBack();
 }
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='16')$('#dver').textContent='ver 16（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='27')$('#dver').textContent='ver 27（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();
@@ -995,8 +997,8 @@ Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
  Orige.onProfile(p=>{renderMe();if(S?.phase==='lobby'&&P(S,me)){const q=P(S,me);if(q.name!==p.name||JSON.stringify(q.av)!==JSON.stringify(p.avatar))act(st=>{const x=st&&st.phase==='lobby'&&P(st,me);if(!x)return null;x.name=p.name;x.av=p.avatar;return st})}});
  artRef=fdb.ref('dokan-art/'+KEY);
  fdb.ref('portal-art/dokan-hero').on('value',s=>{heroImg=s.val();applyHero(heroImg)},()=>{});
- if(Orige.isAdmin()){$('#hcam').hidden=false;$('#migBtn').hidden=false;$('#migBtn').onclick=openMigrate}
- { const ok=LS.get('orige_key','');if(ok)setTimeout(()=>migrateArt(ok,false),1500) }
+ if(Orige.isAdmin()){$('#hcam').hidden=false;$('#artBox').hidden=false;$('#migBtn').hidden=false;$('#migBtn').onclick=openMigrate;
+  const ok=LS.get('orige_key','');if(ok)setTimeout(()=>migrateArt(ok,false).catch(()=>{}),1500)}
  artRef.on('value',s=>{const v=s.val()||{};ART={};for(const t of ARTK){const a=v[t];if(a&&okImg(a.img))ART[t]={img:a.img,full:!!a.full}}renderCards();render()});
  fdb.ref('.info/connected').on('value',s=>{if(s.val()&&presRef){presRef.onDisconnect().remove();presRef.set(true)}});
  connect(LS.get('dk_room','main'));

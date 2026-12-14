@@ -42,9 +42,14 @@ window.Orige = (() => {
     { id: 'cape', n: 'マント', g: 10 }, { id: 'monocle', n: '片めがね', g: 15 }
   ];
   const FACES = [
-    { id: 'derp', n: 'ちぐはぐ', g: 0 }, { id: 'deadpan', n: 'ジト目', g: 1 }, { id: 'dot', n: 'てんてん', g: 2 },
+    { id: 'red', n: 'あかめ', g: 0 }, { id: 'derp', n: 'ちぐはぐ', g: 1 }, { id: 'deadpan', n: 'ジト目', g: 1 }, { id: 'dot', n: 'てんてん', g: 2 },
     { id: 'smug', n: 'ドヤ目', g: 3 }, { id: 'wide', n: 'びっくり', g: 4 }, { id: 'cross', n: 'ぎゅっ', g: 6 },
     { id: 'sleepy', n: 'すやすや', g: 9 }, { id: 'cute', n: 'きゅるん', g: 14 }
+  ];
+  const PETS = [
+    { id: 'none', n: 'なし', g: 0 }, { id: 'pebble', n: 'こいし', g: 1 }, { id: 'chick', n: 'ひよこ', g: 3 },
+    { id: 'kitten', n: 'こねこ', g: 5 }, { id: 'slime', n: 'スライム', g: 7 }, { id: 'ghost', n: 'おばけ', g: 10 },
+    { id: 'chalk', n: 'チョークのおばけ', g: 8 }, { id: 'hold', n: 'ホールドの妖精', g: 12 }, { id: 'dragon', n: 'ミニドラゴン', g: 15 }
   ];
   const TITLES = [
     { id: 'novice', n: '見習い挑戦者', g: 0 }, { id: 'first', n: '初陣を越えし者', g: 1 }, { id: 'ash', n: '灰かぶりの旅人', g: 2 },
@@ -53,13 +58,13 @@ window.Orige = (() => {
     { id: 'crown', n: '王冠を戴く者', g: 20 }, { id: 'legend', n: '伝説の勝負師', g: 30 }, { id: 'ruler', n: 'masakingameの覇者', g: 50 }
   ];
   const titleOf = id => find(TITLES, id).n;
-  const DEF_AV = { color: 'white', hat: 'none', acc: 'none', face: 'derp' };
+  const DEF_AV = { color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
   // ゴブレットで買った物だけ使える（0個の物は最初から持っている）
   const owns = (owned, cat, x) => x.g === 0 || !!(owned && owned[cat + ':' + x.id]);
-  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face']]) if (!owns(owned, k, find(l, o[k]))) o[k] = l[0].id; return o };
+  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet']]) if (!owns(owned, k, find(l, o[k]))) o[k] = l[0].id; return o };
   const ownTitle = (owned, id) => { const t = find(TITLES, id); return owns(owned, 'title', t) ? t.id : 'novice' };
-  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id });
+  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id });
 
   // ---------- アバター「ぷにっこ」（オリジナル・3Dソフビ風、360度回転） ----------
   // 体を楕円体として扱い、目や飾りを表面上の角度(φ)と高さ(y)で置く。yaw だけ回すと立体的に回り込む。
@@ -83,6 +88,7 @@ window.Orige = (() => {
       case 'derp': return side < 0 ? white(5.4, 6.2, -1.9, -1.9, 2.4) : `<g transform="translate(0 1.4)">${white(3.6, 4, 1.5, 1.2, 1.6)}</g>`;
       case 'deadpan': return white(5, 4.6, 0, 1.6, 2.3) + `<path d="M-5.3 .2 Q0 -5.6 5.3 .2 Z" fill="${lid}"/><path d="M-5.5 .3 h11" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`;
       case 'dot': return `<circle r="1.9" fill="${ink}"/>`;
+      case 'red': return `<ellipse rx="2.1" ry="2.5" fill="#e0303a"/>`;
       case 'smug': return white(4.8, 4.2, 2.5, 1.1, 2.1) + `<path d="M-5 -.1 Q0 -3.5 5 -.1 Z" fill="${lid}"/><path d="M-5 0 h10" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>` + (side > 0 ? `<path d="M-4.5 -7 q4.5 -3.4 9.5 -1" stroke="${ink}" stroke-width="1.7" fill="none" stroke-linecap="round"/>` : '');
       case 'wide': return white(5.6, 6, 0, 0, 1.3);
       case 'cross': return `<path d="M${-3 * side} -3.5 l${6 * side} 3.5 l${-6 * side} 3.5" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -90,7 +96,25 @@ window.Orige = (() => {
       default: return gl(4.2, 5.4);
     }
   }
+  // 小さいアバター：3Dモデルの画像（まだ用意できていなければ2Dで出して、できしだい差し替え）
   function avatar(a, size = 40, title = '', yaw = 0) {
+    const A = window.Avatar3D, o = okAv(a);
+    if (!A || !A.supported()) return avatar2d(o, size, title, yaw);
+    const url = A.snap(o), dl = `animation-delay:-${(gid++ % 11 * .23).toFixed(2)}s`;
+    if (url) return `<img class="oav av3" src="${url}" width="${size}" height="${(size * 1.15).toFixed(1)}" alt="${esc(title || 'アバター')}" style="${dl}" draggable="false">`;
+    return `<span class="av3w" data-av3="${A.keyOf(o)}" data-sz="${size}" data-t="${esc(title)}" style="display:inline-flex">${avatar2d(o, size, title, yaw)}</span>`;
+  }
+  // まるいプロフィールアイコン（顔のあたりを切り抜き）
+  function icon(a, size = 44, title = '') { return `<span class="picon" style="width:${size}px;height:${size}px">${avatar({ ...okAv(a), pet: 'none' }, Math.round(size * 2), title)}</span>` }
+  window.addEventListener('av3ready', e => {
+    const { key, url } = e.detail;
+    document.querySelectorAll(`.av3w[data-av3="${key}"]`).forEach(el => {
+      const size = +el.dataset.sz || 40, img = document.createElement('img');
+      img.className = 'oav av3'; img.src = url; img.width = size; img.height = Math.round(size * 1.15); img.alt = el.dataset.t || 'アバター'; img.draggable = false;
+      img.style.animationDelay = `-${(gid++ % 11 * .23).toFixed(2)}s`; el.replaceWith(img);
+    });
+  });
+  function avatar2d(a, size = 40, title = '', yaw = 0) {
     a = okAv(a); gid++; const u = 'p' + gid;
     yaw = ((yaw % 360) + 360) % 360;
     const col = find(COLORS, a.color).c, gal = col === 'gal', base = gal ? '#5a3ab0' : col, metal = a.color === 'gold';
@@ -165,17 +189,53 @@ window.Orige = (() => {
         hat = `<ellipse cx="32" cy="3" rx="13" ry="4" fill="none" stroke="#ffe27a" stroke-width="6" opacity=".35"/><ellipse cx="32" cy="3" rx="13" ry="4" fill="none" stroke="url(#${u}hh)" stroke-width="2.8"/>`; break;
     }
     const stars = gal ? [[-30, 44, .9], [25, 48, 1.1], [60, 26, .7], [-70, 30, .6], [10, 16, .8], [150, 40, 1], [200, 30, .8], [240, 46, .9]].map(([ph, y, r]) => { const p = surf(ph, y, yaw, -2); return p.d > .05 ? `<circle cx="${p.x.toFixed(2)}" cy="${y}" r="${r}" fill="#fff"/>` : '' }).join('') : '';
-    return `<svg class="oav" viewBox="0 -8 64 72" width="${size}" height="${(size * 72 / 64).toFixed(1)}" role="img" aria-label="${esc(title || 'アバター')}"><defs>${defs}</defs>
+    return `<svg class="oav" style="animation-delay:-${(gid % 11 * .23).toFixed(2)}s" viewBox="0 -8 64 72" width="${size}" height="${(size * 72 / 64).toFixed(1)}" role="img" aria-label="${esc(title || 'アバター')}"><defs>${defs}</defs>
 <ellipse cx="32" cy="61" rx="21" ry="4" fill="url(#${u}sh)"/>${capeBack}${under}
 <path d="${BODY}" fill="url(#${u}b)"/><path d="${BODY}" fill="url(#${u}ao)"/>${stars}
 <ellipse cx="22" cy="19" rx="9" ry="5.6" fill="url(#${u}hl)" transform="rotate(-32 22 19)"/><circle cx="15.5" cy="28" r="1.6" fill="#fff" opacity=".7"/>
 <path d="M49 45 Q46 54 37 56.5" stroke="#fff" stroke-width="1.6" fill="none" opacity="${gal || metal ? .35 : .22}" stroke-linecap="round"/>
-${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
+${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFixed(2)}s">${face}</g>${capeFront}${acc}${hat}</svg>`;
+  }
+  // 小さいアバターの動き（ぷるぷる・まばたき・ゲーム中のリアクション）
+  (() => {
+    const css = `.oav{transform-origin:50% 92%;animation:oavIdle 2.8s ease-in-out infinite;overflow:visible}
+.oav .oeye{transform-box:view-box;transform-origin:32px 31px;animation:oavBlink 4.3s infinite}
+@keyframes oavIdle{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}}
+@keyframes oavBlink{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+.turn .avs .oav,.r-hop .oav{animation:oavHop .9s ease-in-out infinite}
+.r-hop .oav{animation-iteration-count:2}
+@keyframes oavHop{0%,100%{transform:translateY(0) scale(1.05,.93)}18%{transform:scale(1,1)}45%{transform:translateY(-16%) scale(.96,1.05)}75%{transform:translateY(0) scale(1.07,.9)}}
+.r-shake .oav{animation:oavShake .11s linear infinite}
+@keyframes oavShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-6%) rotate(-5deg)}75%{transform:translateX(6%) rotate(5deg)}}
+.r-phew .oav{animation:oavPhew 1s ease-out 1}
+@keyframes oavPhew{0%{transform:translateY(0) rotate(0)}45%{transform:translateY(-26%) rotate(200deg)}80%{transform:translateY(0) rotate(360deg) scale(1.08,.9)}100%{transform:rotate(360deg)}}
+.r-boom .oav{animation:oavBoom 1.3s ease-out forwards}
+@keyframes oavBoom{0%{transform:scale(1)}14%{transform:scale(1.4);filter:brightness(2.2) saturate(.4)}40%{transform:scale(1.2,.5)}100%{transform:scale(1.12,.62);filter:grayscale(1) brightness(.7)}}
+.out .avs .oav{animation:none;transform:scale(1.12,.62);filter:grayscale(1) brightness(.72)}
+.out .avs .oav .oeye{animation:none;transform:scaleY(.15)}
+.r-stamp .oav{animation:oavStamp .55s ease-out 2}
+@keyframes oavStamp{0%{transform:translateY(0)}30%{transform:translateY(-18%) scale(.94,1.08)}55%{transform:translateY(0) scale(1.16,.82)}100%{transform:scale(1)}}
+.r-win .oav{animation:oavWin .7s ease-in-out infinite}
+@keyframes oavWin{0%,100%{transform:translateY(0) scale(1.08,.9)}50%{transform:translateY(-24%) rotate(-8deg) scale(.95,1.06)}}
+.oav.av3{object-fit:contain;-webkit-user-drag:none;user-select:none}
+.picon{display:inline-block;position:relative;flex:none;border-radius:50%;overflow:hidden;border:2px solid #c9a45c;background:radial-gradient(circle at 50% 40%,#4a4252,#17141c 75%);box-shadow:0 2px 8px rgb(0 0 0/.5)}
+.picon>*{position:absolute;left:49%;top:-50%;transform:translateX(-50%)}.picon .oav{animation:none}
+.og .items .oav{animation:none}.og .items .oav .oeye{animation:none}
+@media (prefers-reduced-motion:reduce){.oav,.oav .oeye{animation:none!important}}`;
+    const s = document.createElement('style'); s.textContent = css; (document.head || document.documentElement).appendChild(s);
+  })();
+  // 本物の3D（WebGL）で回せるアバター。使えない端末では今までの2D版
+  function spin3d(el, getAv, size = 170, title = '', opts = {}) {
+    let stop2 = null;
+    const fb = () => { stop2 = spin(el, getAv, Math.round(size * .85), title) };
+    const s = window.Avatar3D && Avatar3D.mount(el, () => okAv(getAv()), size, { title, ...opts, onFail: fb });
+    if (!s) fb();
+    return () => { s && s(); stop2 && stop2() };
   }
   // スワイプで360度回せるアバター。el に描画し、止めるための関数を返す
   function spin(el, getAv, size = 150, title = '') {
     let yaw = 0, vel = 0, drag = null, last = 0, idle = true, raf = 0, alive = true;
-    const draw = () => { el.innerHTML = avatar(getAv(), size, title, yaw) };
+    const draw = () => { el.innerHTML = avatar2d(getAv(), size, title, yaw) };
     const tick = t => {
       if (!alive) return; const dt = last ? Math.min(50, t - last) : 16; last = t;
       if (!drag) { if (Math.abs(vel) > .02) { yaw += vel * dt; vel *= Math.pow(.94, dt / 16) } else if (idle) yaw += .03 * dt }
@@ -474,7 +534,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     let av = { ...profile.avatar }, tab = 'color', name = profile.name, title = profile.title;
     const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
 <p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}">
-<div class="tabs"><button type="button" data-t="color" aria-pressed="true">色</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="acc" aria-pressed="false">アクセ</button><button type="button" data-t="face" aria-pressed="false">目</button><button type="button" data-t="title" aria-pressed="false">二つ名</button></div>
+<div class="tabs"><button type="button" data-t="color" aria-pressed="true">色</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="acc" aria-pressed="false">アクセ</button><button type="button" data-t="face" aria-pressed="false">目</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button></div>
 <div class="items" id="wItems"></div><p id="wMsg" style="min-height:1.4em;margin:0;color:#c9a45c"></p><p>ゲームで勝つとゴブレットがもらえます。ゴブレットを使って装飾品や二つ名を買えます（買った物はずっと使えます）。</p>
 <button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
 <p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
@@ -486,7 +546,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
         $('#wItems').innerHTML = TITLES.map(x => { const lock = !owns(profile.owned, 'title', x); return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>` }).join('');
         return;
       }
-      const list = tab === 'color' ? COLORS : tab === 'hat' ? HATS : tab === 'face' ? FACES : ACCS;
+      const list = tab === 'color' ? COLORS : tab === 'hat' ? HATS : tab === 'face' ? FACES : tab === 'pet' ? PETS : ACCS;
       $('#wItems').innerHTML = list.map(x => {
         const lock = !owns(profile.owned, tab, x), sample = { ...av, [tab]: x.id };
         return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" >${avatar(sample, 56, x.n)}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${GOBLET}${x.g}</span>` : ''}</button>`;
@@ -495,7 +555,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
     draw();
     d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; d.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() }));
     let arm = '';
-    const listOf = t => t === 'title' ? TITLES : t === 'color' ? COLORS : t === 'hat' ? HATS : t === 'face' ? FACES : ACCS;
+    const listOf = t => t === 'title' ? TITLES : t === 'color' ? COLORS : t === 'hat' ? HATS : t === 'face' ? FACES : t === 'pet' ? PETS : ACCS;
     const pick = id => { if (tab === 'title') title = id; else av[tab] = id };
     $('#wItems').addEventListener('click', async e => {
       const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id, x = find(listOf(tab), id);
@@ -509,7 +569,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
       if (ok) { profile.owned = { ...profile.owned, [key]: true }; profile.goblets = ng; pick(id); $('#wMsg').textContent = `「${x.n}」を手に入れた！`; draw() } else $('#wMsg').textContent = '買えませんでした。もう一度ためしてね';
     });
     $('#wName').addEventListener('input', e => { name = e.target.value.trim().slice(0, 12) });
-    const stop = spin($('#wPrev'), () => av, 170, 'アバター');
+    const stop = spin3d($('#wPrev'), () => av, 200, 'アバター');
     $('#wSave').addEventListener('click', async () => {
       if (!name) { $('#wName').focus(); return }
       const ok = clampAv(av, profile.owned), tt = ownTitle(profile.owned, title);
@@ -521,7 +581,7 @@ ${tailSvg}${over}${face}${capeFront}${acc}${hat}</svg>`;
   }
 
   return {
-    VERSION: '16', ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '27', spin3d, icon, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
