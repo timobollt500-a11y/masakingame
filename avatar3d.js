@@ -98,12 +98,13 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
 `;
 
   // 見た目から形と色のシェーダーを組み立てる（色そのものは uBase などで後から渡す）
-  let TEX = {}, AURA = false;
+  let TEX = {}, AURA = false; const BIGPET = ['reaper', 'bigrock', 'ryudai'];
   function build(a) {
     TEX = {}; AURA = false;
+    if (a.fx === 'fx_mustache' && (!a.acc || a.acc === 'none')) a = { ...a, acc: 'mustache' };
     CUR = a.body === 'round' ? 'round' : 'rock'; TY = TYPES[CUR]; HOFF = TY.HOFF; HSC = TY.HSC;
     // 死神はアバターの2倍の大きさで後ろに浮かぶので、カメラを引いて全身が入るようにする
-    if (a.pet === 'reaper') TY = { ...TY, F: TY.F * .5, TA: TY.TA + 1.05, RO: TY.RO + 1.5 };
+    if (BIGPET.includes(a.pet)) TY = { ...TY, F: TY.F * .5, TA: TY.TA + 1.05, RO: TY.RO + 1.5 };
     const RND = CUR === 'round';
     const parts = [], fns = [];
     const mats = [];
@@ -133,7 +134,10 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
       const pc = add(add(add(c, e.t, px / ES), e.b, -py / ES), e.n, r[2] * dz * .93);
       part(`sdEll(frameQ(p, ${v3(pc)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(${f4(pr / ES)}, ${f4(pr / ES)}*uBlink, ${f4(pr / ES * .45)}))`, PUP);
     };
-    const decal2 = (e, side, expr) => decals.push(`{ vec3 q=frameQ(lp, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)})*${ES}.0; float sd=1e3; float s=${side.toFixed(1)}; ${expr} if(sd<1.15 && q.z>-4.0) { col=uInk; kd=0.15; } }`);
+    fns.push(`float sdHeart2(vec2 p){ p.x=abs(p.x); if(p.y+p.x>1.0) return length(p-vec2(.25,.75))-.35355; return sqrt(min(dot(p-vec2(0.,1.),p-vec2(0.,1.)), dot(p-.5*max(p.x+p.y,0.),p-.5*max(p.x+p.y,0.))))*sign(p.x-p.y); }
+float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); const vec2 k2=vec2(-k1.x,k1.y); p.x=abs(p.x); p-=2.0*max(dot(k1,p),0.)*k1; p-=2.0*max(dot(k2,p),0.)*k2; p.x=abs(p.x); p.y-=r; vec2 ba=rf*vec2(-k1.y,k1.x)-vec2(0.,1.); float h=clamp(dot(p,ba)/dot(ba,ba),0.,r); return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y); }`);
+    const decalC = (e, side, expr, col, thr = '1.15', em = '0.0') => decals.push(`{ vec3 q=frameQ(lp, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)})*${f4(ES)}; float sd=1e3; float s=${side.toFixed(1)}; ${expr} if(sd<${thr} && q.z>-4.0) { col=${col}; kd=0.2; em=${em}; } }`);
+    const decal2 = (e, side, expr) => decals.push(`{ vec3 q=frameQ(lp, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)})*${f4(ES)}; float sd=1e3; float s=${side.toFixed(1)}; ${expr} if(sd<1.15 && q.z>-4.0) { col=uInk; kd=0.15; } }`);
     eyes.forEach((e, i) => {
       const side = i ? 1 : -1;
       switch (RND && a.face === 'red' ? 'derp' : a.face) {  // ぷにっこは元の「ちぐはぐ」の目
@@ -144,6 +148,21 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         case 'wide': eyeWhite(e, 5.6, 6, 0, 0, 1.3); break;
         case 'red': { const rd = mat('#e0303a', 0, 'em=.35;'); part(`sdEll(frameQ(p, ${v3(add(e.p, e.n, -.01))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.072,.088*uBlink,.05))`, rd); break; }
         case 'dot': part(`sdEll(frameQ(p, ${v3(add(e.p, e.n, .0))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.075,.075*uBlink,.05))`, PUP); break;
+        case 'f_tall': part(`sdEll(frameQ(p, ${v3(add(e.p, e.n, .0))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(${f4(2.6 / ES)},${f4(4.6 / ES)}*uBlink,${f4(2.2 / ES)}))`, PUP); break;
+        case 'f_ring': decal2(e, side, `sd=min(abs(length(q.xy)-3.1)+.15, length(q.xy)-.2);`); break;
+        case 'f_angry': decal2(e, side, `sd=max((length(q.xy/vec2(4.4,3.6))-1.0)*3.6, q.y-(.8+.65*s*q.x)); sd=min(sd, seg2(q.xy, vec2(-s*4.8,2.6), vec2(s*4.6,6.2))-.4);`); break;
+        case 'f_flat': decal2(e, side, `sd=length(max(abs(q.xy)-vec2(2.4,1.2),0.))-.6;`); break;
+        case 'f_big': decal2(e, side, `sd=abs(length(q.xy)-3.3)+.1;`); break;
+        case 'f_glasses': decal2(e, side, `sd=min(min(abs(length(q.xy)-6.2)-.25, length(q.xy)-1.5), min(seg2(q.xy, vec2(-s*6.3,1.0), vec2(-s*9.8,1.4)), seg2(q.xy, vec2(s*6.2,1.4), vec2(s*8.8,2.2))));`); break;
+        case 'f_hero': {
+          const L = `vec2 r=mat2(cos(s*.45),-sin(s*.45),sin(s*.45),cos(s*.45))*(q.xy-vec2(s*.6,.4)); float ls=max((length(r/vec2(5.4,3.2))-1.0)*3.2, -r.y*1.6-q.y*.0-2.2);`;
+          decalC(e, side, L + `sd=ls;`, 'uInk', '1.0'); decalC(e, side, L + `sd=ls+.9;`, 'vec3(1.)', '0.0', '.3'); break; }
+        case 'f_line': decal2(e, side, `sd=seg2(q.xy, vec2(-3.0,0.), vec2(3.0,0.))-.1;`); break;
+        case 'f_sad': decal2(e, side, `vec2 r=mat2(cos(-s*.5),-sin(-s*.5),sin(-s*.5),cos(-s*.5))*q.xy; sd=(length(r/vec2(2.4,4.4))-1.0)*2.4;`); break;
+        case 'f_33': decal2(e, side, `vec2 d1=q.xy-vec2(-.6,2.1), d2=q.xy-vec2(-.6,-2.1); sd=min(max(abs(length(d1)-2.1), -(d1.x+.2)), max(abs(length(d2)-2.1), -(d2.x+.2)));`); break;
+        case 'f_dollar': decalC(e, side, `vec2 d1=q.xy-vec2(0.,1.9), d2=q.xy-vec2(0.,-1.9); float a1=abs(length(d1)-1.9); if(d1.x>0.0 && d1.y<0.0) a1=1e3; float a2=abs(length(d2)-1.9); if(d2.x<0.0 && d2.y>0.0) a2=1e3; sd=min(min(a1,a2), seg2(q.xy, vec2(0.,-5.0), vec2(0.,5.0))-.1);`, 'pow(vec3(.15,.55,.22),vec3(2.2))'); break;
+        case 'f_heart': decalC(e, side, `sd=sdHeart2(q.xy/8.5+vec2(0.,.5))*8.5;`, 'pow(vec3(.95,.18,.32),vec3(2.2))', '0.3', '.35'); break;
+        case 'f_star': decalC(e, side, `sd=sdStar5(q.xy, 5.0, .45);`, 'uInk', '1.0'); decalC(e, side, `sd=sdStar5(q.xy, 5.0, .45)+.9;`, 'pow(vec3(1.,.82,.2),vec3(2.2))', '0.0', '.45'); break;
         case 'cross': decal2(e, side, `sd=min(seg2(q.xy, vec2(-3.0*s,3.5), vec2(3.0*s,0.0)), seg2(q.xy, vec2(3.0*s,0.0), vec2(-3.0*s,-3.5)));`); break;
         case 'sleepy': decal2(e, side, `for(int k=0;k<6;k++){ float x0=-4.5+9.0*float(k)/6.0, x1=-4.5+9.0*float(k+1)/6.0; sd=min(sd, seg2(q.xy, vec2(x0,-1.8*(1.0-(x0/4.5)*(x0/4.5))), vec2(x1,-1.8*(1.0-(x1/4.5)*(x1/4.5))))); }`); break;
         default: {
@@ -157,6 +176,23 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         }
       }
     });
+
+    // ---- 顔プラス ----
+    if (a.fx && a.fx !== 'none') {
+      const mo = surf(0, TY.eyeY - .27, 0);
+      switch (a.fx) {
+        case 'fx_blush': eyes.forEach((e, i) => decalC(e, i ? 1 : -1, `sd=(length((q.xy-vec2(s*4.5,-7.2))/vec2(3.4,1.9))-1.0)*1.9;`, 'pow(vec3(1.,.55,.62),vec3(2.2))', '0.0', '.25')); break;
+        case 'fx_whisker': eyes.forEach((e, i) => decal2(e, i ? 1 : -1, `for(int k=0;k<3;k++){ float y=-6.0+float(k)*1.8; sd=min(sd, seg2(q.xy, vec2(s*3.0,y), vec2(s*10.0,y+float(k-1)*1.6))); }`)); break;
+        case 'fx_tongue': { const tg = mat('#ef7d93', 0, 'em=.15;'); part(`sdEll(frameQ(p, ${v3(add(add(mo.p, mo.b, -.05), mo.n, .02))}, ${v3(mo.t)}, ${v3(mo.b)}, ${v3(mo.n)}), vec3(.06,.08,.03))`, tg); decals.push(`{ vec3 q=frameQ(lp, ${v3(mo.p)}, ${v3(mo.t)}, ${v3(mo.b)}, ${v3(mo.n)}); if(abs(length((q.xy-vec2(0.,.06))*vec2(1.,1.6))-.1)<.012 && q.y<.03 && q.z>-.1) { col=uInk; kd=.2; } }`); break; }
+        case 'fx_bubble': { const bb = mat('#bfe6ff', 1, 'em=.45;'); const bp = add(add(add(mo.p, mo.b, .12), mo.n, .04), mo.t, .07); part(`length(p-${v3(bp)}-${v3(mo.n)}*(.1+.06*sin(uT*1.8)))-(.08+.06*sin(uT*1.8))`, bb); break; }
+        case 'fx_zzz': {
+          const zm = mat('#cfd8ff', 0, 'em=.5;'), top = RND ? 1.15 : 1.15;
+          const Zs = [0, 1, 2].map(k => { const ph = `fract(uT*.35+${k}.0/3.0)`, sc = `(.08+.08*${ph})`, c = `vec3(.55+.25*${ph},${f4(top)}+.7*${ph},.1)`;
+            const q = `((p-${c})/${sc})`;
+            return `(min(min(sdCap(${q},vec3(-1.,1.,0.),vec3(1.,1.,0.),.22), sdCap(${q},vec3(1.,1.,0.),vec3(-1.,-1.,0.),.22)), sdCap(${q},vec3(-1.,-1.,0.),vec3(1.,-1.,0.),.22))*${sc}+.04*step(.85,${ph}))` });
+          part(Zs.reduce((x, y) => `min(${x},${y})`), zm); break; }
+      }
+    }
 
     // ---- 体（岩）＋手足 ----
     part(RND ? `smin(smin(body(p), limbs(p), .1), ${a.acc === 'cape' || (a.back && a.back !== 'none') ? '1e3' : 'length(p-vec3(0.,-.55,-.9))-.17'}, .06)` : `min(body(p), limbs(p))`, BODY);
@@ -275,6 +311,17 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         hpart(`max(max(hb(p)-.12+.03*sin(atan(p.x,p.z)*14.0+p.y*60.0), .46-p.y), p.y-.66)`, t);
         const sd = hsurf(80, .56, .1);
         hpart(`min(${EL}(p-${v3(sd.p)},vec3(.1)), min(sdCap(p, ${v3(sd.p)}, ${v3(add(sd.p, [.16, -.2, .08]))}, .045), sdCap(p, ${v3(sd.p)}, ${v3(add(sd.p, [.2, -.05, -.1]))}, .045)))`, t); break; }
+      case 'cowboy': { // カウボーイ帽：へこんだ山と、両わきが反りあがったつば
+        const b = hm('#8a5a34', 0, `col*=.88+.2*vn(lp*40.0);`), bd = hm('#3b2618');
+        hpart(`max(smin(max(hb(p)-.1, .55-p.y), ${EH('0.,1.0,0.', '.37,.32,.33')}, .12), -${EH('0.,1.34,0.', '.07,.12,.36')})`, b);
+        hpart(`max(max(hb(p)-.115, .6-p.y), p.y-.72)`, bd);
+        hpart(`max((length(p.xz/vec2(.95,.82))-1.0)*.6, abs(p.y-(.6+1.3*pow(max(abs(p.x)-.42,0.),2.0)-.03*p.z))-.035)*.7`, b); break; }
+      case 'horns': { // あくまのツノ
+        const r = hm('#b8222a', 1);
+        for (const sg of [-1, 1]) {
+          const e = hsurf(sg * 30, .9, 0), Fq = `frameQ(p, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.n)}, ${v3(e.b)})`;
+          hpart(`${CN}(vec3((${Fq}).x-(${sg}.0)*.6*((${Fq}).y)*((${Fq}).y), (${Fq}).y-.2, (${Fq}).z), .28, .12, .012)`, r);
+        } break; }
       case 'detective': { // 探偵帽
         const b = hm('#9a7550', 0, `col*=0.8+0.3*abs(step(.5,fract(lp.x*9.0))-step(.5,fract(lp.y*9.0)));`);
         hpart(`max(hb(p)-.09, .54-p.y)`, b);
@@ -367,6 +414,19 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
           else parts2.push(`min(max(sdEll(${F}-vec3(${s * .36},-.06,0.),vec3(.4,.26,.018)), -min(min(length((${F}).xy-vec2(${s * .14},-.34))-.13, length((${F}).xy-vec2(${s * .42},-.36))-.13), length((${F}).xy-vec2(${s * .7},-.26))-.1)), min(sdCap(${F}, vec3(0.), vec3(${s * .72},.1,0.), .03), sdCap(${F}, vec3(${s * .72},.1,0.), vec3(${s * .76},-.16,0.), .02)))`);
         }
         part(parts2.reduce((x, y) => `min(${x},${y})`), c); break; }
+      case 'b_cape': { // マント：肩から背中へたれさがり、すそが広がってゆれる
+        const c = mat('#b8323e', 0, `col*=.88+.18*vn(lp*50.0); if(dot(n,lp)<0.0) col=pow(vec3(.5,.1,.14),vec3(2.2));`);
+        const top = Z.wing + (RND ? .42 : .3), bot = Z.y0 + .05, U2 = `clamp((${f4(top)}-p.y)/${f4(top - bot)},0.,1.)`;
+        const K = `(.03+.22*${U2}*${U2}+.025*${U2}*sin(atan(p.x,-p.z)*7.0+uT*1.8+p.y*2.0))`;
+        part(`max(max(abs(body0(p)-${K})-.018, p.y-(${f4(top)})), max((${f4(bot)})-p.y-.03*sin(p.x*9.0+uT*2.0), p.z-.02-.12*${U2}))*.8`, c); break; }
+      case 'scythe': { // カマ：背中にななめに背負う
+        const w = mat('#5b3b25', 0, `col*=.85+.25*vn(lp*vec3(8.0,60.0,8.0));`), m = mat('#c9cdd4', 2), dk = mat('#2b2a2e', 1);
+        const A = RND ? [-.75, -.95, -.78] : [-.62, -.8, -.7], T = RND ? [.62, 1.15, -.78] : [.55, 1.25, -.7];
+        part(`sdCap(p, ${v3(A)}, ${v3(T)}, .035)`, w);
+        part(`sdCap(p, ${v3([T[0] - .02, T[1] - .05, T[2]])}, ${v3([T[0] + .03, T[1] + .06, T[2]])}, .05)`, dk);
+        const B = `vec2((p.x-(${f4(T[0])})), (p.y-(${f4(T[1])})))`, C = `(${B}-vec2(-.42,-.2))`;
+        const an = `atan((${C}).y,(${C}).x)`, tt = `clamp((${an}-.45)/1.85,0.,1.)`, wd = `(.17*(1.0-${tt}*${tt})+.006)`;
+        part(`max(max(abs(length(${C})-(.46-${wd}*.5))-${wd}*.5, max(.45-${an}, ${an}-2.3)), abs(p.z-(${f4(T[2])}))-.016)`, m); break; }
       case 'backpack': {
         const r = mat('#d8433b'), d = mat('#a8302a'), pk = bk(Z.pack, .14);
         part(`sdBox(frameQ(p, ${v3(pk.p)}, ${v3(pk.t)}, ${v3(pk.b)}, ${v3(pk.n)}), vec3(.3,.34,.13), .09)`, r);
@@ -414,7 +474,7 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         ppart(E('-.1,.22,.15', '.045,.03,.02'), hl);
         petEyes(.075, .15, .21, .032); cheeks(.14, .1, .2); break; }
       case 'ghost': {
-        const b = mat('#f4f2fb', 0, 'em=.28;'), G = `(${Q}-vec3(0.,.38+.06*sin(uT*2.0),0.))`;
+        const b = mat('#f4f2fb', 0, 'em=.28;'), G = `(${Q}-vec3(-.15,1.1+.08*sin(uT*2.0),0.))`;
         ppart(SU('.05', E('0.,.12,0.', '.18,.2,.16', G), E('-.1,-.07,0.', '.07,.09,.07', G), E('.1,-.07,0.', '.07,.09,.07', G), E('0.,-.09,-.02', '.07,.1,.07', G), E('-.19,.03,.02', '.06,.03,.03', G), E('.19,.05,.02', '.06,.03,.03', G)), b);
         petEyes(.06, .16, .14, .03, G); ppart(E('0.,.07,.16', '.025,.03,.012', G), mat('#2a1a2a', 1)); break; }
       case 'dragon': {
@@ -504,16 +564,25 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
       case 'reaper': { // 死神：フードをかぶった黒い衣、すそは煙のように薄れる
         const RK = 8.6, RP = `vec3(.95,${f4(TY.GY)}+.05*sin(uT*1.1),-1.35)`;
         const G = `((p-${RP})/${RK})`;
-        const robe = mat('#1a191c', 0, `{ vec3 q=(lq-${RP})/${f4(RK)}; float y=q.y; lp=q*1.4; float n=vn(lp*38.0+vec3(0.,uT*.6,0.)), n2=vn(lp*9.0+vec3(0.,uT*.3,0.));
-          float fold=.75+.35*n2+.12*sin(atan(q.x,q.z)*9.0+y*14.0);
-          float smoke=smoothstep(.26,.02,y);
-          col=mix(vec3(.022,.021,.025)*fold, vec3(.42,.42,.44)*(.7+.5*n), smoke*(.55+.45*n)); kd=1.0-.6*smoke; em=.35*smoke; }`);
         const voidM = mat('#000000', 0, 'col=vec3(.004); kd=0.0; em=1.0;');
-        const ang = `atan((${G}).x,(${G}).z)`;
-        const rad = `(.075+.16*pow(clamp((.48-(${G}).y)/.46,0.,1.),.85)+.012*sin(${ang}*9.0+(${G}).y*16.0+uT*1.3))`;
-        const body = `max(max((length(vec2((${G}).x,(${G}).z*1.12))-${rad})*.8, (${G}).y-.5), (.035+.03*sin(${ang}*7.0+uT*2.1)+.02*sin(${ang}*13.0-uT*1.7))-(${G}).y)`;
-        const hood = `smin(${E('0.,.5,-.005', '.105,.11,.1', G)}, ${E('0.,.56,-.07', '.05,.06,.07', G)}, .05)`;
-        part(`(max(smin(${body}, ${hood}, .06), -${E('0.,.475,.095', '.06,.078,.075', G)}))*${f4(RK)}`, robe);
+        // 布：上は肩に沿い、下ほど広がってひだが深くなる。風でゆれる薄い布の殻（すそは開いている）
+        const H = `(${G}+vec3(.018*sin(uT*1.1+(${G}).y*6.0)*(1.0-(${G}).y*1.6), 0., .012*cos(uT*.9+(${G}).y*5.0)*(1.0-(${G}).y*1.6)))`;
+        const ang = `atan((${H}).x,(${H}).z)`, uu = `clamp((.48-(${H}).y)/.46,0.,1.)`;
+        const fold = `(pow(${uu},.7)*(.034*sin(${ang}*7.0+uT*.7+(${H}).y*2.5)+.016*sin(${ang}*15.0-uT*1.1+(${H}).y*4.0)+.007*sin(${ang}*29.0+(${H}).y*9.0)))`;
+        const rad = `(.07+.03*smoothstep(.0,.25,${uu})+.15*pow(${uu},1.05)+${fold})`;
+        const hem = `(.03+.035*sin(${ang}*5.0+uT*1.6)+.018*sin(${ang}*11.0-uT*2.3)+.01*sin(${ang}*19.0+uT*3.1))`;
+        const outer = `((length(vec2((${H}).x,(${H}).z*1.12))-${rad})*.7)`;
+        const body = `max(max(abs(${outer}+.006)-.006, (${H}).y-.5), ${hem}-(${H}).y)`;
+        const hood = `smin(${E('0.,.5,-.005', '.105,.11,.1', H)}, ${E('0.,.565,-.075', '.05,.06,.07', H)}, .05)`;
+        const robe = mat('#19181b', 0, `{ vec3 q=(lq-${RP})/${f4(RK)}; float y=q.y; lp=q*1.4;
+          float a=atan(q.x,q.z), u=clamp((.48-y)/.46,0.,1.);
+          float nn=vn(lp*38.0+vec3(0.,uT*.6,0.)), w=vn(lp*160.0);
+          float crease=.5+.5*sin(a*6.0+uT*.7+y*3.0); crease=mix(1.0,.35+.85*crease,sqrt(u));
+          float smoke=smoothstep(.2,.02,y)*(.6+.5*vn(lp*12.0+vec3(0.,uT*.8,0.)));
+          col=vec3(.022,.02,.025)*crease*(.9+.2*w);
+          float sheen=pow(1.0-abs(n.z),3.0); col+=vec3(.06,.05,.09)*sheen*crease;
+          col=mix(col, vec3(.4,.39,.43)*(.6+.5*nn), clamp(smoke,0.,1.)*.85); kd=1.0-.5*smoke; em=.3*smoke; }`);
+        part(`(max(smin(${body}, ${hood}, .05), -${E('0.,.475,.095', '.06,.078,.075', H)}))*${f4(RK)}`, robe);
         const skull = mat('#77716a', 0, `{ vec3 q=(lq-${RP})/${f4(RK)}; vec2 e=vec2(abs(q.x)-.022,q.y-.49); float so=length(e*vec2(1.,.8));
             float nose=length(vec2(q.x*1.5,(q.y-.462)*1.1));
             col*=.45+.35*vn(lp*26.0); col*=smoothstep(.035,.09,q.z)*.85+.05;
@@ -529,6 +598,122 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         AURA = true;
         fns.push(`float auraD(vec3 p){ vec3 g=(p-${RP})/${f4(RK)}; float r=.11+.17*pow(clamp((.6-g.y)/.58,0.,1.),.8); return max(length(vec2(g.x,g.z*1.1))-r, max(g.y-.64, .03-g.y))*${f4(RK)}; }`);
         break; }
+      case 'mochiko': { // シマエナガのもち子：まっしろふわふわ・黒い羽と長いしっぽ
+        const w = mat('#fbfaf7', 0, `col*=.9+.14*vn(lp*90.0)+.05*vn(lp*25.0);`), bk = mat('#2c2629', 0, `col*=.85+.25*vn(lp*70.0);`), br = mat('#8e6a5c', 0), k = mat('#141114', 1);
+        ppart(SU('.06', E('0.,.18,0.', '.19,.175,.17'), E('0.,.3,.02', '.15,.12,.14')), w);
+        ppart(U(`sdEll(vec3(mat2(.97,.24,-.24,.97)*((${Q}).xy-vec2(-.165,.16)),(${Q}).z+.03), vec3(.05,.1,.13))`, `sdEll(vec3(mat2(.97,-.24,.24,.97)*((${Q}).xy-vec2(.165,.16)),(${Q}).z+.03), vec3(.05,.1,.13))`, E('0.,.27,-.15', '.11,.07,.05')), bk);
+        ppart(U(E('-.17,.15,.02', '.035,.06,.06'), E('.17,.15,.02', '.035,.06,.06')), br);
+        ppart(U(`sdCap(${Q},vec3(-.02,.13,-.15),vec3(-.04,.07,-.5),.016)`, `sdCap(${Q},vec3(.02,.13,-.15),vec3(.04,.07,-.5),.016)`), bk);
+        ppart(U(E('0.,.255,.175', '.016,.012,.02'), E('-.05,.0,.05', '.02,.012,.03'), E('.05,.0,.05', '.02,.012,.03')), k);
+        petEyes(.058, .29, .145, .018); break; }
+      case 'fox': { // きつね：オレンジの体・白いむね・先が黒い耳・ふさふさしっぽ
+        const o = mat('#e5822f', 0, `col*=.9+.14*vn(lp*70.0);`), wt = mat('#f7f1e6', 0, `col*=.92+.1*vn(lp*70.0);`), dk = mat('#2a201c', 0), k = mat('#141014', 1);
+        const ear = sg => `sdConeS(vec3((${Q}).x-(${sg}.08),(${Q}).y-.43,(${Q}).z-.03),.09,.05,.006)`;
+        ppart(SU('.05', E('0.,.15,-.03', '.13,.15,.15'), E('0.,.35,.04', '.125,.105,.105'), ear('-'), ear(''), E('-.07,.03,.08', '.045,.03,.06'), E('.07,.03,.08', '.045,.03,.06')), o);
+        ppart(SU('.03', E('0.,.2,.09', '.07,.1,.06'), E('0.,.32,.14', '.06,.045,.06'), E('0.,.3,.2', '.035,.03,.05')), wt);
+        ppart(U(`max(${ear('-')}-.003, .5-(${Q}).y)`, `max(${ear('')}-.003, .5-(${Q}).y)`, E('-.07,.01,.1', '.035,.018,.035'), E('.07,.01,.1', '.035,.018,.035')), dk);
+        ppart(`sdEll(vec3(mat2(.6,-.8,.8,.6)*((${Q}).xy-vec2(.16,.12)),(${Q}).z+.12), vec3(.08,.2,.08))`, o);
+        ppart(`sdEll(vec3(mat2(.6,-.8,.8,.6)*((${Q}).xy-vec2(.3,.22)),(${Q}).z+.12), vec3(.06,.07,.06))`, wt);
+        ppart(E('0.,.315,.245', '.018,.014,.013'), k);
+        petEyes(.05, .37, .13, .02); break; }
+      case 'frog': { // ヤドクガエル：青い体に黒いもよう
+        const b = mat('#2f6fd8', 1, `col*=.95+.08*vn(lp*40.0); { vec3 q=pp(lq); float sp=vn(q*vec3(16.0,16.0,16.0)); if(sp>.62) col=vec3(.015); }`), dk = mat('#0f1830', 1), w = mat('#f4f4f6', 1), k = mat('#08080a', 1);
+        ppart(SU('.06', E('0.,.11,0.', '.18,.11,.17'), E('0.,.17,.08', '.14,.08,.1'), E('-.16,.06,-.02', '.07,.06,.1'), E('.16,.06,-.02', '.07,.06,.1')), b);
+        ppart(U(E('-.15,.015,.1', '.05,.015,.05'), E('.15,.015,.1', '.05,.015,.05'), E('-.19,.02,-.1', '.06,.018,.08'), E('.19,.02,-.1', '.06,.018,.08')), dk);
+        ppart(U(S('-.075,.23,.1', '.055'), S('.075,.23,.1', '.055')), b);
+        ppart(U(S('-.078,.24,.135', '.033'), S('.078,.24,.135', '.033')), k);
+        ppart(U(S('-.068,.255,.16', '.009'), S('.088,.255,.16', '.009')), w);
+        ppart(`max(max(abs(length(((${Q}).xy-vec2(0.,.2))*vec2(1.,1.6))-.09)-.004, abs((${Q}).z-.2)-.04), max(.13-(${Q}).y, -(${Q}).z+.12))`, dk); break; }
+      case 'snake': { // ヘビ：アバターの体にぐるぐる巻きつく
+        const y0 = Z.y0 + .2, y1 = (RND ? -.1 : .12), T = 2.2, pit = (y1 - y0) / T;
+        const g = mat('#5fae3a', 0, `col*=.9+.1*vn(lp*50.0); { float a=atan(lp.x,lp.z); float dm=abs(fract(a*3.0+lp.y*4.0)-.5)+abs(fract(lp.y*9.0+a*.5)-.5); if(dm<.28) col=pow(vec3(.12,.32,.1),vec3(2.2)); }`);
+        part(`length(vec2(body0(p)-.09, p.y-((${f4(y0)})+${f4(pit)}*clamp(floor((p.y-(${f4(y0)}))/${f4(pit)}-atan(p.x,p.z)/6.2832+.5)+atan(p.x,p.z)/6.2832,0.,${T}))))-.085`, g);
+        const end = surf(72, y1, .09), hs = surf(60, y1 + .22, .22), hp = hs.p;
+        part(`sdCap(p, ${v3(end.p)}, ${v3(hp)}, .08)`, g);
+        part(`sdEll(frameQ(p, ${v3(hp)}, ${v3(hs.t)}, ${v3(hs.b)}, ${v3(hs.n)}), vec3(.14,.1,.16))`, g);
+        const ey = mat('#f6e27a', 1), k = mat('#0c0c0c', 1), tg = mat('#d8303a', 0, 'em=.2;');
+        const EP = sg => add(add(add(hp, hs.n, .09), hs.t, sg * .075), hs.b, .06);
+        part(`min(length(p-${v3(EP(-1))})-.032, length(p-${v3(EP(1))})-.032)`, ey);
+        part(`min(length(p-${v3(add(EP(-1), hs.n, .022))})-.016, length(p-${v3(add(EP(1), hs.n, .022))})-.016)`, k);
+        part(`sdCap(p, ${v3(add(hp, hs.n, .15))}, ${v3(add(hp, hs.n, .27))}+${v3(hs.b)}*.03*sin(uT*9.0), .011)`, tg); break; }
+      case 'snowman': { // ゆきだるま：バケツの帽子・炭の目・にんじんの鼻
+        const w = mat('#f7f9fc', 0, `col*=.93+.08*vn(lp*60.0); em=.08;`), k = mat('#1d1b1f', 0), c = mat('#f07a22', 0), bu = mat('#6b7f99', 1);
+        ppart(U(S('0.,.14,0.', '.15'), S('0.,.35,.01', '.11')), w);
+        ppart(U(`sdConeS(vec3((${Q}).x,(${Q}).y-.47,(${Q}).z),.07,.07,.055)`, `max(length(vec2(length((${Q}).xz)-.085,(${Q}).y-.448))-.012, 0.)`), bu);
+        ppart(`sdCap(${Q},vec3(0.,.34,.1),vec3(0.,.33,.19),.016)`, c);
+        ppart(U(S('-.04,.38,.095', '.014'), S('.04,.38,.095', '.014'), S('0.,.2,.145', '.016'), S('0.,.13,.15', '.016'), S('-.03,.305,.098', '.008'), S('0.,.298,.105', '.008'), S('.03,.305,.098', '.008')), k);
+        ppart(U(`sdCap(${Q},vec3(-.1,.36,0.),vec3(-.22,.45,0.),.01)`, `sdCap(${Q},vec3(.1,.36,0.),vec3(.22,.45,0.),.01)`), mat('#5a3b22')); break; }
+      case 'pumpkin': { // カボチャ：くりぬいた顔が中から光る
+        const o = mat('#e8741c', 0, `{ vec3 q=pp(lq); float a=atan(q.x,q.z); col*=.78+.22*abs(sin(a*4.0)); if(length(q.xz)<.16 && q.y<.33) col=mix(col,vec3(1.,.55,.1),.0); }`), st = mat('#4f5f2a'), fl = mat('#ffcf4a', 0, `em=1.0; col=vec3(1.0,.72,.2)*(1.1+.25*sin(uT*9.0)*sin(uT*5.3));`);
+        const ribs = `(length(vec2(length((${Q}).xz)*(1.0+.06*abs(sin(atan((${Q}).x,(${Q}).z)*4.0))), ((${Q}).y-.17)*1.25))-.2)`;
+        const face = `min(min(sdConeS(vec3(((${Q}).x+.07)*1.0,(${Q}).y-.21,(${Q}).z-.2)*vec3(1.,-1.,1.),.05,.035,.0), sdConeS(vec3(((${Q}).x-.07),(${Q}).y-.21,(${Q}).z-.2)*vec3(1.,-1.,1.),.05,.035,.0)), max(abs((${Q}).y-.1-.025*abs(sin((${Q}).x*40.0)))-.025, abs((${Q}).x)-.12))`;
+        ppart(`max(${ribs}, -max(${face}, -(${Q}).z+.05))`, o);
+        ppart(`length(vec2(length((${Q}).xz)*1.05, ((${Q}).y-.17)*1.25))-.17`, fl);
+        ppart(`sdCap(${Q},vec3(0.,.33,0.),vec3(.03,.42,-.01),.025)`, st); break; }
+      case 'reindeer': { // トナカイ：ふせた体・枝わかれのツノ・赤い鼻
+        const b = mat('#8a5a3a', 0, `col*=.9+.12*vn(lp*60.0);`), lt = mat('#e8d6b8', 0), ah = mat('#5a3a22', 0, `col*=.85+.2*vn(lp*80.0);`), rn = mat('#e2242c', 1, 'em=.25;'), k = mat('#141014', 1);
+        ppart(SU('.06', E('0.,.11,-.08', '.14,.11,.22'), E('0.,.27,.14', '.1,.1,.1'), E('0.,.24,.22', '.06,.055,.07'), `sdCap(${Q},vec3(0.,.15,.05),vec3(0.,.24,.12),.07)`), b);
+        ppart(SU('.03', E('0.,.08,.04', '.09,.07,.1'), E('0.,.22,.25', '.045,.04,.05')), lt);
+        ppart(U(...[-1, 1].map(sg => `min(min(sdCap(${Q},vec3(${sg * .05},.34,.13),vec3(${sg * .13},.5,.08),.014), sdCap(${Q},vec3(${sg * .1},.44,.1),vec3(${sg * .05},.53,.13),.011)), sdCap(${Q},vec3(${sg * .13},.5,.08),vec3(${sg * .19},.55,.05),.01))`)), ah);
+        ppart(U(E('-.1,.31,.1', '.05,.025,.02'), E('.1,.31,.1', '.05,.025,.02')), b);
+        ppart(S('0.,.245,.29', '.03'), rn);
+        ppart(U(E('-.08,.02,.18', '.03,.02,.05'), E('.08,.02,.18', '.03,.02,.05')), k);
+        ppart(`sdEll(${Q}-vec3(0.,.16,-.31), vec3(.04,.05,.03))`, lt);
+        petEyes(.05, .3, .21, .019); break; }
+      case 'rabbit': { // うさぎ：しろくてまるい・長い耳
+        const w = mat('#fbfafa', 0, `col*=.92+.1*vn(lp*80.0);`), pk = mat('#f6a7b8', 0, 'em=.12;');
+        const ear = sg => `sdEll(vec3(mat2(.97,${sg}.24,${sg === '-' ? '' : '-'}.24,.97)*((${Q}).xy-vec2(${sg}.05,.5)), (${Q}).z-.0), vec3(.04,.14,.025))`;
+        ppart(SU('.05', E('0.,.14,-.02', '.15,.14,.16'), S('0.,.32,.06', '.105'), ear('-'), ear(''), E('-.07,.025,.1', '.04,.025,.06'), E('.07,.025,.1', '.04,.025,.06'), S('0.,.1,-.17', '.05')), w);
+        ppart(U(`max(${ear('-')}+.012, -(${Q}).z+.008)`, `max(${ear('')}+.012, -(${Q}).z+.008)`), pk);
+        ppart(U(`sdEll(vec3(mat2(.97,-.24,.24,.97)*((${Q}).xy-vec2(-.05,.5)), (${Q}).z-.02), vec3(.022,.11,.008))`, `sdEll(vec3(mat2(.97,.24,-.24,.97)*((${Q}).xy-vec2(.05,.5)), (${Q}).z-.02), vec3(.022,.11,.008))`, E('0.,.31,.165', '.016,.012,.01')), pk);
+        petEyes(.045, .34, .145, .02); cheeks(.07, .3, .14); break; }
+      case 'bat': case 'angel': case 'bird': { // 右上を飛ぶシリーズ
+        const F = `(${Q}-vec3(-.15,1.05+.07*sin(uT*2.3),0.))`;
+        const wq = (sg, x, y, sp, amp) => { const A = `(${sg}.0*${amp}*sin(uT*${sp}.0))`; return `vec3(mat2(cos(${A}),-sin(${A}),sin(${A}),cos(${A}))*((${F}).xy-vec2(${sg * x},${y})),(${F}).z)` };
+        if (a.pet === 'bat') {
+          const b = mat('#2d2433', 0, `col*=.85+.2*vn(lp*70.0);`), m = mat('#3e2f47', 0), r = mat('#ff3b4a', 0, 'em=.9;'), wt = mat('#f4f0f4');
+          ppart(SU('.04', S('0.,0.,0.', '.1', F), `sdConeS(vec3((${F}).x+.05,(${F}).y-.08,(${F}).z),.07,.03,.005)`, `sdConeS(vec3((${F}).x-.05,(${F}).y-.08,(${F}).z),.07,.03,.005)`), b);
+          ppart(U(...[-1, 1].map(sg => { const W = wq(sg, .07, .02, 16, .55); return `min(max(sdEll(${W}-vec3(${sg * .14},-.01,0.),vec3(.16,.09,.008)), -min(length((${W}).xy-vec2(${sg * .09},-.11))-.05, length((${W}).xy-vec2(${sg * .2},-.1))-.05)), sdCap(${W}, vec3(0.), vec3(${sg * .27},.04,0.), .01))` })), m);
+          ppart(U(S('-.035,.02,.085', '.016', F), S('.035,.02,.085', '.016', F)), r);
+          ppart(U(`sdConeS(vec3((${F}).x+.02,-((${F}).y+.04),(${F}).z-.09),.025,.008,.0)`, `sdConeS(vec3((${F}).x-.02,-((${F}).y+.04),(${F}).z-.09),.025,.008,.0)`), wt);
+        } else if (a.pet === 'angel') {
+          const b = mat('#fff8ef', 0, `col*=.95+.06*vn(lp*60.0); em=.15;`), fw = mat('#ffffff', 0, `col*=.9+.12*vn(lp*90.0); em=.2;`), g = mat('#ffe27a', 3);
+          ppart(S('0.,0.,0.', '.11', F), b);
+          ppart(`sdTorP((${F})-vec3(0.,.17+.015*sin(uT*3.0),0.), vec2(.065,.013))`, g);
+          ppart(U(...[-1, 1].map(sg => { const W = wq(sg, .08, .03, 7, .35); return [[.08, .04, .09, .05], [.07, -.01, .08, .04], [.05, -.05, .06, .03]].map(([x, y, rx, ry]) => `sdEll(${W}-vec3(${sg * x},${y},-.02),vec3(${rx},${ry},.02))`).reduce((x, y) => `min(${x},${y})`) })), fw);
+          petEyes(.035, .01, .085, .018, F); cheeks(.06, -.025, .09, F);
+        } else {
+          const b = mat('#4f8fd8', 0, `col*=.9+.12*vn(lp*80.0);`), be = mat('#f4f0e6'), k = mat('#f0a032', 1);
+          ppart(SU('.05', E('0.,0.,0.', '.09,.085,.12', F), S('0.,.06,.09', '.07', F), `sdEll(${F}-vec3(0.,.02,-.17), vec3(.05,.015,.09))`), b);
+          ppart(E('0.,-.02,.05', '.065,.06,.07', F), be);
+          ppart(U(...[-1, 1].map(sg => { const W = wq(sg, .07, .03, 13, .6); return `sdEll(${W}-vec3(${sg * .1},0.,-.01),vec3(.11,.025,.06))` })), b);
+          ppart(`sdConeS(vec3((${F}).x,(${F}).y-.06,-((${F}).z-.2))*vec3(1.,1.,1.),.04,.022,.0)`, k);
+          petEyes(.042, .08, .13, .017, F);
+        }
+        break; }
+      case 'bigrock': { // 大岩：アバターの2倍ある岩にカラフルなホールド
+        const RP = `vec3(-.35,${f4(TY.GY)},-1.6)`;
+        const rk = mat('#8f8a84', 0, `col*=.7+.35*vn(lp*6.0)+.12*vn(lp*30.0); { float st=vn(lp*2.0+vec3(3.0)); col*=.9+.15*st; }`);
+        part(`max((length((p-${RP}-vec3(0.,2.3,0.))/vec3(1.55,2.55,1.15))-1.0)*1.1+.06*vn(p*2.5)+.03*vn(p*7.0), ${f4(TY.GY)}-p.y)`, rk);
+        const cols = ['#e83a5a', '#f4c534', '#3ab06a', '#3a7be8', '#a84ae8', '#f07a22'];
+        [[.0, 4.1, 1.0], [-.6, 3.4, 1.3], [.6, 3.0, 1.2], [-.3, 2.4, 1.1], [.85, 2.0, 1.0], [-.95, 1.6, 1.4]].forEach(([x, y, sz], i) => {
+          const cy = 2.3, zz = Math.sqrt(Math.max(0, 1 - (x / 1.55) ** 2 - ((y - cy) / 2.55) ** 2)) * 1.15;
+          const P = [-.35 + x, TYPES[CUR].GY + y, -1.6 + zz];
+          part(`sdEll(p-${v3(P)}, vec3(${f4(.15 * sz)},${f4(.11 * sz)},${f4(.1 * sz)}))`, mat(cols[i], 0, `col*=.92+.1*vn(lp*40.0);`));
+        }); break; }
+      case 'ryudai': { // リューダイ：のっぽの棒人間（腰に手）
+        const X = 1.45, Zz = .05, GY = TYPES[CUR].GY, H = 4.2;
+        const P = (x, y, z = 0) => v3([X + x, GY + y * H, Zz + z]);
+        const k = mat('#1b1a1d', 0), sk = mat('#f3d6bb', 0), wt = mat('#fbfbfb', 0), hr = mat('#1e1712', 0, `col*=.8+.3*vn(lp*50.0);`);
+        part(`min(sdCap(p, ${P(-.07, .02)}, ${P(-.07, .45)}, .045), sdCap(p, ${P(.07, .02)}, ${P(.07, .45)}, .045))`, k);
+        part(`min(sdEll(p-${P(-.08, .01, .06)}, vec3(.1,.04,.14)), sdEll(p-${P(.08, .01, .06)}, vec3(.1,.04,.14)))`, k);
+        part(`sdEll(p-${P(0, .63)}, vec3(.16,${f4(.2 * H)},.12))`, wt);
+        part(`min(min(sdCap(p, ${P(-.12, .78)}, ${P(-.3, .64)}, .04), sdCap(p, ${P(-.3, .64)}, ${P(-.13, .52)}, .04)), min(sdCap(p, ${P(.12, .78)}, ${P(.3, .64)}, .04), sdCap(p, ${P(.3, .64)}, ${P(.13, .52)}, .04)))`, k);
+        part(`sdCap(p, ${P(0, .82)}, ${P(0, .86)}, .05)`, sk);
+        part(`length(p-${P(0, .91)})-.24`, sk);
+        part(`max(length(p-${P(0, .925, -.02)})-.26, -(p.y-(${f4(GY + .93 * H)})))`, hr);
+        part(`min(length(p-${P(-.08, .915, .22)})-.03, length(p-${P(.08, .915, .22)})-.03)`, k);
+        part(`max(max(abs(length((p-${P(0, .9, .2)}).xy)-.09)-.012, abs(p.z-(${f4(Zz + .21)}))-.04), p.y-(${f4(GY + .89 * H)}))`, k); break; }
       case 'chalk': { // チョークのおばけ：粉っぽい白いもやもや
         const b = mat('#f5f3ee', 0, `col*=.82+.25*vn(lp*60.0); em=.18;`), G = `(${Q}-vec3(0.,.32+.05*sin(uT*1.7),0.))`;
         ppart(SU('.07', E('0.,.12,0.', '.19,.19,.17', G), S('-.12,-.05,.02', '.09', G), S('.12,-.06,0.', '.08', G), E('.02,-.12,-.03', '.08,.07,.08', G), S('-.14,.18,-.02', '.07', G), S('.13,.2,-.03', '.06', G)), b);
@@ -566,8 +751,8 @@ void main(){
   vec3 rd=normalize(uv.x*uu+uv.y*vv+${f4(TY.F)}*uZoom*ww);
   float t=4.2; vec2 h=vec2(1.0,-1.0); bool hit=false;
   float gw=0.0;
-  for(int i=0;i<130;i++){ h=sceneW(ro+rd*t); ${AURA ? `{ vec3 al=toLocal(ro+rd*t); float ad=max(auraD(al),0.); gw+=exp(-ad*2.2)*clamp(h.x,.02,.35)*(.35+.9*vn(al*2.2+vec3(0.,-uT*1.1,uT*.3))); }` : ''} if(h.x<.0012*t){hit=true;break;} t+=h.x; if(t>10.5) break; }
-  vec3 AC=vec3(.32,.05,.5); float ga=clamp(gw*.55,0.,.85);
+  for(int i=0;i<130;i++){ h=sceneW(ro+rd*t); ${AURA ? `{ vec3 al=toLocal(ro+rd*t); float fl=vn(al*vec3(1.6,.9,1.6)+vec3(0.,-uT*1.4,uT*.2))+.5*vn(al*4.0+vec3(uT*.3,-uT*2.6,0.)); float ad=max(auraD(al)-.55*fl+.25,0.); gw+=exp(-ad*2.6)*clamp(h.x,.02,.3)*(.25+1.1*fl*fl); }` : ''} if(h.x<.0012*t){hit=true;break;} t+=h.x; if(t>10.5) break; }
+  vec3 AC=mix(vec3(.22,.02,.4), vec3(.55,.1,.75), clamp(gw*.25,0.,1.)); float ga=clamp(gw*.55,0.,.85);
   vec3 L=normalize(vec3(-.55,.78,.62));
   if(!hit){
     float tp=((${f4(TY.GY)})-.005-ro.y)/rd.y; if(tp>0.){ vec3 gp=ro+rd*tp; float r=length(gp.xz);
@@ -601,7 +786,7 @@ void main(){
     try { const c = document.createElement('canvas'); support = !!(c.getContext('webgl')) } catch (e) { support = false }
     return support;
   }
-  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : a.color === 'gold' ? 'm' : ''].join('|');
+  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.fx || 'none', a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : a.color === 'gold' ? 'm' : ''].join('|');
   function colorsOf(a) {
     const hex = COLS[a.color] || COLS.white, base = hx(hex);
     const h = hex.replace('#', ''), lum = [0, 2, 4].reduce((t, i, j) => t + parseInt(h.substr(i, 2), 16) * [.3, .59, .11][j], 0);
@@ -670,7 +855,7 @@ void main(){
       const jt = T - jumpAt; if (mode === 'win' || jt < .9) { const ph = mode === 'win' ? (T % 1.1) / 1.1 : jt / .9; const up = Math.sin(Math.min(1, ph / .8) * Math.PI); bob = up * .5; sq = ph < .12 ? 1 - ph * 1.4 : ph > .8 ? .84 + (ph - .8) * .8 : 1 + up * .06 }
       const bc = T % 3.7, blink = bc < .12 ? Math.max(.08, Math.abs(bc - .06) / .06) : 1;
       const wc = T % 6.5, wave = mode === 'win' ? Math.sin(T * 9) : wc < 1.6 ? Math.sin(wc * 10) * Math.sin(wc / 1.6 * Math.PI) : 0;
-      let foc = null, zoom = 1; if (opts.focus === 'pet' && getAv().pet !== 'reaper') { const av0 = getAv(), ty = TYPES[av0.body === 'round' ? 'round' : 'rock'], c0 = Math.cos(yaw), s0 = Math.sin(yaw); foc = [ty.PX * c0 + ty.PZ * s0, ty.GY + .42 - ty.TA, -ty.PX * s0 + ty.PZ * c0]; zoom = 2.6 }
+      let foc = null, zoom = 1; if (opts.focus === 'pet' && !BIGPET.includes(getAv().pet)) { const av0 = getAv(), ty = TYPES[av0.body === 'round' ? 'round' : 'rock'], c0 = Math.cos(yaw), s0 = Math.sin(yaw); foc = [ty.PX * c0 + ty.PZ * s0, ty.GY + .42 - ty.TA, -ty.PX * s0 + ty.PZ * c0]; zoom = 2.6 }
       try { draw(getAv(), cv.width, cv.height, { yaw, blink, bob, sq, t: T, wave, foc, zoom }) }
       catch (e) { if (!failed) { failed = true; console.warn('3D avatar', e); stop(); opts.onFail && opts.onFail() } }
     };
@@ -680,9 +865,9 @@ void main(){
   }
 
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
-  const SK = 'av3:p19:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
+  const SK = 'av3:p23:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
   let sgl = null, sdraw = null, scv = null, busy = false;
-  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cc || ''].join('-');
+  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cc || '', a.fx || 'none'].join('-');
   const snapKey = (a, view) => keyOf(a) + (view ? '@' + view : '');
   function snap(a, view = '') {
     const k = snapKey(a, view); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;

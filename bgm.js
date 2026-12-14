@@ -1,0 +1,92 @@
+// ホーム画面のBGM：ストリングスとピアノ、Dマイナーのホラー風・8小節ループ（音はブラウザで合成）
+(() => {
+  const KEY = 'mk_bgm';
+  const BPM = 58, BEAT = 60 / BPM, BAR = BEAT * 4, LOOP = BAR * 8;
+  const mid = n => 440 * Math.pow(2, (n - 69) / 12);
+  // 8小節：下降するベース（D→C#→C→B→B♭→E→A→D）と不穏なコード
+  const BARS = [
+    { bass: 38, pad: [50, 53, 57, 62], arp: [62, 65, 69, 74, 69, 65, 62, 61] },        // Dm
+    { bass: 37, pad: [49, 53, 57, 62], arp: [61, 65, 69, 73, 69, 65, 61, 57] },        // Dm(maj7)/C#
+    { bass: 36, pad: [48, 53, 57, 62], arp: [60, 65, 69, 72, 69, 65, 60, 62] },        // Dm7/C
+    { bass: 35, pad: [47, 50, 55, 62], arp: [59, 62, 67, 71, 67, 62, 59, 58] },        // G/B
+    { bass: 34, pad: [46, 50, 53, 58], arp: [58, 62, 65, 70, 69, 65, 62, 58] },        // B♭
+    { bass: 40, pad: [52, 55, 58, 62], arp: [64, 67, 70, 74, 70, 67, 64, 63] },        // Eø7
+    { bass: 33, pad: [49, 52, 55, 58], arp: [61, 64, 67, 70, 69, 67, 64, 61] },        // A7(♭9)
+    { bass: 38, pad: [50, 53, 56, 62], arp: [62, 65, 68, 74, 73, 68, 65, 62] }         // Dm（♭5の不協和で頭に戻る）
+  ];
+  let ctx = null, master = null, rev = null, timer = null, nextLoop = 0, on = false;
+
+  function impulse(sec) {
+    const n = ctx.sampleRate * sec, b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6) }
+    return b;
+  }
+  function setup() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    rev = ctx.createConvolver(); rev.buffer = impulse(4.5);
+    const wet = ctx.createGain(); wet.gain.value = .55; rev.connect(wet); wet.connect(master);
+  }
+  // ストリングス：少しずらした鋸波を重ね、ゆっくり立ち上がる
+  function strings(note, t, dur, vol) {
+    const g = ctx.createGain(), f = ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = .6;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .35); g.gain.setValueAtTime(vol, t + dur * .75); g.gain.linearRampToValueAtTime(0, t + dur + .8);
+    g.connect(f); f.connect(master); f.connect(rev);
+    [-7, 0, 6].forEach(dt => {
+      const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = mid(note); o.detune.value = dt;
+      lfo.frequency.value = 4.6 + Math.random() * .6; lg.gain.value = 5; lfo.connect(lg); lg.connect(o.detune);
+      o.connect(g); o.start(t); lfo.start(t); o.stop(t + dur + 1); lfo.stop(t + dur + 1);
+    });
+  }
+  // ピアノ：倍音つきの減衰音
+  function piano(note, t, vol) {
+    const g = ctx.createGain(); g.connect(master); g.connect(rev);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(vol * .35, t + .35); g.gain.exponentialRampToValueAtTime(.0001, t + 3.2);
+    [[1, 1], [2, .4], [3, .15], [4.02, .08]].forEach(([m, a]) => {
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = mid(note) * m; og.gain.value = a;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + 3.3);
+    });
+  }
+  function schedule(t0) {
+    BARS.forEach((b, i) => {
+      const t = t0 + i * BAR;
+      b.pad.forEach(n => strings(n, t, BAR, .028));
+      strings(b.bass, t, BAR, .04);
+      b.arp.forEach((n, k) => { if (i % 2 === 1 && k % 4 === 3) return; piano(n + 12, t + k * BEAT / 2, k === 0 ? .11 : .07) });
+      if (i === 3 || i === 7) piano(b.arp[0] + 25, t + BEAT * 3.5, .05); // ときどき高いところに半音ずれた音
+    });
+  }
+  function tick() { while (nextLoop < ctx.currentTime + 2) { schedule(nextLoop); nextLoop += LOOP } }
+  function start() {
+    if (!ctx) setup();
+    ctx.resume();
+    if (timer) return;
+    nextLoop = ctx.currentTime + .1; tick(); timer = setInterval(tick, 500);
+    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(2.0, ctx.currentTime, .8);
+  }
+  function stop() {
+    if (!ctx || !timer) return;
+    clearInterval(timer); timer = null;
+    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, .3);
+    setTimeout(() => { if (!timer) ctx.suspend() }, 1500);
+  }
+  // ボタン
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'bgmBtn';
+  btn.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:50;width:44px;height:44px;border-radius:50%;border:1px solid #c9a45c;background:rgba(20,16,22,.85);color:#c9a45c;font-size:18px;cursor:pointer';
+  const want = () => { try { return localStorage.getItem(KEY) !== 'off' } catch (e) { return true } };
+  const show = () => { btn.textContent = on ? '♪' : '♪̸'; btn.setAttribute('aria-label', on ? 'BGMを止める' : 'BGMを流す'); btn.style.opacity = on ? '1' : '.55' };
+  btn.addEventListener('click', e => {
+    e.stopPropagation(); on = !on;
+    try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch (er) { }
+    on ? start() : stop(); show();
+  });
+  document.body.appendChild(btn); show();
+  // ブラウザは最初のタップまで音を出せないので、最初に画面をさわったときに流しはじめる
+  const first = () => { document.removeEventListener('pointerdown', first, true); if (want() && !on) { on = true; start(); show() } };
+  document.addEventListener('pointerdown', first, true);
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume() });
+  window.MKBGM = { start, stop, _schedule: schedule };
+})();
