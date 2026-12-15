@@ -73,19 +73,16 @@ window.Orige = (() => {
   ];
   const HATS = SOON(HATS_ALL), ACCS = SOON(ACCS_ALL), FACES = SOON(FACES_ALL);
   const FXS = [
-    { id: 'fx_chalk', n: 'チョークまみれ', g: -2, gacha: 'N' },
-    { id: 'none', n: 'なし', g: 0 }, { id: 'fx_blush', n: 'ほっぺ', g: 1 }, { id: 'fx_whisker', n: 'ねこひげ', g: 1 },
+    { id: 'none', n: 'なし', g: 0 }, { id: 'fx_chalk', n: 'チョークまみれ', g: -2, gacha: 'N' }, { id: 'fx_blush', n: 'ほっぺ', g: 1 }, { id: 'fx_whisker', n: 'ねこひげ', g: 1 },
     { id: 'fx_tongue', n: 'ぺろっ', g: 2 }, { id: 'fx_mustache', n: 'おひげ', g: 2 }, { id: 'fx_bubble', n: 'はなちょうちん', g: 3 }, { id: 'fx_zzz', n: 'すやすやZ', g: 3 }
   ];
   const CLOTHES = [
-    { id: 'c_hold', n: 'ホールド柄の服', g: -2, gacha: 'N' },
-    { id: 'none', n: 'なし', g: 0 }, { id: 'simple', n: 'シンプル', g: 0 }, { id: 'shirt_tie', n: 'シャツ（ネクタイ）', g: 1 },
+    { id: 'none', n: 'なし', g: 0 }, { id: 'c_hold', n: 'ホールド柄の服', g: -2, gacha: 'N' }, { id: 'simple', n: 'シンプル', g: 0 }, { id: 'shirt_tie', n: 'シャツ（ネクタイ）', g: 1 },
     { id: 'shirt_bow', n: 'シャツ（蝶ネクタイ）', g: 1 }, { id: 'apron', n: 'エプロン', g: 2 }, { id: 'suit', n: 'スーツ', g: 2 },
     { id: 'prisoner', n: '犯罪者', g: 10 }
   ];
   const BACKS = [
-    { id: 'b_chalkbag', n: 'チョークバッグ', g: -2, gacha: 'N' },
-    { id: 'none', n: 'なし', g: 0 }, { id: 't_round', n: 'まるしっぽ', g: 1 }, { id: 't_point', n: 'とがりしっぽ', g: 1 },
+    { id: 'none', n: 'なし', g: 0 }, { id: 'b_chalkbag', n: 'チョークバッグ', g: -2, gacha: 'N' }, { id: 't_round', n: 'まるしっぽ', g: 1 }, { id: 't_point', n: 'とがりしっぽ', g: 1 },
     { id: 'w_angel', n: '天使の羽', g: 1 }, { id: 'w_bat', n: 'コウモリの羽', g: 1 }, { id: 'shoulder', n: 'ショルダーバッグ', g: 1 },
     { id: 't_devil', n: 'あくまのしっぽ', g: 2 }, { id: 't_cat', n: 'ねこのしっぽ', g: 2 }, { id: 'backpack', n: 'リュック', g: 2 },
     { id: 't_fox', n: 'キツネのしっぽ', g: 3 }, { id: 't_stripe', n: 'しましましっぽ', g: 3 },
@@ -151,7 +148,7 @@ window.Orige = (() => {
   const find = (list, id) => list.find(x => x.id === id) || list[0];
   // ゴブレットで買った物だけ使える（0個の物は最初から持っている）
   const owns = (owned, cat, x) => x.g === 0 || !!(owned && owned[cat + ':' + x.id]);
-  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[BODIES, 'body'], [COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet'], [CLOTHES, 'cloth'], [BACKS, 'back'], [FXS, 'fx']]) if (!owns(owned, k, find(l, o[k]))) o[k] = l[0].id; return o };
+  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[BODIES, 'body'], [COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet'], [CLOTHES, 'cloth'], [BACKS, 'back'], [FXS, 'fx']]) if (!owns(owned, k, find(l, o[k]))) o[k] = (l.find(x => x.g === 0) || l[0]).id; return o };
   const ownTitle = (owned, id) => { const t = find(TITLES, id); return owns(owned, 'title', t) ? t.id : 'novice' };
   const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id, body: find(BODIES, a?.body).id, cloth: find(CLOTHES, a?.cloth).id, back: find(BACKS, a?.back).id, fx: find(FXS, a?.fx).id, cc: find(COLORS, a?.cc).id });
 
@@ -1112,7 +1109,7 @@ void main(){
   }
 
   return {
-    VERSION: '42', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '43', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
