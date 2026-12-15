@@ -488,7 +488,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       await pref.set({ name: n, avatar: DEF_AV, goblets: 0, wins: 0, games: 0 });
     }
     // ガチャ券のプレゼント（1人1回、20枚）。いるユーザーも新しいユーザーも、次に開いたときに受け取る
-    try { await pref.transaction(p => { if (!p || p.tk1) return; p.tickets = (p.tickets | 0) + 20; p.tk1 = true; return p }) } catch (e) { }
+    try { await pref.transaction(p => { if (!p) return p; if (p.tk1) return; p.tickets = (p.tickets | 0) + 20; p.tk1 = true; return p }) } catch (e) { }
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
       const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
@@ -1127,7 +1127,7 @@ void main(){
   }
 
   return {
-    VERSION: '46', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '47', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
