@@ -874,7 +874,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .chip{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid rgb(201 164 92/.6);border-radius:99px;background:#130f16;color:#f2dfae;font-family:"Cinzel",serif;font-size:15px}
 .gacha .chip .ogob{width:18px;height:18px}
 .gacha .tops{display:flex;gap:6px;align-items:center}
-.gacha .tki{display:inline-grid;place-items:center;min-width:22px;height:16px;padding:0 3px;border-radius:3px;background:linear-gradient(#ffe7a3,#e0a93a);color:#3a2208;font-size:10px;font-family:"Shippori Mincho B1",serif;box-shadow:inset 0 0 0 1px #8a5a14}
+.gacha .tki{width:30px;height:19px;flex:none;vertical-align:middle;filter:drop-shadow(0 1px 2px rgb(0 0 0/.6)) drop-shadow(0 0 4px rgb(242 199 90/.45))}
+.gacha .pull span .tki{width:28px;height:18px}
 .gacha .chip.tk{color:#ffe7a3}
 .gacha .chip{padding:5px 9px}
 .gacha .chip.pt{position:relative;color:#d9e6ff;border-color:rgb(150 180 230/.5)}.gacha .chip.pt b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:linear-gradient(#a9c4f2,#4f6fa8);color:#0e1424;font-size:11px}
@@ -951,7 +952,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       <div class="foot"><button type="button" class="close" id="gaX">もどる</button></div></div>`;
     document.body.appendChild(o);
     try { window.MKBGM && MKBGM.setMode('gacha') } catch (e) { }
-    const upd = () => { o.querySelector('#gaP').innerHTML = `<b>P</b> ${profile ? profile.points | 0 : 0}<small>COMING SOON</small>`; o.querySelector('#gaG').innerHTML = GOBLET + ' ' + (profile ? profile.goblets : 0); const tk = profile ? profile.tickets | 0 : 0, gb = profile ? profile.goblets : 0, TK = '<b class="tki">券</b>';
+    const upd = () => { o.querySelector('#gaP').innerHTML = `<b>P</b> ${profile ? profile.points | 0 : 0}<small>COMING SOON</small>`; o.querySelector('#gaG').innerHTML = GOBLET + ' ' + (profile ? profile.goblets : 0); const tk = profile ? profile.tickets | 0 : 0, gb = profile ? profile.goblets : 0, TK = '<svg class="tki" viewBox="0 0 36 22" aria-label="ガチャ券"><defs><linearGradient id="tkG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".28" stop-color="#f2c75a"/><stop offset=".5" stop-color="#9a6a14"/><stop offset=".72" stop-color="#f7d77a"/><stop offset="1" stop-color="#b07e22"/></linearGradient><linearGradient id="tkS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path d="M3 1h30a2 2 0 0 1 2 2v5a3 3 0 0 0 0 6v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-5a3 3 0 0 0 0-6V3a2 2 0 0 1 2-2z" fill="url(#tkG)" stroke="#6b4a10" stroke-width=".8"/><path d="M25 3.5v15" stroke="#7a5212" stroke-width=".9" stroke-dasharray="1.6 1.4"/><rect x="4" y="4" width="18.5" height="14" rx="1.5" fill="none" stroke="#7a5212" stroke-width=".7" opacity=".8"/><path d="M13.2 6.2l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z" fill="#fff3c4" stroke="#8a5e14" stroke-width=".6"/><circle cx="30" cy="11" r="2" fill="#fff3c4" stroke="#8a5e14" stroke-width=".6"/><path d="M3 1h30a2 2 0 0 1 2 2v6H1V3a2 2 0 0 1 2-2z" fill="url(#tkS)"/></svg>';
       o.querySelector('#gaT').innerHTML = TK + ' ' + tk;
       o.querySelector('#ga1c').innerHTML = tk >= 1 ? TK + '×1' : GOBLET + '×' + GACHA_COST; o.querySelector('#ga10c').innerHTML = tk >= 10 ? TK + '×10' : GOBLET + '×' + COST10;
       o.querySelector('#ga1').disabled = !profile || (tk < 1 && gb < GACHA_COST); o.querySelector('#ga10').disabled = !profile || (tk < 10 && gb < COST10) };
@@ -1127,7 +1128,7 @@ void main(){
   }
 
   return {
-    VERSION: '47', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '48', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
