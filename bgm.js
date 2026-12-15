@@ -34,7 +34,7 @@
     return b;
   }
   function bus(sec, wetv) {
-    const m = ctx.createGain(); m.gain.value = 0; m.connect(ctx.destination);
+    const m = ctx.createGain(), lim = ctx.createDynamicsCompressor(); m.gain.value = 0; lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .25; m.connect(lim); lim.connect(ctx.destination); // 鐘が大きくても音割れしないように
     const r = ctx.createConvolver(); r.buffer = impulse(sec);
     const wet = ctx.createGain(); wet.gain.value = wetv; r.connect(wet); wet.connect(m);
     return { m, r };
@@ -102,23 +102,24 @@
       o.connect(og); og.connect(g); o.start(t); o.stop(t + 3.3);
     });
   }
-  // 鐘：教会の鐘のような、少しずれた倍音がゆっくり消えていく音
+  // 鐘：お寺の鐘のような、低く太い「ゴーン…」。近い高さの音を2つ重ねて、うなり（ウォンウォン）を出す
   function bell(note, t, vol) {
     const g = ctx.createGain(); g.gain.value = vol; g.connect(master); g.connect(rev);
-    [[.5, .5, 9], [1, 1, 7], [1.19, .55, 5], [1.5, .35, 4.5], [2, .6, 4], [2.51, .25, 3], [3.01, .2, 2.4], [4.16, .14, 1.8], [5.43, .1, 1.3]].forEach(([m, a, d]) => {
-      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = mid(note) * m; o.detune.value = (Math.random() - .5) * 6;
-      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(a, t + .004); og.gain.exponentialRampToValueAtTime(.0001, t + d);
-      o.connect(og); og.connect(g); o.start(t); o.stop(t + d + .1);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = .5; lp.connect(g);
+    [[.5, .9, 14], [.503, .5, 13], [1, 1, 11], [1.006, .55, 10], [1.19, .35, 7], [1.5, .25, 6], [2, .6, 5], [2.51, .16, 3.5], [3.01, .1, 2.6], [4.16, .06, 1.8]].forEach(([m, a, d]) => {
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = mid(note) * m; o.detune.value = (Math.random() - .5) * 4;
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(a, t + .02); og.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(og); og.connect(lp); o.start(t); o.stop(t + d + .1);
     });
-    // 打った瞬間の「カーン」
-    const n = ctx.createBufferSource(), nb = ctx.createBuffer(1, ctx.sampleRate * .08, ctx.sampleRate), nd = nb.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nd.length, 3);
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = mid(note) * 4; bp.Q.value = 3;
-    const ng = ctx.createGain(); ng.gain.value = .35; n.buffer = nb; n.connect(bp); bp.connect(ng); ng.connect(g); n.start(t);
+    // 撞木（しゅもく）で打った瞬間の、こもった「ドン」
+    const n = ctx.createBufferSource(), nb = ctx.createBuffer(1, ctx.sampleRate * .15, ctx.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nd.length, 4);
+    const bp = ctx.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 260; bp.Q.value = 1;
+    const ng = ctx.createGain(); ng.gain.value = .9; n.buffer = nb; n.connect(bp); bp.connect(ng); ng.connect(g); n.start(t);
   }
   function schedule(t0) {
     // 4小節ごとに鐘を鳴らす（ゴーン…ゴーン）
-    [0, 4].forEach(i => { bell(50, t0 + i * BAR, .12); bell(50, t0 + i * BAR + BEAT * 2, .08) });
+    [0, 4].forEach(i => { bell(38, t0 + i * BAR, .24); bell(38, t0 + i * BAR + BEAT * 2, .16) });
     BARS.forEach((b, i) => {
       const t = t0 + i * BAR;
       b.pad.forEach(n => strings(n, t, BAR, .028));
