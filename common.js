@@ -139,6 +139,13 @@ window.Orige = (() => {
     { id: 'gachaluck', n: '引き強', g: -2, gacha: 'R' },
     { id: 'jousho', n: '常勝の剣', g: -1, ach: 'wins10' }, { id: 'ikiden', n: '生ける伝説', g: -1, ach: 'wins30' }, { id: 'mukizu', n: '無傷の英雄', g: -1, ach: 'clean' }
   ];
+  // ゴブレットで買えるのは「基本の色」と、ペットのまるた・ぽんた・ろんただけ。ほかはすべてガチャ（基本レア、ミニドラゴンだけウルトラレア）
+  const BUY_KEEP = { pet: ['maruta', 'ponta', 'ronta'] };
+  const AUTO_GACHA = [];
+  [['hat', HATS_ALL, 1], ['acc', ACCS_ALL, 1], ['face', FACES_ALL, 1], ['fx', FXS], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS], ['title', TITLES]].forEach(([c, list, needPub]) => list.forEach(x => {
+    if (!(x.g > 0) || (needPub && !x.pub) || (BUY_KEEP[c] || []).includes(x.id)) return;
+    x.g = -2; x.gacha = x.id === 'dragon' ? 'SR' : 'N'; AUTO_GACHA.push([c, x.id]);
+  }));
   const titleOf = id => find(TITLES, id).n;
   const DEF_AV = { body: 'rock', color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none', cloth: 'none', back: 'none', fx: 'none', cc: 'white' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
@@ -813,8 +820,12 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     ['hat', 'crown', 15], ['title', 'gachaluck', 15],
     ['color', 'bronze', 20], ['color', 'silver', 15],
     ['pet', 'goldhold', 5], ['color', 'gold', 5], ['color', 'rainbow', 4],
-    ['color', 'galaxy', 1], ['color', 'platinum', 1]
+    ['color', 'galaxy', 1], ['color', 'platinum', 1],
+    ...AUTO_GACHA.map(g => [g[0], g[1], 1])
   ];
+  // 出やすさ：レア70%・激レア18%・ウルトラレア10%・レジェンド2%を、同じランクの中で山分け
+  { const SHARE = { N: 70, R: 18, SR: 10, SSR: 2 }, cnt = {}; const L2 = { cloth: CLOTHES, back: BACKS, title: TITLES, pet: PETS, color: COLORS, hat: HATS_ALL, acc: ACCS_ALL, face: FACES_ALL, fx: FXS }, rk = g => find(L2[g[0]], g[1]).gacha;
+    GACHA.forEach(g => { cnt[rk(g)] = (cnt[rk(g)] || 0) + 1 }); GACHA.forEach(g => { g[2] = SHARE[rk(g)] / cnt[rk(g)] }) }
   const RAR = { N: { n: 'レア', c: '#d08a50' }, R: { n: '激レア', c: '#d9dde6' }, SR: { n: 'ウルトラレア', c: '#f2c75a' }, SSR: { n: 'レジェンド', c: '#ff8ad8' } };
   const GA_CSS = `.gacha{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 40%,rgb(70 46 14/.55),transparent 55%),rgb(8 6 10/.97);overflow:auto;display:grid;place-items:center;padding:16px}
 .gacha .box{width:min(380px,100%);text-align:center;color:#efe4cf}
@@ -937,7 +948,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       const r = document.createElement('div'); r.className = 'rates';
       r.innerHTML = `<div class="rb"><h4>提供割合</h4><table>${['SSR', 'SR', 'R', 'N'].map(k => `<tr><td style="color:${RAR[k].c}">${RAR[k].n}</td><td>${(byR[k] / t * 100).toFixed(1)}%</td></tr>`).join('')}</table>
         <p class="note">10連では、ウルトラレア以上が1つ以上確定します（それまでに出なければ10回目がウルトラレア以上になります）。<br>レジェンドが出ないまま${PITY}回まわすと、次はレジェンド確定です。<br>もう持っている物が出たら、ゴブレット1個がもどります。</p>
-        <table>${GACHA.map(g => { const x = rewardName(g), k = find(listOf2(g[0]), g[1]).gacha; const own = profile && profile.owned && profile.owned[g[0] + ':' + g[1]]; return `<tr><td><span style="color:${RAR[k].c}">${RAR[k].n}</span>　${k === 'SSR' && !own ? '？？？' : `${esc(x.c)}「${esc(x.n)}」`}</td><td>${(g[2] / t * 100).toFixed(1)}%</td></tr>` }).join('')}</table>
+        <table>${GACHA.map(g => { const x = rewardName(g), k = find(listOf2(g[0]), g[1]).gacha; const own = profile && profile.owned && profile.owned[g[0] + ':' + g[1]]; return `<tr><td><span style="color:${RAR[k].c}">${RAR[k].n}</span>　${k === 'SSR' && !own ? '？？？' : `${esc(x.c)}「${esc(x.n)}」`}</td><td>${(g[2] / t * 100).toFixed(2)}%</td></tr>` }).join('')}</table>
         <div class="foot"><button type="button" class="close">とじる</button></div></div>`;
       r.querySelector('.close').onclick = () => r.remove(); o.appendChild(r);
     };
@@ -1101,7 +1112,7 @@ void main(){
   }
 
   return {
-    VERSION: '41', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '42', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
