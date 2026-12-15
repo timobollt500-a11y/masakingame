@@ -23,7 +23,7 @@ window.Orige = (() => {
 
   // ---------- 着せかえアイテム（g = 解放に必要なゴブレット数） ----------
   // 体の種類（アバターの形）。増やすときはここに足す
-  const BODIES = [{ id: 'rock', n: 'いわっこ', g: 0 }, { id: 'round', n: 'ぷにっこ', g: 0 }];
+  const BODIES = [{ id: 'rock', n: 'いわほむ', g: 0 }, { id: 'round', n: 'まるほむ', g: 0 }];
   // 色：最初はしろだけ。基本の10色をゴブレットで買える
   const COLORS = [
     { id: 'white', n: 'しろ', c: '#e9e4da', g: 0 },
@@ -156,7 +156,7 @@ window.Orige = (() => {
   const ownTitle = (owned, id) => { const t = find(TITLES, id); return owns(owned, 'title', t) ? t.id : 'novice' };
   const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id, body: find(BODIES, a?.body).id, cloth: find(CLOTHES, a?.cloth).id, back: find(BACKS, a?.back).id, fx: find(FXS, a?.fx).id, cc: find(COLORS, a?.cc).id });
 
-  // ---------- アバター「ぷにっこ」（オリジナル・3Dソフビ風、360度回転） ----------
+  // ---------- アバター「まるほむ」（オリジナル・3Dソフビ風、360度回転） ----------
   // 体を楕円体として扱い、目や飾りを表面上の角度(φ)と高さ(y)で置く。yaw だけ回すと立体的に回り込む。
   let gid = 0;
   const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -487,9 +487,11 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       const n = store.get('orige_pending_name', '') || (email.split('@')[0] || 'ねこ').slice(0, 12);
       await pref.set({ name: n, avatar: DEF_AV, goblets: 0, wins: 0, games: 0 });
     }
+    // ガチャ券のプレゼント（1人1回、20枚）。いるユーザーも新しいユーザーも、次に開いたときに受け取る
+    try { await pref.transaction(p => { if (!p || p.tk1) return; p.tickets = (p.tickets | 0) + 20; p.tk1 = true; return p }) } catch (e) { }
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, goblets: gb, points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
     await approvalGate(user);
@@ -872,6 +874,9 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .chip{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid rgb(201 164 92/.6);border-radius:99px;background:#130f16;color:#f2dfae;font-family:"Cinzel",serif;font-size:15px}
 .gacha .chip .ogob{width:18px;height:18px}
 .gacha .tops{display:flex;gap:6px;align-items:center}
+.gacha .tki{display:inline-grid;place-items:center;min-width:22px;height:16px;padding:0 3px;border-radius:3px;background:linear-gradient(#ffe7a3,#e0a93a);color:#3a2208;font-size:10px;font-family:"Shippori Mincho B1",serif;box-shadow:inset 0 0 0 1px #8a5a14}
+.gacha .chip.tk{color:#ffe7a3}
+.gacha .chip{padding:5px 9px}
 .gacha .chip.pt{position:relative;color:#d9e6ff;border-color:rgb(150 180 230/.5)}.gacha .chip.pt b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:linear-gradient(#a9c4f2,#4f6fa8);color:#0e1424;font-size:11px}
 .gacha .chip.pt small{position:absolute;left:50%;top:100%;translate:-50% 3px;white-space:nowrap;font-size:8px;letter-spacing:.12em;color:#8fa6cc}
 .gacha .bn{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgb(201 164 92/.7);box-shadow:0 18px 40px rgb(0 0 0/.6);aspect-ratio:4/5;max-height:62vh;background:
@@ -936,17 +941,20 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const o = document.createElement('div'); o.className = 'gacha'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'ガチャ');
     const pityLeft = () => PITY - ((profile && profile.stat && profile.stat.pity) | 0);
     const star = (g, sz, cls) => { const x = rewardName(g); const av = { ...DEF_AV, [g[0]]: g[1] }; return `<span class="m ${cls}">${avatar(av, sz, x.n, 0)}</span>` };
-    o.innerHTML = `<div class="gw"><div class="top"><b>GACHA</b><span class="tops"><span class="chip pt" id="gaP" title="ポイント：使い道は近日公開"></span><span class="chip" id="gaG"></span></span></div>
+    o.innerHTML = `<div class="gw"><div class="top"><b>GACHA</b><span class="tops"><span class="chip tk" id="gaT" title="ガチャ券：1枚で1回"></span><span class="chip pt" id="gaP" title="ポイント：使い道は近日公開"></span><span class="chip" id="gaG"></span></span></div>
       <div class="bn"><div class="rays"></div><span class="no">シーズン${BANNER.no}</span><span class="new">NEW</span>
         <div class="stars">${star(BANNER.pick[0], 100, '')}${star(BANNER.pick[1], 140, 'c')}${star(BANNER.pick[2], 100, '')}</div>
         <div class="tt"><small>${BANNER.sub}</small><h3>${BANNER.title}</h3><p>${BANNER.lead}</p><span class="pu">PICK UP　金のホールド・きん・にじ</span></div></div>
       <div class="info"><span></span><button type="button" id="gaRate">提供割合</button></div>
-      <div class="pulls"><button type="button" class="pull p1" id="ga1"><b>1回</b><span>${GOBLET}×${GACHA_COST}</span></button>
-        <button type="button" class="pull p10" id="ga10"><i>ウルトラレア以上1つ確定</i><b>10連</b><span>${GOBLET}×${COST10}</span></button></div>
+      <div class="pulls"><button type="button" class="pull p1" id="ga1"><b>1回</b><span id="ga1c"></span></button>
+        <button type="button" class="pull p10" id="ga10"><i>ウルトラレア以上1つ確定</i><b>10連</b><span id="ga10c"></span></button></div>
       <div class="foot"><button type="button" class="close" id="gaX">もどる</button></div></div>`;
     document.body.appendChild(o);
     try { window.MKBGM && MKBGM.setMode('gacha') } catch (e) { }
-    const upd = () => { o.querySelector('#gaP').innerHTML = `<b>P</b> ${profile ? profile.points | 0 : 0}<small>COMING SOON</small>`; o.querySelector('#gaG').innerHTML = GOBLET + ' ' + (profile ? profile.goblets : 0); o.querySelector('#ga1').disabled = !profile || profile.goblets < GACHA_COST; o.querySelector('#ga10').disabled = !profile || profile.goblets < COST10 };
+    const upd = () => { o.querySelector('#gaP').innerHTML = `<b>P</b> ${profile ? profile.points | 0 : 0}<small>COMING SOON</small>`; o.querySelector('#gaG').innerHTML = GOBLET + ' ' + (profile ? profile.goblets : 0); const tk = profile ? profile.tickets | 0 : 0, gb = profile ? profile.goblets : 0, TK = '<b class="tki">券</b>';
+      o.querySelector('#gaT').innerHTML = TK + ' ' + tk;
+      o.querySelector('#ga1c').innerHTML = tk >= 1 ? TK + '×1' : GOBLET + '×' + GACHA_COST; o.querySelector('#ga10c').innerHTML = tk >= 10 ? TK + '×10' : GOBLET + '×' + COST10;
+      o.querySelector('#ga1').disabled = !profile || (tk < 1 && gb < GACHA_COST); o.querySelector('#ga10').disabled = !profile || (tk < 10 && gb < COST10) };
     upd(); subs.add(upd); const unsub = () => subs.delete(upd);
     o.querySelector('#gaX').onclick = () => { unsub && unsub(); o.remove(); try { window.MKBGM && MKBGM.setMode('home') } catch (e) { } };
     o.querySelector('#gaRate').onclick = () => {
@@ -959,12 +967,12 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       r.querySelector('.close').onclick = () => r.remove(); o.appendChild(r);
     };
     const pullN = async n => {
-      const cost = n === 10 ? COST10 : GACHA_COST; if (!profile || profile.goblets < cost) return;
+      const cost = n === 10 ? COST10 : GACHA_COST; if (!profile || ((profile.tickets | 0) < n && profile.goblets < cost)) return;
       o.querySelector('#ga1').disabled = o.querySelector('#ga10').disabled = true;
       let res = [], ok = false, got = [], ng = 0;
       await db.ref('users/' + uid).transaction(p => {
-        ok = false; if (!p || (p.goblets | 0) < cost) return;
-        p.goblets = (p.goblets | 0) - cost; p.owned = p.owned || {}; p.stat = p.stat || {}; res = [];
+        ok = false; if (!p) return;
+        if ((p.tickets | 0) >= n) p.tickets = (p.tickets | 0) - n; else if ((p.goblets | 0) >= cost) p.goblets = (p.goblets | 0) - cost; else return; p.owned = p.owned || {}; p.stat = p.stat || {}; res = [];
         let pity = p.stat.pity | 0;
         for (let i = 0; i < n; i++) {
           let g = pity + 1 >= PITY ? (L => L[Math.floor(Math.random() * L.length)])(GACHA.filter(x => find(listOf2(x[0]), x[1]).gacha === 'SSR')) : roll(n === 10 && i === 9 && !res.some(r => RK.indexOf(r.r) >= 2) ? 'SR' : '');
@@ -1119,7 +1127,7 @@ void main(){
   }
 
   return {
-    VERSION: '45', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '46', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

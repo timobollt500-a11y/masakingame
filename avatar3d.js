@@ -1,4 +1,4 @@
-// masakingame — 3Dアバター「いわっこ」（ポリゴン調の岩の豆型。WebGLで光を計算して描く。外部ライブラリなし）
+// masakingame — 3Dアバター「いわほむ」（ポリゴン調の岩の豆型。WebGLで光を計算して描く。外部ライブラリなし）
 // Avatar3D.mount(el, getAv, size, opts) → 止める関数を返す（WebGLが使えないときは null）
 // Avatar3D.snap(av) → 小さい表示用の画像URL（まだなら null を返し、できたら 'av3ready' イベント）
 (function () {
@@ -26,7 +26,7 @@
     const t = norm(cross([0, 1, 0], n)), b = cross(n, t);
     return { p: add(p, n, out), n, t, b };
   }
-  // ぷにっこ（まるい体）の表面
+  // まるほむ（まるい体）の表面
   function surfRound(phi, y, out = 0) {
     const f = Math.max(0, 1 - (y / 1.1) ** 2), tp = 1 + .09 * y, rx = Math.sqrt(f) / tp, rz = .92 * Math.sqrt(f) / tp;
     const p = [rx * Math.sin(phi * R), y, rz * Math.cos(phi * R)];
@@ -41,7 +41,7 @@
   };
   let CUR = 'rock', TY = TYPES.rock;
   const surf = (...a) => CUR === 'round' ? surfRound(...a) : surfRock(...a);
-  // 帽子は頭の上に合わせた座標（ぷにっこの寸法）で作り、ここで変換する
+  // 帽子は頭の上に合わせた座標（まるほむの寸法）で作り、ここで変換する
   let HOFF = .575, HSC = .75;
   const toHat = P => [P[0] / HSC, (P[1] - HOFF) / HSC, P[2] / HSC];
   function hsurf(phi, oldY, out = 0) { const s = surf(phi, HOFF + HSC * oldY, out * HSC); return { ...s, p: toHat(s.p) } }
@@ -149,7 +149,7 @@ float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); 
     const decal2 = (e, side, expr) => decals.push(`{ vec3 q=frameQ(lp, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)})*${f4(ES)}; float sd=1e3; float s=${side.toFixed(1)}; ${expr} if(sd<1.15 && q.z>-4.0) { col=uInk; kd=0.15; } }`);
     eyes.forEach((e, i) => {
       const side = i ? 1 : -1;
-      switch (RND && a.face === 'red' ? 'derp' : a.face) {  // ぷにっこは元の「ちぐはぐ」の目
+      switch (RND && a.face === 'red' ? 'derp' : a.face) {  // まるほむは元の「ちぐはぐ」の目
         case 'derp': if (side < 0) eyeWhite(e, 5.4, 6.2, -1.9, -1.9, 2.4); else eyeWhite({ ...e, p: add(e.p, e.b, -1.4 / ES) }, 3.6, 4, 1.5, 1.2, 1.6); break;
         case 'deadpan': eyeWhite(e, 5, 4.6, 0, 1.6, 2.3, -0.02); break;
         case 'smug': eyeWhite(e, 4.8, 4.2, 2.5, 1.1, 2.1, 0.02);
