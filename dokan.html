@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>こねこばくはつ｜masakingame</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&family=Cinzel:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffcf3f,#191430);--ink:light-dark(#1d1a2e,#fff3d6);--pan:light-dark(#fff4d1,#272044);--line:light-dark(#1d1a2e,#4d4180);--ray:light-dark(#ffdc6e,#211a3e);--mute:light-dark(#6b5420,#b9acd9);--red:#e8343b;--gold:#ffcf3f;--night:#17123a;--cw:clamp(60px,17vw,84px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -133,7 +133,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 39</p>
+      <p class="hint" style="text-align:end" id="dver">ver 40</p>
     </div>
     <div class="box" id="artBox" hidden>
       <h2 style="font-size:22px">カードの絵を撮って変える</h2>
@@ -270,7 +270,17 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .fx.turn.on .fxin{animation:zoomin .5s cubic-bezier(.2,1.5,.4,1)}
 @keyframes zoomin{from{transform:scale(3);opacity:0}}
 .fx.draw .tc.lg{width:min(48vw,190px)}
-.bigg .ogob{width:min(44vw,170px);height:auto;filter:drop-shadow(0 0 24px rgb(255 207 63/.8))}
+.bigg .ogob{width:min(44vw,170px);height:auto;filter:drop-shadow(0 10px 18px rgb(0 0 0/.75)) drop-shadow(0 0 22px rgb(201 164 92/.45))}
+.fx.gob.on{background:radial-gradient(circle at 50% 42%,rgb(90 62 18/.45),transparent 48%),rgb(6 5 8/.95)}
+.fx.gob .fxin{gap:6px}
+.fx.gob.on .fxin{animation:gobIn 1.1s cubic-bezier(.2,.9,.3,1) both}
+@keyframes gobIn{from{transform:translateY(24px) scale(.86);opacity:0;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
+.fx.gob .bigg{position:relative}
+.fx.gob .bigg::before{content:"";position:absolute;inset:-30% -40%;background:radial-gradient(closest-side,rgb(242 210 122/.35),transparent);animation:gobGlow 2.4s ease-in-out infinite alternate;z-index:-1}
+@keyframes gobGlow{from{opacity:.4;transform:scale(.9)}to{opacity:1;transform:scale(1.08)}}
+.fx.gob .fxcap{font-family:"Cinzel","Shippori Mincho B1",serif;font-weight:800;font-size:clamp(30px,9.5vw,54px);letter-spacing:.08em;background:linear-gradient(#f2dfae,#c9a45c 45%,#6b4f22);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 6px rgb(0 0 0/.85))}
+.fx.gob .gobsub{margin:0;font-family:"Shippori Mincho B1",serif;font-weight:600;color:#b9ad97;letter-spacing:.4em;font-size:14px}
+.fx.gob .fxwho{order:9;background:none;border:0;border-top:1px solid rgb(201 164 92/.5);border-radius:0;padding:8px 18px 0;font-family:"Shippori Mincho B1",serif;font-weight:600;color:#c9a45c;letter-spacing:.25em;font-size:14px}
 .fx.draw.on .tc.lg{animation:flip .5s ease-out}
 @keyframes flip{from{transform:rotateY(90deg)}}
 .sparks{position:absolute;left:50%;top:45%;width:0;height:0}
@@ -301,7 +311,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=39"></script><script src="common.js?v=39"></script>
+<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -392,15 +402,15 @@ function drawFor(st,who){
  st.drawn={pid:who,card:c,id:rid()};
  if(c==='bomb'){
   const i=p.hand.indexOf('defuse');
-  if(i>=0){p.hand.splice(i,1);st.discard.push('defuse');st.wait={type:'defuse',from:who};log(st,`${p.name} が「こねこばくはつ」を引いた！…けど爆弾処理に成功`)}
-  else{p.out=true;st.discard.push(...p.hand,'bomb');p.hand=[];log(st,`こねこばくはつ！ ${p.name} は脱落`);st.turn=nextIdx(st,st.turn);st.turnsLeft=1;st.used=0;checkWin(st)}
+  if(i>=0){p.hand.splice(i,1);p.defN=(p.defN|0)+1;p.bombN=(p.bombN|0)+1;st.discard.push('defuse');st.wait={type:'defuse',from:who};log(st,`${p.name} が「こねこばくはつ」を引いた！…けど爆弾処理に成功`)}
+  else{p.out=true;p.bombN=(p.bombN|0)+1;st.outN=(st.outN|0)+1;p.outAt=st.outN;st.discard.push(...p.hand,'bomb');p.hand=[];log(st,`こねこばくはつ！ ${p.name} は脱落`);st.turn=nextIdx(st,st.turn);st.turnsLeft=1;st.used=0;checkWin(st)}
  }else{p.hand.push(c);endTurn(st)}
  return st;
 }
 function nopeFor(st,who){
  const p=st&&P(st,who),q=st?.pending;if(!q||!p||p.out||now()>q.deadline+300)return null;
  const i=p.hand.indexOf('nope');if(i<0)return null;
- p.hand.splice(i,1);st.discard.push('nope');q.nopes++;q.nopeBy=who;q.deadline=now()+WIN;
+ p.hand.splice(i,1);{const k=st.turn+'/'+st.deck.length+'/'+(st.turnsLeft|0);if(p.nk!==k){p.nk=k;p.nc=0}p.nc=(p.nc|0)+1;p.nMax=Math.max(p.nMax|0,p.nc)}st.discard.push('nope');q.nopes++;q.nopeBy=who;q.deadline=now()+WIN;
  log(st,`${p.name}：ダメ！`);return st;
 }
 function placeBomb(st,who,v){
@@ -418,7 +428,7 @@ function startGame(st){
  const n=st.players.length,d=[],add=(t,k)=>{for(let i=0;i<k;i++)d.push(t)};
  add('nope',5);add('attack',4);add('skip',4);add('favor',4);add('shuffle',4);add('future',5);CATS.forEach(c=>add(c,4));
  shuf(d);
- st.players.forEach(p=>{p.hand=['defuse',...d.splice(0,7)];p.out=false});
+ st.players.forEach(p=>{p.hand=['defuse',...d.splice(0,7)];p.out=false;p.outAt=0;p.defN=0;p.bombN=0;p.nMax=0;p.nc=0;p.nk=''});st.outN=0;
  add('defuse',1);add('bomb',n-1);shuf(d);
  Object.assign(st,{used:0,phase:'play',deck:d,discard:[],turn:Math.floor(Math.random()*n),turnsLeft:1,pending:null,wait:null,peek:null,drawn:null,winner:null,log:[],gid:rid()});
  ev(st,{t:'deal'});
@@ -445,7 +455,7 @@ function resolve(pid){
 function norm(v){
  const st=v||{};
  for(const k of ['players','deck','discard','log'])st[k]=Array.isArray(st[k])?st[k]:Object.values(st[k]||{});
- st.players.forEach(p=>{p.hand=Array.isArray(p.hand)?p.hand:Object.values(p.hand||{});p.out=!!p.out;p.cpu=!!p.cpu});
+ st.players.forEach(p=>{p.hand=Array.isArray(p.hand)?p.hand:Object.values(p.hand||{});p.out=!!p.out;p.outAt=p.outAt|0;p.defN=p.defN|0;p.bombN=p.bombN|0;p.nMax=p.nMax|0;p.cpu=!!p.cpu});
  if(st.pending)st.pending.cards=Array.isArray(st.pending.cards)?st.pending.cards:Object.values(st.pending.cards||{});
  for(const k of ['pending','wait','peek','drawn','winner','ev'])if(st[k]===undefined)st[k]=null;
  return st;
@@ -542,7 +552,10 @@ function detect(){
   else if(d.pid===me)fx({who:'ドロー',card:d.card,cap:T[d.card].n+' を引いた',cls:'draw',ms:1000});
  }}
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;const won=st.winner===me;
-  Orige.award(st.gid,won).then(r=>{if(!r.counted)return;if(won)fx({html:`<div class="bigg">${Orige.GOBLET}</div>`,cap:'ゴブレット獲得！',who:`合計 ${r.goblets}個`,cls:'turn',ms:1800});r.unlocked.forEach(u=>fx({html:'',cap:`${u.k}「${u.n}」が解放！`,who:'着せかえで使えるよ',cls:'stamp',ms:1600}))}).catch(()=>{})}
+  // 1位はゴブレット2個、2位（最後まで残って負けた人・3人以上のとき）は1個
+  const lastOut=st.players.filter(p=>p.out).sort((a,b)=>(b.outAt|0)-(a.outAt|0))[0];
+  const second=!won&&st.players.length>=3&&lastOut&&lastOut.id===me;const gain=won?2:second?1:0;
+  const mp=P(st,me),wp=P(st,st.winner);Orige.award(st.gid,won,gain,{def:mp.defN|0,nmax:mp.nMax|0,bomb:mp.bombN|0,cpuWin:!!(wp&&wp.cpu)}).then(r=>{if(!r.counted)return;if(gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':'2位！ ゴブレットを獲得しました');r.unlocked.forEach(u=>fx({html:'',cap:`${u.k}「${u.n}」が解放！`,who:'着せかえで使えるよ',cls:'stamp',ms:1600}))}).catch(()=>{})}
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me)fx({cap:'あなたの番！',cls:'turn',ms:1000})}
 }
@@ -987,7 +1000,7 @@ function renderCards(){
  applyBack();
 }
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='39')$('#dver').textContent='ver 39（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='40')$('#dver').textContent='ver 40（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();

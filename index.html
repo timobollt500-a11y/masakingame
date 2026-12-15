@@ -130,16 +130,32 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=39"></script><script src="common.js?v=39"></script><script src="bgm.js?v=42"></script>
+<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script><script src="bgm.js?v=42"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 // ゲームを増やすときは、ここに1行足してフォルダを作るだけ
 const GAMES=[
  {id:'dokan',path:'dokan.html',title:'こねこばくはつ',players:'2〜5人・CPU対戦OK',time:'10〜15分',c:'#ffcf3f',desc:'山札から「こねこ爆発」を引いたら脱落。カードで逃げ切って、最後まで生き残った人の勝ち。',
-  art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="22" width="80" height="80"/><use href="#kb" x="78" y="18" width="80" height="80"/></svg>'}
+  art:'<svg viewBox="0 0 160 110"><use href="#cat" x="6" y="22" width="80" height="80"/><use href="#kb" x="78" y="18" width="80" height="80"/></svg>'},
+ {id:'letter',path:'letter.html',title:'ラブレター',players:'2〜6人・CPU対戦OK',time:'15〜20分',c:'#e7889c',desc:'手札はたった1枚。引いて出して、相手の手札を推理する。最後まで残って想いを届けよう。',
+  art:'<svg viewBox="0 0 160 110"><rect x="36" y="22" width="88" height="62" rx="6" fill="#fff3e6" stroke="#1d1a2e" stroke-width="4"/><path d="M36 28l44 30 44-30" fill="none" stroke="#1d1a2e" stroke-width="4" stroke-linejoin="round"/><circle cx="80" cy="60" r="13" fill="#c4304f" stroke="#1d1a2e" stroke-width="3"/><path d="M80 67l-6-6a4 4 0 0 1 6-4.5 4 4 0 0 1 6 4.5z" fill="#ffd9e0"/></svg>'},
+ {id:'hannin',path:'hannin.html',title:'犯人は踊る',players:'3〜8人・CPU対戦OK',time:'10〜20分',c:'#9d8cf0',desc:'犯人はこの中にいる。カードが人から人へ渡るうちに、犯人カードもどこかへ。探偵で当てるか、最後まで逃げ切るか。',
+  art:'<svg viewBox="0 0 160 110"><path d="M118 10a22 22 0 1 0 16 34 18 18 0 0 1-16-34z" fill="#f3e3a4" stroke="#1d1a2e" stroke-width="3"/><path d="M48 50h56l-6-22q-22-9-44 0z" fill="#1d1a2e"/><rect x="36" y="48" width="80" height="8" rx="3" fill="#1d1a2e"/><path d="M54 62q22 12 44 0v10q-22 12-44 0z" fill="#1d1a2e"/><circle cx="66" cy="67" r="3.5" fill="#ff4a5a"/><circle cx="86" cy="67" r="3.5" fill="#ff4a5a"/></svg>'},
+ {id:'hagetaka',path:'hagetaka.html',title:'ハゲタカのえじき',players:'2〜6人・CPU対戦OK',time:'15分',c:'#e0a640',desc:'全員で同時に数字を1枚。大きい数字がネズミをゲット、でも同じ数字どうしは共倒れ。ハゲタカは小さい数字の人が引き取る羽目に。',
+  art:'<svg viewBox="0 0 160 110"><rect x="30" y="20" width="46" height="66" rx="6" fill="#fffaf0" stroke="#1d1a2e" stroke-width="3" transform="rotate(-10 53 53)"/><text x="46" y="66" font-size="30" font-weight="800" fill="#c0602a" transform="rotate(-10 53 53)">7</text><rect x="84" y="20" width="46" height="66" rx="6" fill="#f6d66a" stroke="#1d1a2e" stroke-width="3" transform="rotate(10 107 53)"/><text x="92" y="66" font-size="26" font-weight="800" fill="#3a2410" transform="rotate(10 107 53)">+5</text></svg>'},
+ {id:'lastone',path:'lastone.html',title:'UNO',players:'2〜8人・CPU対戦OK',time:'10〜20分',c:'#d8423a',desc:'色か数字をそろえて出していく、おなじみのルール。スキップ・リバース・＋2・ワイルドで妨害しあって、残り1枚で「UNO！」',
+  art:'<svg viewBox="0 0 160 110"><rect x="34" y="16" width="44" height="66" rx="8" fill="#d8423a" stroke="#fff" stroke-width="4" transform="rotate(-14 56 49)"/><rect x="58" y="14" width="44" height="66" rx="8" fill="#2a6ad0" stroke="#fff" stroke-width="4"/><rect x="82" y="16" width="44" height="66" rx="8" fill="#3a9a4a" stroke="#fff" stroke-width="4" transform="rotate(14 104 49)"/><text x="70" y="58" font-size="30" font-weight="800" fill="#fff">7</text></svg>'},
+ {id:'daifugo',path:'daifugo.html',title:'大富豪',players:'3〜8人・CPU対戦OK',time:'1ゲーム10分',c:'#9a6ad0',desc:'強いカードで手札をなくした人から大富豪。革命・8切り・縛りなどのローカルルールは自由にオン/オフ。続けて遊ぶとカード交換で下剋上を狙う！',
+  art:'<svg viewBox="0 0 160 110"><path d="M50 60 44 26l18 14 18-24 18 24 18-14-6 34z" fill="#ffcf3f" stroke="#1d1a2e" stroke-width="3"/><rect x="50" y="62" width="62" height="8" rx="3" fill="#ffcf3f" stroke="#1d1a2e" stroke-width="3"/><text x="80" y="100" text-anchor="middle" font-size="22" fill="#1d1a2e">♠♥♦♣</text></svg>'},
+ {id:'holdem',path:'holdem.html',title:'テキサスホールデム',players:'2〜8人・CPU対戦OK',time:'20〜40分',c:'#2a8a5a',desc:'手札2枚と場の5枚で役を作るポーカー。チップはゲーム内だけのもの。強気に賭けるか、降りるか。チップを全部集めた人の勝ち！',
+  art:'<svg viewBox="0 0 160 110"><circle cx="40" cy="72" r="20" fill="#c0303a" stroke="#1d1a2e" stroke-width="3"/><circle cx="120" cy="72" r="20" fill="#2a6ad0" stroke="#1d1a2e" stroke-width="3"/><rect x="56" y="18" width="40" height="58" rx="6" fill="#fffdf8" stroke="#1d1a2e" stroke-width="3" transform="rotate(-10 76 47)"/><text x="64" y="50" font-size="20" font-weight="800" fill="#1d1a2e" transform="rotate(-10 76 47)">A♠</text><rect x="74" y="18" width="40" height="58" rx="6" fill="#fffdf8" stroke="#1d1a2e" stroke-width="3" transform="rotate(10 94 47)"/><text x="80" y="50" font-size="20" font-weight="800" fill="#c0303a" transform="rotate(10 94 47)">A♥</text></svg>'},
+ {id:'nimmt',path:'nimmt.html',title:'ニムト',players:'2〜10人・CPU対戦OK',time:'20分',c:'#8aa84a',desc:'全員で同時に1枚出して、小さい順に列へ。6枚目を置いた人はその列のウシを全部引き取る。大人数でも待ち時間なし！',
+  art:'<svg viewBox="0 0 160 110"><g transform="translate(14 20)"><rect width="26" height="38" rx="4" fill="#fffaf0" stroke="#1d1a2e" stroke-width="2"/><rect x="28" width="26" height="38" rx="4" fill="#cfe2ff" stroke="#1d1a2e" stroke-width="2"/><rect x="56" width="26" height="38" rx="4" fill="#ffe27a" stroke="#1d1a2e" stroke-width="2"/><rect x="84" width="26" height="38" rx="4" fill="#ffb070" stroke="#1d1a2e" stroke-width="2"/><rect x="112" width="26" height="38" rx="4" fill="#ff7a8a" stroke="#c0303a" stroke-width="3" stroke-dasharray="4 3"/></g><g transform="translate(62 62) scale(.625)" fill="#7a3a2a"><path d="M6 14q4 14 16 14M58 14q-4 14-16 14" fill="none" stroke="#7a3a2a" stroke-width="6" stroke-linecap="round"/><path d="M18 24q14-8 28 0v16q0 16-14 18-14-2-14-18z"/></g></svg>'},
+ {id:'life',path:'life.html',title:'人生ゲーム',players:'2〜6人（4人おすすめ）・CPU対戦OK',time:'50分',c:'#2a7ac0',desc:'ルーレットを回して、就職・結婚・マイホーム・転職・株・対決…。3つの分かれ道で人生が変わる！ マスやハプニングカードは管理者が自由に作れるので、身内ネタも仕込めます。',
+  art:'<svg viewBox="0 0 160 110"><path d="M14 96 Q60 30 96 66 T150 24" fill="none" stroke="#fff3d6" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 14"/><g transform="translate(56 34)"><path d="M4 22q0-5 5-6l4-8h14l5 8q5 1 5 6v4H4z" fill="#e85a4a" stroke="#1d1a2e" stroke-width="2"/><circle cx="12" cy="27" r="4" fill="#1d1a2e"/><circle cx="30" cy="27" r="4" fill="#1d1a2e"/></g><circle cx="134" cy="22" r="12" fill="#ffcf3f"/></svg>'}
 ];
-const PAGE_VER='39';
+const PAGE_VER='40';
 {const el=document.getElementById('ver');const cv=window.Orige?.VERSION;el.textContent='ver '+PAGE_VER+(cv&&cv!==PAGE_VER?'（共通部品 ver '+cv+'：再読み込みしてね）':'')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map((g,i)=>`<a class="game" href="${g.path}"><span class="num">${['I','II','III','IV','V'][i]||''}</span><div class="art" data-g="${g.id}">${g.art}<button class="cam" data-cam="${g.id}" hidden aria-label="写真を変える">📷</button></div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">挑む</span></div></a>`).join('')
@@ -187,11 +203,11 @@ Orige.ready.then(({db})=>{
  Orige.onProfile(pr=>{
   $('#pfIcon').innerHTML=Orige.icon(pr.avatar,48,pr.name);
   if(stopSpin)stopSpin();
-  $('#acct').innerHTML=`<div class="who"><span id="mySpin" style="display:block;width:170px"></span><small class="ttl"></small><b></b><div class="stats"><span class="gb">${Orige.GOBLET} ×${pr.goblets}</span><span>${pr.wins}勝 / ${pr.games}戦</span></div></div><div class="acts"><button id="ward">着せかえ</button><button class="sub" id="out">ログアウト</button></div><p class="net">接続：<span id="net">良好</span></p>`;
+  $('#acct').innerHTML=`<div class="who"><span id="mySpin" style="display:block;width:170px"></span><small class="ttl"></small><b></b><div class="stats"><span class="gb">${Orige.GOBLET} ×${pr.goblets}</span><span>${pr.wins}勝 / ${pr.games}戦</span></div></div><div class="acts"><button id="ward">着せかえ</button><button id="gacha">ガチャ</button><button class="sub" id="out">ログアウト</button></div><p class="net">接続：<span id="net">良好</span></p>`;
   $('#acct b').textContent=pr.name;$('#acct .ttl').textContent=Orige.titleOf(pr.title);
   stopSpin=Orige.spin3d($('#mySpin'),()=>Orige.profile().avatar,170,pr.name,{tapJump:true});
-  $('#ward').onclick=()=>Orige.openWardrobe();$('#out').onclick=()=>Orige.logout();
-  $('#achs').innerHTML=Orige.achList().map(a=>`<div class="achrow${a.done?' done':''}"><span class="achm">${a.done?'★':'☆'}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small><small class="rw">ほうび：${esc(a.rewardText)}</small></div><span class="achs">${a.done?'達成':'未達成'}</span></div>`).join('')});
+  $('#ward').onclick=()=>Orige.openWardrobe();$('#gacha').onclick=()=>Orige.openGacha();$('#out').onclick=()=>Orige.logout();
+  $('#achs').innerHTML=Orige.achSummary();$('#achOpen').onclick=()=>Orige.openAchievements(); });
 
  // 管理者パネル
  if(Orige.isAdmin()){

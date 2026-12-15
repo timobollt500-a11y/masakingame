@@ -1,0 +1,131 @@
+{
+  "rules": {
+    "admins": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid && !root.child('admins').exists()"
+      }
+    },
+    "approved": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "pending": {
+      ".read": "root.child('admins').child(auth.uid).val() == true",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && (auth.uid == $uid || root.child('admins').child(auth.uid).val() == true)"
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || root.child('approved').child(auth.uid).val() == true)",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "codes": {
+      "$code": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('approved').child(auth.uid).val() == true && !data.exists() && newData.val() == auth.uid"
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$fid": {
+          ".write": "root.child('approved').child(auth.uid).val() == true && (auth.uid == $uid || (auth.uid == $fid && (!newData.exists() || root.child('friendreq').child($fid).child($uid).exists())))"
+        }
+      }
+    },
+    "friendreq": {
+      "$to": {
+        ".read": "auth != null && auth.uid == $to",
+        "$from": {
+          ".write": "root.child('approved').child(auth.uid).val() == true && (auth.uid == $from || auth.uid == $to)"
+        }
+      }
+    },
+    "online": {
+      ".read": "root.child('approved').child(auth.uid).val() == true",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "invites": {
+      "$to": {
+        ".read": "auth != null && auth.uid == $to",
+        "$id": {
+          ".write": "root.child('approved').child(auth.uid).val() == true && (auth.uid == $to || newData.child('from').val() == auth.uid)"
+        }
+      }
+    },
+    "$game": {
+      "$room": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('approved').child(auth.uid).val() == true"
+      }
+    },
+    "portal-art": {
+      ".read": "root.child('approved').child(auth.uid).val() == true",
+      "$g": {
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "dokan-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "letter-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "hannin-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "hagetaka-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "lastone-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "daifugo-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "holdem-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "nimmt-art": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    },
+    "life-custom": {
+      "$k": {
+        ".read": "root.child('approved').child(auth.uid).val() == true",
+        ".write": "root.child('admins').child(auth.uid).val() == true"
+      }
+    }
+  }
+}
