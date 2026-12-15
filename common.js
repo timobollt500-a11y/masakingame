@@ -143,6 +143,10 @@ window.Orige = (() => {
     if (!(x.g > 0) || (needPub && !x.pub) || (BUY_KEEP[c] || []).includes(x.id)) return;
     x.g = -2; x.gacha = x.id === 'dragon' ? 'SR' : 'N'; AUTO_GACHA.push([c, x.id]);
   }));
+  // ランクの指定：麻雀牌のペットは激レア。犯罪者・天使シリーズ・王冠・マントはウルトラレア
+  const RANK_SET = { 'cloth:prisoner': 'SR', 'hat:halo': 'SR', 'back:w_angel': 'SR', 'pet:angel': 'SR', 'hat:crown': 'SR', 'back:b_cape': 'SR' };
+  PETS.forEach(x => { if (/^mj_/.test(x.id)) RANK_SET['pet:' + x.id] = 'R' });
+  [['hat', HATS_ALL], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS]].forEach(([c, list]) => list.forEach(x => { const r = RANK_SET[c + ':' + x.id]; if (r && x.g === -2) x.gacha = r }));
   const titleOf = id => find(TITLES, id).n;
   const DEF_AV = { body: 'rock', color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none', cloth: 'none', back: 'none', fx: 'none', cc: 'white' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
@@ -1115,7 +1119,7 @@ void main(){
   }
 
   return {
-    VERSION: '44', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '45', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
