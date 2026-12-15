@@ -32,7 +32,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .tc{position:relative;flex:none;width:86px;height:122px;border-radius:12px;border:3px solid #120e2b;padding:5px;display:flex;flex-direction:column;gap:4px;color:var(--f,#fff3d6);background:linear-gradient(155deg,color-mix(in srgb,var(--c) 60%,#fff) 0%,var(--c) 42%,color-mix(in srgb,var(--c) 55%,#000) 100%);box-shadow:0 6px 14px rgb(0 0 0/.45),inset 0 0 0 2px rgb(255 255 255/.28);text-align:center}
 .tn{background:rgb(0 0 0/.4);color:#fff;font-weight:800;font-size:13px;line-height:1.15;border-radius:6px;padding:3px 2px}
 .ta{flex:1;min-height:0;border-radius:8px;background:radial-gradient(circle at 50% 40%,rgb(255 255 255/.5),rgb(255 255 255/.06) 70%),rgb(0 0 0/.18);border:2px solid rgb(0 0 0/.28);display:grid;place-items:center;overflow:hidden}
-.ta svg{width:74%;height:auto;max-height:100%;filter:drop-shadow(0 3px 0 rgb(0 0 0/.25))}
+.ta svg{width:96%;height:auto;max-height:100%;filter:drop-shadow(0 3px 0 rgb(0 0 0/.25))}
 .ta .pic{display:block;width:100%;height:100%;background-size:cover;background-position:center;object-fit:cover}
 .tc.ph{padding:0;overflow:hidden;background:#111}.tc.ph img{display:block;width:100%;height:100%;object-fit:cover;border-radius:9px}
 .zdesc{margin:0;color:#fff3d6;text-align:center;font-size:15px;line-height:1.5}
@@ -40,7 +40,8 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .tc.md{width:var(--cw);height:calc(var(--cw)*1.4)}
 .tc.lg{width:min(66vw,260px);height:auto;aspect-ratio:5/7;padding:10px;gap:8px;border-width:4px;border-radius:18px;box-shadow:0 20px 50px rgb(0 0 0/.6),0 0 0 3px #ffcf3f,inset 0 0 0 3px rgb(255 255 255/.3)}
 .tc.lg .tn{font-size:22px;padding:7px 4px;font-family:"Mochiy Pop One";font-weight:400}
-.tc.lg .ta svg{width:62%}
+.tc.lg .ta svg{width:86%}
+.tc .ta svg{filter:drop-shadow(0 2px 2px rgb(0 0 0/.35))}
 .td{background:rgb(255 248 230/.96);color:#1d1a2e;border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.45;font-weight:800;text-align:start}
 .tk{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#1d1a2e;color:#ffcf3f;font-size:13px;font-weight:800;padding:2px 12px;border-radius:99px;white-space:nowrap;border:2px solid #ffcf3f}
 .back{flex:none;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:12px;border:3px solid #120e2b;background:radial-gradient(circle at 50% 50%,#3d309a 0 27%,transparent 28%),repeating-linear-gradient(45deg,#2b2272 0 8px,#221a5c 8px 16px);box-shadow:inset 0 0 0 3px rgb(255 207 63/.55);display:grid;place-items:center;color:#ffcf3f}
@@ -83,16 +84,14 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-letter" viewBox="0 0 64 64"><rect x="6" y="14" width="52" height="36" rx="4" fill="currentColor"/><path d="M6 18l26 18 26-18" fill="none" stroke="#3a0f1e" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="36" r="8" fill="#c4304f" stroke="#3a0f1e" stroke-width="2"/><path d="M32 40l-4-4a2.4 2.4 0 0 1 4-2.6 2.4 2.4 0 0 1 4 2.6z" fill="#ffd9e0"/></symbol>
-<symbol id="i-spy" viewBox="0 0 64 64"><path d="M6 28q26-16 52 0v6q-26 10-52 0z" fill="currentColor"/><circle cx="21" cy="31" r="5" fill="#1d1a2e"/><circle cx="43" cy="31" r="5" fill="#1d1a2e"/><path d="M20 46q12 6 24 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
-<symbol id="i-guard" viewBox="0 0 64 64"><path d="M32 4l7 14h-5v42h-4V18h-5z" fill="currentColor"/><path d="M20 22h24v5H20z" fill="currentColor"/></symbol>
-<symbol id="i-priest" viewBox="0 0 64 64"><path d="M10 14q11-4 22 2 11-6 22-2v38q-11-4-22 2-11-6-22-2z" fill="currentColor"/><path d="M32 16v38" stroke="#1d1a2e" stroke-width="3"/><path d="M42 22v14M36 28h12" stroke="#1d1a2e" stroke-width="3"/></symbol>
-<symbol id="i-baron" viewBox="0 0 64 64"><path d="M30 8h4v44h10v5H20v-5h10z" fill="currentColor"/><path d="M10 16h44v4H10z" fill="currentColor"/><path d="M14 20 6 38h16zM50 20l-8 18h16z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M5 38q9 8 18 0zM41 38q9 8 18 0z" fill="currentColor"/></symbol>
-<symbol id="i-maid" viewBox="0 0 64 64"><path d="M32 4l22 8v18c0 14-10 24-22 30C20 54 10 44 10 30V12z" fill="currentColor"/><path d="M32 14v36M20 28h24" stroke="#1d1a2e" stroke-width="4" opacity=".45"/></symbol>
-<symbol id="i-prince" viewBox="0 0 64 64"><path d="M30 4h4l2 38h-8z" fill="currentColor"/><path d="M18 42h28v5H18z" fill="currentColor"/><path d="M29 47h6v9h-6z" fill="currentColor"/><circle cx="32" cy="59" r="4" fill="currentColor"/></symbol>
-<symbol id="i-chan" viewBox="0 0 64 64"><rect x="14" y="10" width="36" height="44" rx="3" fill="currentColor"/><circle cx="14" cy="14" r="6" fill="currentColor"/><circle cx="50" cy="50" r="6" fill="currentColor"/><path d="M22 22h20M22 30h20M22 38h14" stroke="#1d1a2e" stroke-width="3" stroke-linecap="round" opacity=".55"/></symbol>
-<symbol id="i-king" viewBox="0 0 64 64"><path d="M8 48 4 18l16 12 12-20 12 20 16-12-4 30z" fill="currentColor"/><rect x="8" y="50" width="48" height="6" rx="2" fill="currentColor"/><circle cx="32" cy="36" r="4" fill="#c4304f"/></symbol>
-<symbol id="i-countess" viewBox="0 0 64 64"><path d="M32 58V30" stroke="currentColor" stroke-width="4"/><path d="M32 40q-12-2-14-10 10-2 14 6M32 46q10-2 12-9-9-1-12 5" fill="currentColor"/><path d="M32 30c-10 0-14-8-12-16 4 4 7 2 12-6 5 8 8 10 12 6 2 8-2 16-12 16z" fill="currentColor"/></symbol>
-<symbol id="i-princess" viewBox="0 0 64 64"><path d="M6 40 12 18l10 10 10-16 10 16 10-10 6 22z" fill="currentColor"/><rect x="6" y="42" width="52" height="6" rx="3" fill="currentColor"/><path d="M32 30l-5-5a3.5 3.5 0 0 1 5-4 3.5 3.5 0 0 1 5 4z" fill="#c4304f"/></symbol>
+<symbol id="i-soldier" viewBox="0 0 64 64"><path d="M50 4l4 8-2 1v47h-3V13l-2-1z" fill="#d8d2c4"/><path d="M50 2l5 9h-10z" fill="#e9e5da"/><path d="M14 62c0-12 8-18 18-18s18 6 18 18z" fill="#8a2f2a"/><path d="M26 44h12l-6 9z" fill="#e9c27a"/><circle cx="32" cy="31" r="11" fill="#f3d2b3"/><path d="M19 30c0-11 6-17 13-17s13 6 13 17h-4l-1-6H24l-1 6z" fill="#9aa1ad"/><path d="M19 30h26" stroke="#6b7280" stroke-width="3"/><path d="M32 9v6" stroke="#c4304f" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="33" r="1.6" fill="#2a1a14"/><circle cx="36" cy="33" r="1.6" fill="#2a1a14"/><path d="M29 38h6" stroke="#2a1a14" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-clown" viewBox="0 0 64 64"><path d="M14 62c0-12 8-18 18-18s18 6 18 18z" fill="#f0c43a"/><path d="M32 44v18" stroke="#7a3fb0" stroke-width="6"/><path d="M20 46l6 6 6-6 6 6 6-6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="32" cy="32" r="11" fill="#fbe3d0"/><path d="M20 28C16 18 8 16 5 20c5 0 9 3 11 9zM44 28c4-10 12-12 15-8-5 0-9 3-11 9z" fill="#7a3fb0"/><path d="M20 28c2-12 22-12 24 0z" fill="#f0c43a"/><path d="M32 16 30 6c-1-2 5-2 4 0z" fill="#7a3fb0"/><circle cx="5" cy="21" r="3" fill="#f0c43a"/><circle cx="59" cy="21" r="3" fill="#f0c43a"/><circle cx="32" cy="5" r="3" fill="#f0c43a"/><path d="M26 31l3 2M38 31l-3 2" stroke="#2a1a14" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="35" r="2.4" fill="#e03a3a"/><path d="M26 38q6 6 12 0" fill="none" stroke="#2a1a14" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-knight" viewBox="0 0 64 64"><path d="M52 6l3 3-14 26-3-2z" fill="#e1e6ee"/><path d="M36 32l8 4-2 3-8-4z" fill="#c9a24a"/><path d="M12 62c0-12 9-18 20-18s20 6 20 18z" fill="#8f99a8"/><path d="M22 46h20v16H22z" fill="#2f5ea0"/><path d="M32 48l-5 5 5 6 5-6z" fill="#f0c43a"/><path d="M18 34c0-14 6-22 14-22s14 8 14 22c0 7-6 10-14 10s-14-3-14-10z" fill="#b6bfcc"/><path d="M22 28h20v4H22z" fill="#273042"/><path d="M32 30v12" stroke="#8f99a8" stroke-width="2"/><path d="M32 12C36 4 44 3 48 6c-6 1-9 4-10 8z" fill="#c4304f"/></symbol>
+<symbol id="i-monk" viewBox="0 0 64 64"><circle cx="32" cy="27" r="20" fill="#fff6c8" opacity=".35"/><path d="M10 62c0-16 10-24 22-24s22 8 22 24z" fill="#7b5a3a"/><path d="M15 36c-2-16 7-26 17-26s19 10 17 26c-4-4-9-6-17-6s-13 2-17 6z" fill="#6a4c30"/><circle cx="32" cy="33" r="10" fill="#f3d2b3"/><path d="M27 33q2 2 4 0M33 33q2 2 4 0" fill="none" stroke="#2a1a14" stroke-width="1.6" stroke-linecap="round"/><path d="M29 39q3 2 6 0" fill="none" stroke="#2a1a14" stroke-width="1.5" stroke-linecap="round"/><path d="M27 54l5-9 5 9z" fill="#f3d2b3"/><path d="M32 44v18" stroke="#4f3720" stroke-width="2"/><path d="M28 56h8M32 52v8" stroke="#f0c43a" stroke-width="2.4"/></symbol>
+<symbol id="i-wizard" viewBox="0 0 64 64"><path d="M53 14v48" stroke="#8a5a2b" stroke-width="3"/><circle cx="53" cy="11" r="5" fill="#8fe3ff"/><circle cx="53" cy="11" r="8" fill="#8fe3ff" opacity=".3"/><path d="M12 62c0-12 8-18 19-18s19 6 19 18z" fill="#3a3a9a"/><circle cx="31" cy="34" r="10" fill="#f3d2b3"/><path d="M22 37c2 14 7 20 9 20s7-6 9-20c-3 3-6 4-9 4s-6-1-9-4z" fill="#f4f4f4"/><path d="M14 30c6-3 28-3 34 0l-2 3c-6-2-24-2-30 0z" fill="#2c2c80"/><path d="M18 30 34 2l10 28z" fill="#3a3a9a"/><path d="M30 16l1.5 3 3 .4-2.2 2 .6 3-2.9-1.5-2.9 1.5.6-3-2.2-2 3-.4zM37 24l1 2 2 .3-1.5 1.3.4 2-1.9-1-1.9 1 .4-2-1.5-1.3 2-.3z" fill="#f0c43a"/><circle cx="27" cy="34" r="1.6" fill="#2a1a14"/><circle cx="35" cy="34" r="1.6" fill="#2a1a14"/></symbol>
+<symbol id="i-general" viewBox="0 0 64 64"><path d="M10 62c0-13 10-19 22-19s22 6 22 19z" fill="#a8302a"/><path d="M8 46h12v4H8zM44 46h12v4H44z" fill="#f0c43a"/><path d="M9 50l2 4M13 50v4M17 50l-1 4M47 50l1 4M51 50v4M55 50l-2 4" stroke="#f0c43a" stroke-width="1.5"/><path d="M29 44h6v18h-6z" fill="#2a1d3a"/><circle cx="32" cy="50" r="1.6" fill="#f0c43a"/><circle cx="32" cy="56" r="1.6" fill="#f0c43a"/><circle cx="32" cy="31" r="11" fill="#f3d2b3"/><path d="M10 24c8-14 36-14 44 0-8 4-36 4-44 0z" fill="#1f1a2e"/><path d="M14 23c8 2 28 2 36 0" stroke="#f0c43a" stroke-width="2" fill="none"/><circle cx="32" cy="18" r="3" fill="#c4304f"/><path d="M25 37q3-3 7 0 4-3 7 0-3 2-7 0-4 2-7 0z" fill="#5a3a1a"/><path d="M26 31h4M34 31h4" stroke="#2a1a14" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-minister" viewBox="0 0 64 64"><path d="M12 62c0-12 9-18 20-18s20 6 20 18z" fill="#2a6a6a"/><path d="M26 44l6 10 6-10" fill="#f4f4f4"/><path d="M8 40h16v14H8z" fill="#efe2bf"/><path d="M8 40a3 3 0 0 0 0 6M8 54a3 3 0 0 0 0-6" fill="#d8c79a"/><path d="M11 44h10M11 47h10M11 50h7" stroke="#7a6a4a" stroke-width="1.2"/><circle cx="32" cy="31" r="11" fill="#f3d2b3"/><path d="M20 26c0-8 5-13 12-13s12 5 12 13c-4-2-8-3-12-3s-8 1-12 3z" fill="#1f3f3f"/><path d="M21 21h22v3H21z" fill="#f0c43a"/><circle cx="27.5" cy="32" r="3.2" fill="none" stroke="#2a1a14" stroke-width="1.4"/><circle cx="36.5" cy="32" r="3.2" fill="none" stroke="#2a1a14" stroke-width="1.4"/><path d="M30.7 32h2.6" stroke="#2a1a14" stroke-width="1.4"/><path d="M27 38q5 3 10 0" fill="none" stroke="#2a1a14" stroke-width="1.5" stroke-linecap="round"/><path d="M28 40c0 6 2 8 4 8s4-2 4-8" fill="#ddd"/></symbol>
+<symbol id="i-princess" viewBox="0 0 64 64"><path d="M15 62c1-12 7-19 17-19s16 7 17 19z" fill="#f28ab4"/><path d="M24 44q8 8 16 0" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M17 40c-4-14 2-28 15-28s19 14 15 28c-2-6-4-10-6-12H23c-2 2-4 6-6 12z" fill="#e0a84a"/><circle cx="32" cy="31" r="10" fill="#fbe3d0"/><path d="M22 26c2-8 7-11 10-11s8 3 10 11c-4-3-7-5-10-5s-6 2-10 5z" fill="#e0a84a"/><path d="M23 14l3 6 6-8 6 8 3-6v8H23z" fill="#f0c43a"/><circle cx="32" cy="15" r="2" fill="#c4304f"/><circle cx="28" cy="32" r="1.7" fill="#2a1a14"/><circle cx="36" cy="32" r="1.7" fill="#2a1a14"/><circle cx="25.5" cy="35.5" r="2" fill="#f28ab4" opacity=".6"/><circle cx="38.5" cy="35.5" r="2" fill="#f28ab4" opacity=".6"/><path d="M29.5 37q2.5 2 5 0" fill="none" stroke="#c4304f" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </defs></svg>
 <section id="lobby">
   <div class="hero" id="hero">
@@ -111,13 +110,14 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <ul id="plist"></ul>
       <div class="row"><button class="btn" id="joinBtn" data-a="join">参加する</button><button class="btn" id="cpuBtn" data-a="addcpu">CPUを追加</button></div>
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
-      <p class="hint">2〜6人。好意のしるし（♥）を先に集めた人の勝ち：2人は6個、3人は5個、4人は4個、5〜6人は3個。CPUは最初に参加した人のスマホが動かします。</p>
+      <p class="hint">2〜4人。好意のしるし（♥）を先に集めた人の勝ち。ラウンドに勝つたびにゴブレット、最後の1位にはさらに2個・2位に1個。CPUは最初に参加した人のスマホが動かします。</p>
+      <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 40</p>
+      <p class="hint" style="text-align:end" id="dver">ver 41</p>
     </div>
     <div class="box">
-      <h2 style="font-size:22px">カード（全21枚）</h2>
-      <p class="hint">自分の番：山札から1枚引いて、2枚のうち1枚を出して効果を使う。山札がなくなったら、残っている人のうち手札の数字がいちばん大きい人がラウンドの勝ち。</p>
+      <h2 style="font-size:22px">カード（全16枚）</h2>
+      <p class="hint">自分の番：山札から1枚引いて、2枚のうち1枚を出して効果を使う。山札がなくなったら、残っている人のうち手札の数字がいちばん大きい人がラウンドの勝ち（同じなら、出したカードの合計が大きい人）。</p>
       <div id="cardList"></div>
     </div>
     <div class="box" id="artBox" hidden>
@@ -249,6 +249,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .guess{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
 .guess button{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:13px}
 .guess .tc{width:74px;height:104px}
+.optl{display:grid;gap:8px;margin:8px 0}.optl label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}.optl select{max-width:62%}
 .res{width:100%;border-collapse:collapse;margin:10px 0}.res td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 .res .w{color:var(--red);font-weight:800}
 .vs{display:flex;gap:14px;align-items:center;justify-content:center}.vs .tc.lg{width:min(38vw,170px)}
@@ -340,27 +341,25 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script>
+<script src="avatar3d.js?v=41"></script><script src="common.js?v=41"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-// カード（2019年版の21枚構成）。名前・説明文はこのサイト用のオリジナル
+// カード（元祖の日本版・16枚構成）。説明文はこのサイト用の書きおこし
 const C={
- spy:{v:0,n:'スパイ',c:'#3b4a5c',k:2,d:'出しても効果はない。ラウンドの終わりに生き残っていて、スパイを出した（捨てた）のが自分だけなら、♥をもう1つもらえる。'},
- guard:{v:1,n:'衛兵',c:'#7a6a4f',k:6,d:'相手を1人選び、衛兵以外のカードを1つ言い当てる。当たればその相手は脱落。'},
- priest:{v:2,n:'僧侶',c:'#4f6487',k:2,d:'相手を1人選び、その手札をこっそり見る。'},
- baron:{v:3,n:'男爵',c:'#654676',k:2,d:'相手を1人選び、手札をこっそり見せ合う。数字が小さいほうが脱落（同じなら何も起きない）。'},
- maid:{v:4,n:'侍女',c:'#3f8070',k:2,d:'次の自分の番まで、ほかの人のカードの対象にならない。'},
- prince:{v:5,n:'王子',c:'#3a64a0',k:2,d:'自分を含めて1人選ぶ。その人は手札を捨てて1枚引き直す。捨てたのが姫なら脱落。'},
- chan:{v:6,n:'宰相',c:'#86672a',k:2,d:'山札から2枚引き、手元の3枚から1枚だけ残す。残りの2枚は山札の下へ。'},
- king:{v:7,n:'国王',c:'#a5762a',k:1,d:'相手を1人選び、手札を交換する。'},
- countess:{v:8,n:'伯爵夫人',c:'#a33c59',k:1,d:'手札に王子か国王があるときは、必ずこのカードを出す。ほかのときに出しても効果はない。'},
- princess:{v:9,n:'姫',c:'#c4466e',k:1,d:'このカードを出したり捨てたりすると、その時点で脱落。'}
+ soldier:{v:1,n:'兵士',c:'#8a6a3a',k:5,d:'相手を1人選び、兵士以外のカードを1つ言い当てる。当たればその相手は脱落。'},
+ clown:{v:2,n:'道化',c:'#7a4a9a',k:2,d:'相手を1人選び、その手札をこっそり見る。'},
+ knight:{v:3,n:'騎士',c:'#3a6aa0',k:2,d:'相手を1人選び、手札をこっそり見せ合う。数字が小さいほうが脱落（同じなら何も起きない）。'},
+ monk:{v:4,n:'僧侶',c:'#3f8a6a',k:2,d:'次の自分の番まで、ほかの人のカードの対象にならない。'},
+ wizard:{v:5,n:'魔術師',c:'#4a4ab0',k:2,d:'自分を含めて1人選ぶ。その人は手札を捨てて1枚引き直す。捨てたのが姫なら脱落。'},
+ general:{v:6,n:'将軍',c:'#a04a3a',k:1,d:'相手を1人選び、手札を交換する。'},
+ minister:{v:7,n:'大臣',c:'#2a6a6a',k:1,d:'出しても効果はない。ただし、大臣と一緒に持っているもう1枚との合計が12以上になったら、その時点で脱落。'},
+ princess:{v:8,n:'姫',c:'#c4466e',k:1,d:'このカードを出したり捨てたりすると、その時点で脱落。'}
 };
 const ORDER=Object.keys(C);
-const NEEDT=['guard','priest','baron','prince','king'];
-const GOAL={2:6,3:5,4:4,5:3,6:3};
-const MAXP=6;
+const NEEDT=['soldier','clown','knight','wizard','general'];
+const GOAL={2:7,3:5,4:4};
+const MAXP=4;
 const POS={1:['T'],2:['TL','TR'],3:['L','T','R'],4:['L','TL','TR','R'],5:['L','TL','T','TR','R']};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',resSeen='',shownPeek='',resetArm=0,showRules=false;
@@ -393,16 +392,17 @@ const alive=st=>st.players.filter(p=>!p.out);
 const ev=(st,o)=>{st.ev={id:rid(),...o}};
 const driverId=st=>st.players.find(p=>!p.cpu)?.id;
 function nextIdx(st,i){const n=st.players.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(!st.players[j].out)return j}return i}
-const mustCountess=h=>h.includes('countess')&&(h.includes('prince')||h.includes('king'));
+const mustCountess=h=>false;
+const minBust=h=>h.length>=2&&h.includes('minister')&&h.reduce((a,k)=>a+C[k].v,0)>=12;
 function targetsFor(st,who,card){
  const o=st.players.filter(p=>!p.out&&!p.prot&&p.id!==who).map(p=>p.id);
- return card==='prince'?[...o,who]:o;
+ return card==='wizard'?[...o,who]:o;
 }
 function canActFor(st,who){if(!st||st.phase!=='play'||st.wait)return false;const c=st.players[st.turn];return !!c&&c.id===who&&!c.out}
 const canAct=st=>canActFor(st,me);
-function newLobby(prev){return{phase:'lobby',players:prev?prev.players.map(p=>({id:p.id,name:p.name,cpu:!!p.cpu,av:p.av||null,hand:[],played:[],out:false,prot:false,tokens:0})):[],deck:[],aside:null,faceUp:[],turn:0,round:0,goal:0,log:[],ev:null,peek:null,wait:null,result:null,winner:null,winners:[],gid:'',seq:prev?.seq||0}}
+function newLobby(prev){return{phase:'lobby',opts:prev?.opts||{len:'std',gob:1},players:prev?prev.players.map(p=>({id:p.id,name:p.name,cpu:!!p.cpu,av:p.av||null,hand:[],played:[],out:false,prot:false,tokens:0})):[],deck:[],aside:null,faceUp:[],turn:0,round:0,goal:0,log:[],ev:null,peek:null,wait:null,result:null,winner:null,winners:[],gid:'',seq:prev?.seq||0}}
 function startGame(st){
- const n=st.players.length;st.goal=GOAL[n]||3;st.round=0;st.gid=rid();st.winner=null;st.winners=[];
+ const n=st.players.length,o=st.opts||{};st.goal=o.len==='one'?1:o.len==='short'?Math.max(2,Math.ceil((GOAL[n]||4)/2)):(GOAL[n]||4);st.round=0;st.gid=rid();st.winner=null;st.winners=[];
  st.players.forEach(p=>{p.tokens=0});
  startRound(st,Math.floor(Math.random()*n));
 }
@@ -416,7 +416,8 @@ function startRound(st,first){
  ev(st,{t:'deal',round:st.round});
  beginTurn(st);
 }
-function beginTurn(st){const p=st.players[st.turn];p.prot=false;if(st.deck.length)p.hand.push(st.deck.shift())}
+function beginTurn(st){const p=st.players[st.turn];p.prot=false;if(st.deck.length)p.hand.push(st.deck.shift());
+ if(minBust(p.hand)){const sum=p.hand.reduce((a,k)=>a+C[k].v,0);eliminate(st,p);log(st,`${p.name} は大臣と合わせて${sum}…脱落！`);ev(st,{t:'bust',by:p.id,sum});finish(st)}}
 function eliminate(st,p){p.out=true;p.played.push(...p.hand);p.hand=[];p.prot=false}
 function finish(st){
  if(alive(st).length<=1||!st.deck.length){endRound(st);return}
@@ -431,23 +432,23 @@ function playCard(st,who,i,card,target,guess){
   const tg=targetsFor(st,who,card);
   if(tg.length){if(!tg.includes(target))return null;tp=P(st,target)}
   else target=null;
-  if(card==='guard'&&tp&&(!C[guess]||guess==='guard'))return null;
+  if(card==='soldier'&&tp&&(!C[guess]||guess==='soldier'))return null;
  }else target=null;
  pl.hand.splice(i,1);pl.played.push(card);
  const e={t:'play',by:who,card,target:target||null};
  const a=pl.name,tn=tp?tp.name:'';
- if(NEEDT.includes(card)&&!tp&&card!=='prince'){e.none=true;log(st,`${a}：${C[card].n}（対象がいないので効果なし）`)}
- else if(card==='spy'||card==='countess'){log(st,`${a}：${C[card].n}`)}
- else if(card==='maid'){pl.prot=true;log(st,`${a}：侍女（次の番まで守られる）`)}
+ if(NEEDT.includes(card)&&!tp&&card!=='wizard'){e.none=true;log(st,`${a}：${C[card].n}（対象がいないので効果なし）`)}
+ else if(card==='minister'){log(st,`${a}：大臣`)}
+ else if(card==='monk'){pl.prot=true;log(st,`${a}：僧侶（次の番まで守られる）`)}
  else if(card==='princess'){eliminate(st,pl);log(st,`${a} は姫を手放して脱落…`)}
- else if(card==='guard'){e.guess=guess;e.hit=tp.hand[0]===guess;if(e.hit)eliminate(st,tp);log(st,`${a}：衛兵 → ${tn}に「${C[guess].n}」？ ${e.hit?`当たり！ ${tn} は脱落`:'はずれ'}`)}
- else if(card==='priest'){st.peek={id:rid(),pid:who,target,card:tp.hand[0]};log(st,`${a}：僧侶 → ${tn}の手札をのぞいた`)}
- else if(card==='baron'){const x=pl.hand[0],y=tp.hand[0];e.cards=[x,y];const d=C[x].v-C[y].v;e.lose=d<0?who:d>0?target:null;if(e.lose)eliminate(st,P(st,e.lose));log(st,`${a}：男爵 → ${tn}と勝負。${e.lose?`${nm(st,e.lose)} が脱落`:'引き分け'}`)}
- else if(card==='prince'){const t2=tp||pl;e.target=t2.id;const dc=t2.hand.shift();t2.played.push(dc);e.disc=dc;
-  if(dc==='princess'){eliminate(st,t2);log(st,`${a}：王子 → ${t2.name}は姫を捨てて脱落！`)}
-  else{let c=null;if(st.deck.length)c=st.deck.shift();else{c=st.aside;st.aside=null}if(c)t2.hand.push(c);log(st,`${a}：王子 → ${t2.name}は「${C[dc].n}」を捨てて引き直した`)}}
+ else if(card==='soldier'){e.guess=guess;e.hit=tp.hand[0]===guess;if(e.hit)eliminate(st,tp);log(st,`${a}：兵士 → ${tn}に「${C[guess].n}」？ ${e.hit?`当たり！ ${tn} は脱落`:'はずれ'}`)}
+ else if(card==='clown'){st.peek={id:rid(),pid:who,target,card:tp.hand[0]};log(st,`${a}：道化 → ${tn}の手札をのぞいた`)}
+ else if(card==='knight'){const x=pl.hand[0],y=tp.hand[0];e.cards=[x,y];const d=C[x].v-C[y].v;e.lose=d<0?who:d>0?target:null;if(e.lose)eliminate(st,P(st,e.lose));log(st,`${a}：騎士 → ${tn}と勝負。${e.lose?`${nm(st,e.lose)} が脱落`:'引き分け'}`)}
+ else if(card==='wizard'){const t2=tp||pl;e.target=t2.id;const dc=t2.hand.shift();t2.played.push(dc);e.disc=dc;
+  if(dc==='princess'){eliminate(st,t2);log(st,`${a}：魔術師 → ${t2.name}は姫を捨てて脱落！`)}
+  else{let c=null;if(st.deck.length)c=st.deck.shift();else{c=st.aside;st.aside=null}if(c)t2.hand.push(c);log(st,`${a}：魔術師 → ${t2.name}は「${C[dc].n}」を捨てて引き直した`)}}
  else if(card==='chan'){const got=st.deck.splice(0,2);pl.hand.push(...got);log(st,`${a}：宰相（山札から${got.length}枚引いた）`);if(pl.hand.length>1){st.wait={type:'chan',from:who};ev(st,e);return st}}
- else if(card==='king'){[pl.hand,tp.hand]=[tp.hand,pl.hand];log(st,`${a}：国王 → ${tn}と手札を交換`)}
+ else if(card==='general'){[pl.hand,tp.hand]=[tp.hand,pl.hand];log(st,`${a}：将軍 → ${tn}と手札を交換`)}
  ev(st,e);finish(st);return st;
 }
 function chanKeep(st,who,i){
@@ -459,8 +460,8 @@ function chanKeep(st,who,i){
 function endRound(st){
  const a=alive(st);let win;
  if(a.length===1)win=[a[0].id];
- else{const mx=Math.max(...a.map(p=>C[p.hand[0]]?.v??-1));win=a.filter(p=>(C[p.hand[0]]?.v??-1)===mx).map(p=>p.id)}
- const spies=a.filter(p=>p.played.includes('spy'));const spy=spies.length===1?spies[0].id:null;
+ else{const mx=Math.max(...a.map(p=>C[p.hand[0]]?.v??-1));let t=a.filter(p=>(C[p.hand[0]]?.v??-1)===mx);if(t.length>1){const ps=p=>p.played.reduce((s,k)=>s+C[k].v,0),m2=Math.max(...t.map(ps));t=t.filter(p=>ps(p)===m2)}win=t.map(p=>p.id)}
+ const spy=null;
  win.forEach(id=>P(st,id).tokens++);if(spy)P(st,spy).tokens++;
  st.result={id:rid(),round:st.round,winners:win,spy,last:a.length===1,hands:a.map(p=>[p.id,p.hand[0]||null]),aside:st.aside};
  log(st,`ラウンド${st.round}：${win.map(id=>nm(st,id)).join('・')} の勝ち${spy?`（スパイで${nm(st,spy)}に♥+1）`:''}`);
@@ -505,13 +506,13 @@ function capOf(st,e){
  const tn=e.target?nm(st,e.target):'';
  if(e.none)return `${C[e.card].n}：対象がいない`;
  switch(e.card){
-  case 'guard':return `${tn}に「${C[e.guess].n}」？`;
-  case 'priest':return `${tn}の手札をのぞく`;
-  case 'baron':return `${tn}と勝負！`;
-  case 'maid':return '次の番まで守られる';
-  case 'prince':return e.disc==='princess'?`${tn}は姫を捨てて脱落！`:`${tn}は手札を捨てて引き直し`;
+  case 'soldier':return `${tn}に「${C[e.guess].n}」？`;
+  case 'clown':return `${tn}の手札をのぞく`;
+  case 'knight':return `${tn}と勝負！`;
+  case 'monk':return '次の番まで守られる';
+  case 'wizard':return e.disc==='princess'?`${tn}は姫を捨てて脱落！`:`${tn}は手札を捨てて引き直し`;
   case 'chan':return '山札から2枚引く';
-  case 'king':return `${tn}と手札を交換`;
+  case 'general':return `${tn}と手札を交換`;
   case 'princess':return '姫を手放して脱落…';
   default:return C[e.card].n+'（効果なし）';
  }
@@ -522,16 +523,18 @@ function detect(){
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
   if(e.t==='deal')fx({cap:`ラウンド ${e.round}`,who:'カードを配ります',cls:'turn',ms:1300});
+  else if(e.t==='bust'){fx({who:nm(st,e.by),card:'minister',cap:`合計${e.sum}…大臣で脱落！`,cls:'boom',ms:1600});react(e.by,'r-boom',1400)}
   else if(e.t==='play'){
    fx({who:nm(st,e.by),card:e.card,cap:capOf(st,e),ms:1500});react(e.by,'r-hop',900);
-   if(e.card==='guard'&&!e.none){fx({cap:e.hit?`当たり！ ${nm(st,e.target)} 脱落`:'はずれ…',cls:e.hit?'boom':'stamp',sparks:e.hit,ms:1300});if(e.hit)react(e.target,'r-boom',1400)}
-   if(e.card==='baron'&&!e.none){const mine=e.by===me||e.target===me;
+   if(e.card==='soldier'&&!e.none){fx({cap:e.hit?`当たり！ ${nm(st,e.target)} 脱落`:'はずれ…',cls:e.hit?'boom':'stamp',sparks:e.hit,ms:1300});if(e.hit)react(e.target,'r-boom',1400)}
+   if(e.card==='knight'&&!e.none){const mine=e.by===me||e.target===me;
     fx({html:mine?`<div class="vs">${tc(e.cards[0],'lg')}${tc(e.cards[1],'lg')}</div>`:'',who:mine?`${nm(st,e.by)}　vs　${nm(st,e.target)}`:'',cap:e.lose?`${nm(st,e.lose)} 脱落`:'引き分け',cls:e.lose?'boom':'stamp',ms:mine?2200:1300});if(e.lose)react(e.lose,'r-boom',1400)}
-   if(e.card==='king'&&!e.none&&(e.by===me||e.target===me))fx({cap:'手札が入れかわった！',cls:'stamp',ms:1000});
+   if(e.card==='general'&&!e.none&&(e.by===me||e.target===me))fx({cap:'手札が入れかわった！',cls:'stamp',ms:1000});
   }
  }}
  const r=st.result;
- if(r&&r.id!==seenRes){seenRes=r.id;if(!init)fx({cap:`ラウンド${r.round} 終了`,who:r.winners.map(id=>nm(st,id)).join('・')+' の勝ち',cls:'turn',ms:1500})}
+ if(r&&r.id!==seenRes){seenRes=r.id;if(!init){fx({cap:`ラウンド${r.round} 終了`,who:r.winners.map(id=>nm(st,id)).join('・')+' の勝ち',cls:'turn',ms:1500});
+  const g=Math.max(1,Math.min(3,(st.opts&&st.opts.gob)|0||1));if(r.winners.includes(me)&&P(st,me)&&!P(st,me).cpu)Orige.award(st.gid+'r'+r.round,false,g,{bonus:1,cap:3}).then(x=>{if(x.counted)Orige.gobToast(Math.max(0,x.goblets-g),x.goblets,`ラウンド勝利！ ゴブレット+${g}`)}).catch(()=>{})}}
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const won=st.winners.includes(me),mp=P(st,me);
   const others=st.players.filter(p=>!st.winners.includes(p.id)),sec=Math.max(-1,...others.map(p=>p.tokens)),secs=others.filter(p=>p.tokens===sec);
@@ -567,7 +570,10 @@ function render(){
  if(inGame)renderGame();else{renderLobby();closeZoom();prevHand=-1}
  renderOv();
 }
-function renderLobby(){
+function renderOpts(){const el=$('#opts');if(!el)return;const o=S?.opts||{len:'std',gob:1},lock=!S||S.phase!=='lobby'||!P(S,me);
+ const h=`<div class="optl"><label>ゲームの長さ <select data-o="len" ${lock?'disabled':''}>${[['std','ふつう'],['short','短め（半分）'],['one','1ラウンドだけ']].map(([v,l])=>`<option value="${v}" ${o.len===v?'selected':''}>${l}</option>`).join('')}</select></label><label>ラウンドに勝つと ${'<select data-o="gob" '+(lock?'disabled':'')+'>'+[1,2,3].map(v=>`<option value="${v}" ${(o.gob|0)===v?'selected':''}>ゴブレット+${v}</option>`).join('')+'</select>'}</label></div>`;if(el._h!==h){el._h=h;el.innerHTML=h}}
+document.addEventListener('change',e=>{const k=e.target.dataset?.o;if(!k)return;const v=k==='gob'?+e.target.value:e.target.value;act(st=>{if(!st||st.phase!=='lobby'||!P(st,me))return null;st.opts={len:'std',gob:1,...(st.opts||{}),[k]:v};return st})});
+function renderLobby(){renderOpts();
  const ps=S?.players||[],joined=ps.some(p=>p.id===me);
  $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${esc(p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
  const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
@@ -606,7 +612,7 @@ function renderGame(){
  $('#log').innerHTML=st.log.slice(-2).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
  setHtml($('#myName'),my?`<i class="avs${rcls(my.id)}" style="display:inline-flex;font-style:normal;position:relative">${avS(my.av,30,my.name)}${my.prot?'<i class="shield">🛡</i>':''}</i><span>${esc(my.name+(my.out?'（脱落）':''))}</span>${hearts(my.tokens,st.goal)}<span id="myPlayed">${my.played.map(x=>chip(x)).join('')}</span>`:'観戦中');
  const mine=canAct(st);
- $('#hint').textContent=!my?'次のゲームから参加できます':my.out?'このラウンドは観戦中':mine?(mustCountess(my.hand)?'王子か国王があるので伯爵夫人を出す決まり':'カードをタップして出す'):'';
+ $('#hint').textContent=!my?'次のゲームから参加できます':my.out?'このラウンドは観戦中':mine?(my.hand.includes('minister')?'大臣：手札の合計が12以上になると脱落！':mustCountess(my.hand)?'王子か国王があるので伯爵夫人を出す決まり':'カードをタップして出す'):'';
  const h=my&&!my.out?my.hand:[];
  const grew=prevHand>=0&&h.length>prevHand,newI=grew?h.length-1:-1;prevHand=h.length;
  const lock=i=>mine&&mustCountess(h)&&h[i]!=='countess';
@@ -650,7 +656,7 @@ function renderOv(){
     html=`<h2>「${C[pick.card].n}」をだれに？</h2><div class="list">${tg.map(id=>`<button class="btn" data-a="tgt" data-v="${esc(id)}">${id===me?'自分':esc(nm(st,id))}</button>`).join('')}</div>${tg.length?'':'<p>対象にできる人がいません（みんな侍女で守られている）。効果なしで出しますか？</p><button class="btn go" data-a="tgt" data-v="" style="width:100%">効果なしで出す</button>'}<button class="btn" data-a="cancel" style="width:100%;margin-top:10px">やめる</button>`;
    }else{
     key='pg';
-    html=`<h2>${esc(nm(st,pick.target))} の手札は？</h2><p>当たれば脱落。衛兵は言えません。</p><div class="guess">${ORDER.filter(k=>k!=='guard').map(k=>`<button data-a="guess" data-v="${k}">${tc(k)}</button>`).join('')}</div><button class="btn" data-a="cancel" style="width:100%">やめる</button>`;
+    html=`<h2>${esc(nm(st,pick.target))} の手札は？</h2><p>当たれば脱落。兵士は言えません。</p><div class="guess">${ORDER.filter(k=>k!=='soldier').map(k=>`<button data-a="guess" data-v="${k}">${tc(k)}</button>`).join('')}</div><button class="btn" data-a="cancel" style="width:100%">やめる</button>`;
    }
   }else if(st.phase==='round'&&st.result&&resSeen!==st.result.id){key='res'+st.result.id;html=resultHtml(st)+`<div class="list"><button class="btn go" data-a="next">次のラウンドへ</button><button class="btn" data-a="resX">盤面を見る</button></div>`}
   else if(st.phase==='over'&&overSeen!==st.gid){
@@ -695,7 +701,7 @@ document.addEventListener('click',e=>{
   pick={i,card,step:'target'};
   if(NEEDT.includes(card))renderOv();else doPlay(null,null);
  }
- else if(a==='tgt'){if(!pick)return;const v=b.dataset.v||null;pick.target=v;if(pick.card==='guard'&&v){pick.step='guess';renderOv()}else doPlay(v,null)}
+ else if(a==='tgt'){if(!pick)return;const v=b.dataset.v||null;pick.target=v;if(pick.card==='soldier'&&v){pick.step='guess';renderOv()}else doPlay(v,null)}
  else if(a==='guess'){if(pick)doPlay(pick.target,b.dataset.v)}
  else if(a==='cancel'){pick=null;renderOv()}
  else if(a==='keep'){const i=+b.dataset.i;act(st=>chanKeep(st,me,i))}
@@ -726,7 +732,7 @@ function known(st,bot,tid){
  const k=KNOW[bot.id]?.[tid],tp=P(st,tid);if(!k||!tp||tp.out||k.r!==st.gid+st.round)return null;
  if(tp.played.length===k.n)return k.card;
  // 相手がカードを1枚出したあと：出したのが覚えていたカードでなければ、まだ持っている
- if(tp.played.length===k.n+1&&tp.played[k.n]!==k.card&&tp.played[k.n]!=='prince'&&tp.played[k.n]!=='king'&&tp.played[k.n]!=='chan')return k.card;
+ if(tp.played.length===k.n+1&&tp.played[k.n]!==k.card&&tp.played[k.n]!=='wizard'&&tp.played[k.n]!=='general'&&tp.played[k.n]!=='chan')return k.card;
  return null;
 }
 function unseen(st,bot){
@@ -740,27 +746,29 @@ function botChoose(st,bot){
  const opts=h.map((k,i)=>({k,i})).filter(o=>o.k!=='princess');
  const tg=c=>targetsFor(st,bot.id,c).filter(id=>id!==bot.id);
  const other=o=>h[1-o.i];
- // 確実に当てられる衛兵
- const g=opts.find(o=>o.k==='guard');
- if(g){for(const id of tg('guard')){const c=known(st,bot,id);if(c&&c!=='guard')return{i:g.i,target:id,guess:c}}}
- // 勝てる男爵
- const ba=opts.find(o=>o.k==='baron');
- if(ba){const mv=C[other(ba)].v;for(const id of tg('baron')){const c=known(st,bot,id);if(c&&C[c].v<mv)return{i:ba.i,target:id}}if(mv>=7&&tg('baron').length&&Math.random()<.6){const ts=tg('baron');return{i:ba.i,target:ts[Math.floor(Math.random()*ts.length)]}}}
- // 姫を持っていそうな相手に王子
- const pr=opts.find(o=>o.k==='prince');
- if(pr){for(const id of tg('prince'))if(known(st,bot,id)==='princess')return{i:pr.i,target:id}}
- // 手元が強いなら侍女で守る
- const md=opts.find(o=>o.k==='maid');if(md&&C[other(md)].v>=6)return{i:md.i};
- // それ以外は基本的に弱いほうを出す（国王で姫を渡さない、王子で自分を狙わない）
- let pool=opts.filter(o=>!(o.k==='king'&&other(o)==='princess'));if(!pool.length)pool=opts;
+ // 確実に当てられる兵士
+ const g=opts.find(o=>o.k==='soldier');
+ if(g){for(const id of tg('soldier')){const c=known(st,bot,id);if(c&&c!=='soldier')return{i:g.i,target:id,guess:c}}}
+ // 勝てる騎士
+ const ba=opts.find(o=>o.k==='knight');
+ if(ba){const mv=C[other(ba)].v;for(const id of tg('knight')){const c=known(st,bot,id);if(c&&C[c].v<mv)return{i:ba.i,target:id}}if(mv>=6&&tg('knight').length&&Math.random()<.6){const ts=tg('knight');return{i:ba.i,target:ts[Math.floor(Math.random()*ts.length)]}}}
+ // 姫を持っていそうな相手に魔術師
+ const pr=opts.find(o=>o.k==='wizard');
+ if(pr){for(const id of tg('wizard'))if(known(st,bot,id)==='princess')return{i:pr.i,target:id}}
+ // 大臣は早めに手放す（次に5以上を引くと脱落するので）
+ const mi=opts.find(o=>o.k==='minister');if(mi&&st.deck.length>2&&C[other(mi)].v<=4&&Math.random()<.75)return{i:mi.i};
+ // 手元が強いなら僧侶で守る
+ const md=opts.find(o=>o.k==='monk');if(md&&C[other(md)].v>=6)return{i:md.i};
+ // それ以外は基本的に弱いほうを出す（将軍で姫を渡さない、魔術師で自分を狙わない）
+ let pool=opts.filter(o=>!(o.k==='general'&&other(o)==='princess'));if(!pool.length)pool=opts;
  pool.sort((a,b)=>C[a.k].v-C[b.k].v);
  const o=pool[Math.random()<.85?0:pool.length-1];
  const res={i:o.i};
  if(NEEDT.includes(o.k)){
   const ts=tg(o.k);
   if(ts.length)res.target=ts[Math.floor(Math.random()*ts.length)];
-  else if(o.k==='prince')res.target=bot.id;
-  if(o.k==='guard'&&res.target){const kn=known(st,bot,res.target);if(kn&&kn!=='guard')res.guess=kn;else{const cnt=unseen(st,bot);const ks=ORDER.filter(k=>k!=='guard'&&cnt[k]>0);let tot=ks.reduce((s,k)=>s+cnt[k],0),r=Math.random()*tot;res.guess=ks.find(k=>(r-=cnt[k])<0)||'priest'}}
+  else if(o.k==='wizard')res.target=bot.id;
+  if(o.k==='soldier'&&res.target){const kn=known(st,bot,res.target);if(kn&&kn!=='soldier')res.guess=kn;else{const cnt=unseen(st,bot);const ks=ORDER.filter(k=>k!=='soldier'&&cnt[k]>0);let tot=ks.reduce((s,k)=>s+cnt[k],0),r=Math.random()*tot;res.guess=ks.find(k=>(r-=cnt[k])<0)||'clown'}}
  }
  return res;
 }
@@ -931,7 +939,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='40')$('#dver').textContent='ver 40（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='41')$('#dver').textContent='ver 41（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('ll_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

@@ -24,6 +24,8 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .hint{color:var(--mute);font-size:14px;margin:6px 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pc .su{line-height:.82;bottom:3px}
+.st small{white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 
@@ -106,7 +108,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <h2 style="font-size:20px;margin-top:14px">ルール設定</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 40</p>
+      <p class="hint" style="text-align:end" id="dver">ver 41</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -353,7 +355,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script>
+<script src="avatar3d.js?v=41"></script><script src="common.js?v=41"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -658,7 +660,7 @@ function renderGame(){
   const [x,y]=seatXY(k,others.length),turn=live&&p.id===cur?.id,i=st.players.indexOf(p);
   const note=p.out?'退場':turn?'考え中…':p.last;
   const hole=show&&!p.folded&&!p.out?`<span class="hole">${p.hand.map(c=>tc(c)).join('')}</span>`:(!p.out&&!p.folded&&p.hand.length&&st.phase!=='lobby'?`<span class="hole">${p.hand.map(()=>'<div class="pc back"></div>').join('')}</span>`:'');
-  return `<div class="st ${turn?'turn':''} ${p.folded&&!p.out?'fold':''} ${p.out?'out':''} ${winIds.has(p.id)?'win':''}" style="left:${x}%;top:${y}%"><span class="av avs${rcls(p.id)}${winIds.has(p.id)?' r-win':''}">${avS(p.av,42,p.name)}${i===st.dealer&&!p.out?'<span class="dbtn">D</span>':''}</span><b>${esc(p.name)}</b><span class="chips">${p.chips}</span><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${hole}${p.bet?`<span class="bet">${CHIP}${p.bet}</span>`:''}</div>`;
+  return `<div class="st ${turn?'turn':''} ${p.folded&&!p.out?'fold':''} ${p.out?'out':''} ${winIds.has(p.id)?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${winIds.has(p.id)?' r-win':''}">${avS(p.av,42,p.name)}${i===st.dealer&&!p.out?'<span class="dbtn">D</span>':''}</span><b>${esc(p.name)}</b><span class="chips">${p.chips}</span><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${hole}${p.bet?`<span class="bet">${CHIP}${p.bet}</span>`:''}</div>`;
  }).join(''));
  let tx='';
  if(st.over)tx=`ゲーム終了：${esc(nm(st,st.rank[0]))} の勝ち！`;

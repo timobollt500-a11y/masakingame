@@ -24,6 +24,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .hint{color:var(--mute);font-size:14px;margin:6px 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.st small{white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 
@@ -115,7 +116,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">3〜8人。勝った人（犯人側なら、たくらみ仲間も）にゴブレット2個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 40</p>
+      <p class="hint" style="text-align:end" id="dver">ver 41</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全32枚）</h2>
@@ -334,7 +335,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script>
+<script src="avatar3d.js?v=41"></script><script src="common.js?v=41"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -582,7 +583,7 @@ function renderGame(){
   const waiting=w&&w.ids.includes(p.id)&&w.picks[p.id]===undefined;
   const note=waiting?'えらび中…':turn?'番':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'');
   const win=st.phase==='over'&&st.winners.includes(p.id);
-  return `<div class="st ${turn?'turn':''} ${c?'':'empty'} ${win?'win':''}" data-pid="${esc(p.id)}" style="left:${x}%;top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc${bump}">${c}</span></span><b>${esc(p.name)}</b>${p.plot?'<span class="plotb">たくらみ</span>':''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
+  return `<div class="st ${turn?'turn':''} ${c?'':'empty'} ${win?'win':''}" data-pid="${esc(p.id)}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc${bump}">${c}</span></span><b>${esc(p.name)}</b>${p.plot?'<span class="plotb">たくらみ</span>':''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
  }).join(''));
  st.players.forEach(p=>prevCnt[p.id]=p.hand.length);
  let tx='';
@@ -899,7 +900,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='40')$('#dver').textContent='ver 40（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='41')$('#dver').textContent='ver 41（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hn_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

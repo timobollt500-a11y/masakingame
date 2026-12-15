@@ -516,6 +516,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     let after = before, counted = false, got = [];
     await db.ref('users/' + uid).transaction(p => {
       if (!p) return p;
+      if (gs.bonus) { if (p.lastBonus === gameId) { after = p.goblets | 0; return } counted = true; p.lastBonus = gameId; p.goblets = (p.goblets | 0) + gain; after = p.goblets; return p }
       if (p.lastGame === gameId) { after = p.goblets | 0; return }
       counted = true;
       p.games = (p.games | 0) + 1; p.lastGame = gameId;
@@ -927,9 +928,10 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
         <button type="button" class="pull p10" id="ga10"><i>ウルトラレア以上1つ確定</i><b>10連</b><span>${GOBLET}×${COST10}</span></button></div>
       <div class="foot"><button type="button" class="close" id="gaX">もどる</button></div></div>`;
     document.body.appendChild(o);
+    try { window.MKBGM && MKBGM.setMode('gacha') } catch (e) { }
     const upd = () => { o.querySelector('#gaG').innerHTML = GOBLET + ' ' + (profile ? profile.goblets : 0); o.querySelector('#ga1').disabled = !profile || profile.goblets < GACHA_COST; o.querySelector('#ga10').disabled = !profile || profile.goblets < COST10 };
     upd(); subs.add(upd); const unsub = () => subs.delete(upd);
-    o.querySelector('#gaX').onclick = () => { unsub && unsub(); o.remove() };
+    o.querySelector('#gaX').onclick = () => { unsub && unsub(); o.remove(); try { window.MKBGM && MKBGM.setMode('home') } catch (e) { } };
     o.querySelector('#gaRate').onclick = () => {
       const t = W8(), byR = {}; GACHA.forEach(g => { const r = find(listOf2(g[0]), g[1]).gacha; byR[r] = (byR[r] || 0) + g[2] });
       const r = document.createElement('div'); r.className = 'rates';
@@ -1099,7 +1101,7 @@ void main(){
   }
 
   return {
-    VERSION: '40', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '41', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

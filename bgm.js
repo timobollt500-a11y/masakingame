@@ -14,18 +14,71 @@
     { bass: 33, pad: [49, 52, 55, 58], arp: [61, 64, 67, 70, 69, 67, 64, 61] },        // A7(♭9)
     { bass: 38, pad: [50, 53, 56, 62], arp: [62, 65, 68, 74, 73, 68, 65, 62] }         // Dm（♭5の不協和で頭に戻る）
   ];
-  let ctx = null, master = null, rev = null, timer = null, nextLoop = 0, on = false;
+  let ctx = null, master = null, rev = null, timer = null, nextLoop = 0, on = false, mode = 'home', home = null, gacha = null;
+  // ガチャ画面のBGM「光」：Cリディアンのきらきらしたループ（グロッケン・やわらかいパッド・ハープ・高いきらめき）
+  const GB = 60 / 92, GBAR = GB * 4, GLOOP = GBAR * 8;
+  const GBARS = [
+    { bass: 36, pad: [55, 59, 64, 66], arp: [72, 76, 79, 83, 86, 83, 79, 76] },   // Cmaj7(#11)
+    { bass: 38, pad: [57, 62, 66, 69], arp: [74, 78, 81, 86, 85, 81, 78, 74] },   // D/C の明るさ
+    { bass: 33, pad: [55, 60, 64, 71], arp: [69, 72, 76, 79, 83, 79, 76, 72] },   // Am9
+    { bass: 29, pad: [57, 60, 64, 71], arp: [65, 69, 72, 76, 79, 83, 79, 76] },   // Fmaj7(#11)
+    { bass: 40, pad: [55, 59, 64, 67], arp: [76, 79, 83, 88, 86, 83, 79, 76] },   // Cmaj7/E
+    { bass: 41, pad: [57, 60, 64, 67], arp: [77, 81, 84, 88, 91, 88, 84, 81] },   // Fmaj9
+    { bass: 38, pad: [57, 60, 65, 69], arp: [74, 77, 81, 84, 88, 84, 81, 77] },   // Dm9
+    { bass: 43, pad: [55, 59, 62, 67], arp: [79, 83, 86, 91, 88, 86, 83, 79] }    // G（光が満ちてCへ戻る）
+  ];
 
   function impulse(sec) {
     const n = ctx.sampleRate * sec, b = ctx.createBuffer(2, n, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6) }
     return b;
   }
+  function bus(sec, wetv) {
+    const m = ctx.createGain(); m.gain.value = 0; m.connect(ctx.destination);
+    const r = ctx.createConvolver(); r.buffer = impulse(sec);
+    const wet = ctx.createGain(); wet.gain.value = wetv; r.connect(wet); wet.connect(m);
+    return { m, r };
+  }
   function setup() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
-    rev = ctx.createConvolver(); rev.buffer = impulse(4.5);
-    const wet = ctx.createGain(); wet.gain.value = .55; rev.connect(wet); wet.connect(master);
+    home = bus(4.5, .55); gacha = bus(3.2, .5);
+    master = home.m; rev = home.r;
+  }
+  const use = b => { master = b.m; rev = b.r };
+  // ---- 「光」用の楽器 ----
+  function glock(note, t, vol) {
+    const g = ctx.createGain(); g.connect(master); g.connect(rev);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + 1.6);
+    [[1, 1], [2.76, .28], [5.4, .1]].forEach(([m, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = mid(note) * m; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.7) });
+  }
+  function softpad(note, t, dur, vol) {
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = .4;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .4); g.gain.setValueAtTime(vol, t + dur * .8); g.gain.linearRampToValueAtTime(0, t + dur + 1);
+    g.connect(f); f.connect(master); f.connect(rev);
+    [-9, 0, 8].forEach(dt => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = mid(note); o.detune.value = dt; o.connect(g); o.start(t); o.stop(t + dur + 1.1) });
+  }
+  function harp(note, t, vol) {
+    const g = ctx.createGain(); g.connect(master); g.connect(rev);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + 2.2);
+    [[1, 1], [2, .5], [3, .2], [4, .1]].forEach(([m, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = mid(note) * m; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + 2.3) });
+  }
+  function sparkle(t) {
+    const n = 96 + Math.floor(Math.random() * 12), g = ctx.createGain(); g.connect(master); g.connect(rev);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.025, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + .5);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = mid(n); o.connect(g); o.start(t); o.stop(t + .55);
+  }
+  function lightLoop(t0) {
+    GBARS.forEach((b, i) => {
+      const t = t0 + i * GBAR;
+      b.pad.forEach(n => softpad(n, t, GBAR, .022));
+      softpad(b.bass, t, GBAR, .035); softpad(b.bass + 12, t, GBAR, .012);
+      b.arp.forEach((n, k) => harp(n - 12, t + k * GB / 2, k % 4 === 0 ? .06 : .04));
+      // グロッケンのメロディ（光がさしこむように上がっていく）
+      [0, 3, 5, 6].forEach((k, j) => glock(b.arp[(k + i) % 8] + (j === 3 ? 12 : 0), t + k * GB / 2 + GB * 2, .05));
+      for (let k = 0; k < 6; k++) sparkle(t + Math.random() * GBAR);
+    });
+    // 4小節ごとに、高い鐘で区切る
+    [0, 4].forEach(i => glock(96, t0 + i * GBAR, .04));
   }
   // ストリングス：少しずらした鋸波を重ね、ゆっくり立ち上がる
   function strings(note, t, dur, vol) {
@@ -74,18 +127,28 @@
       if (i === 3 || i === 7) piano(b.arp[0] + 25, t + BEAT * 3.5, .05); // ときどき高いところに半音ずれた音
     });
   }
-  function tick() { while (nextLoop < ctx.currentTime + 2) { schedule(nextLoop); nextLoop += LOOP } }
+  function tick() { while (nextLoop < ctx.currentTime + 2) { if (mode === 'gacha') { use(gacha); lightLoop(nextLoop); nextLoop += GLOOP } else { use(home); schedule(nextLoop); nextLoop += LOOP } } }
+  const level = () => mode === 'gacha' ? 1.6 : 2.0;
+  // 曲を切りかえる：今の曲をすっと消して、次の曲をすぐ鳴らす
+  function setMode(m) {
+    if (m === mode) return; mode = m;
+    if (!ctx || !timer) return;
+    const now = ctx.currentTime, a = mode === 'gacha' ? gacha : home, b = mode === 'gacha' ? home : gacha;
+    b.m.gain.cancelScheduledValues(now); b.m.gain.setTargetAtTime(0, now, .25);
+    a.m.gain.cancelScheduledValues(now); a.m.gain.setTargetAtTime(level(), now + .2, .5);
+    nextLoop = now + .25; tick();
+  }
   function start() {
     if (!ctx) setup();
     if (ctx.state !== 'running') ctx.resume();
     if (timer) return;
     nextLoop = ctx.currentTime + .1; tick(); timer = setInterval(tick, 500);
-    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(2.0, ctx.currentTime, .8);
+    const a = mode === 'gacha' ? gacha : home; a.m.gain.cancelScheduledValues(ctx.currentTime); a.m.gain.setTargetAtTime(level(), ctx.currentTime, .8);
   }
   function stop() {
     if (!ctx || !timer) return;
     clearInterval(timer); timer = null;
-    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, .3);
+    [home, gacha].forEach(b => { b.m.gain.cancelScheduledValues(ctx.currentTime); b.m.gain.setTargetAtTime(0, ctx.currentTime, .3) });
     setTimeout(() => { if (!timer) ctx.suspend() }, 1500);
   }
   // ボタン
@@ -119,5 +182,5 @@
   // 音が出せる状態なら（前にこのサイトで音を出したことがある等）、さわる前から流しはじめる
   if (want()) { try { setup(); ctx.resume().then(() => { if (ctx.state === 'running' && !timer) { on = true; show(); start() } }).catch(() => { }) } catch (e) { } }
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume() });
-  window.MKBGM = { start, stop, _schedule: schedule };
+  window.MKBGM = { start, stop, setMode, _schedule: schedule };
 })();

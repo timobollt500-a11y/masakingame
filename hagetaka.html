@@ -24,6 +24,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .hint{color:var(--mute);font-size:14px;margin:6px 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.st small{white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 
@@ -104,7 +105,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">2〜6人。15回勝負して、得点がいちばん多い人の勝ち。1位にゴブレット2個、2位（3人以上のとき）に1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 40</p>
+      <p class="hint" style="text-align:end" id="dver">ver 41</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -339,7 +340,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script>
+<script src="avatar3d.js?v=41"></script><script src="common.js?v=41"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -519,7 +520,7 @@ function renderGame(){
   const [x,y]=seatXY(k,others.length),done=st.picks[p.id]!==undefined,win=st.phase==='over'&&st.winners.includes(p.id);
   const lv=L?L.plays[p.id]:undefined;
   const note=live?(done?'出した':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'考え中')):'';
-  return `<div class="st ${win?'win':''}" style="left:${x}%;top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="sc${p.score<0?' neg':''}">${p.score}</span></span><b style="color:${colOf(st,p.id)};filter:brightness(1.6)">${esc(p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk ${L.winner===p.id?'w':cnt[lv]>1?'x':''}" title="前の回に出した数字">${lv}</span>`:''}</div>`;
+  return `<div class="st ${win?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="sc${p.score<0?' neg':''}">${p.score}</span></span><b style="color:${colOf(st,p.id)};filter:brightness(1.6)">${esc(p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk ${L.winner===p.id?'w':cnt[lv]>1?'x':''}" title="前の回に出した数字">${lv}</span>`:''}</div>`;
  }).join(''));
  let tx='';
  if(st.phase==='over')tx=`${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！`;
@@ -762,7 +763,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='40')$('#dver').textContent='ver 40（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='41')$('#dver').textContent='ver 41（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hg_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

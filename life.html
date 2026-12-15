@@ -104,7 +104,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜6人（4人がおすすめ、1回50分くらい）。最後の資産が一番多い人の勝ち。ゴブレットは1位20個・2位10個・3位5個・4位3個！CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 40</p>
+      <p class="hint" style="text-align:end" id="dver">ver 41</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -313,7 +313,7 @@ body.ingame{background:#7cc35a}
 .sec{margin:10px 4px 4px;font-weight:800;font-size:13px;color:#2a4a6a;display:flex;align-items:center;gap:6px}
 .sec::before,.sec::after{content:"";flex:1;height:2px;background:#9fc7e6}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.sq{position:relative;min-height:64px;border-radius:10px;background:var(--sc,#fff);border:2px solid rgb(0 0 0/.12);padding:3px 3px 2px;font-size:10px;line-height:1.2;color:#1d1a2e;display:flex;flex-direction:column;gap:1px;overflow:hidden;text-align:left;cursor:pointer}
+.sq{position:relative;min-height:76px;border-radius:10px;background:var(--sc,#fff);border:2px solid rgb(0 0 0/.12);padding:3px 3px 2px;font-size:10px;line-height:1.2;color:#1d1a2e;display:flex;flex-direction:column;gap:1px;overflow:hidden;text-align:left;cursor:pointer}
 .sq .tx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .sq .amt{font-weight:800;font-size:10px}.sq .amt.p{color:#1f7a3a}.sq .amt.m{color:#c0303a}
 .sq.stop{border-color:#e85a4a;border-width:3px}
@@ -403,7 +403,7 @@ body.ingame{background:#7cc35a}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script>
+<script src="avatar3d.js?v=41"></script><script src="common.js?v=41"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1246,7 +1246,7 @@ function openHero(){
 }
 $('#hcam').addEventListener('click',openHero);
 
-{const cv=Orige.VERSION;if(cv&&cv!=='40')$('#dver').textContent='ver 40（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='41')$('#dver').textContent='ver 41（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lf_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

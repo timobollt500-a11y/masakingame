@@ -24,6 +24,8 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .hint{color:var(--mute);font-size:14px;margin:6px 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pc .su{line-height:.82;bottom:3px}
+.st small{white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 
@@ -106,7 +108,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <h2 style="font-size:20px;margin-top:14px">ローカルルール</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 40</p>
+      <p class="hint" style="text-align:end" id="dver">ver 41</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（トランプ52枚＋ジョーカー）</h2>
@@ -354,7 +356,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=40"></script><script src="common.js?v=40"></script>
+<script src="avatar3d.js?v=41"></script><script src="common.js?v=41"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -666,7 +668,7 @@ function renderGame(){
   const o=(st.out||[]).find(z=>z.id===p.id);
   const note=o?(o.t==='win'?`${(st.out.filter(z=>z.t==='win').findIndex(z=>z.id===p.id))+1}抜け`:o.t==='foul'?'反則':'都落ち'):passed?'パス':turn?'番':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'');
   const win=st.phase==='done'&&p.place===1;
-  return `<div class="st ${turn?'turn':''} ${passed?'pass':''} ${o?'gone':''} ${win?'win':''}" style="left:${x}%;top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc">${c}</span></span><b>${esc(p.name)}</b>${p.title?`<span class="ttlb ${tclass(st,p)}">${p.title}</span>`:''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
+  return `<div class="st ${turn?'turn':''} ${passed?'pass':''} ${o?'gone':''} ${win?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc">${c}</span></span><b>${esc(p.name)}</b>${p.title?`<span class="ttlb ${tclass(st,p)}">${p.title}</span>`:''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
  }).join(''));
  let tx='';const w=st.wait;
  if(st.phase==='done')tx=`第${st.game}ゲーム終了`;
@@ -944,7 +946,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='40')$('#dver').textContent='ver 40（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='41')$('#dver').textContent='ver 41（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('df_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
