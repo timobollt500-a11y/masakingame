@@ -485,7 +485,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     }
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, goblets: gb, wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, goblets: gb, points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
     await approvalGate(user);
@@ -708,11 +708,11 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       $('#wTitle').textContent = titleOf(title);
       if (tab === 'title') {
         $('#wExtra').innerHTML = '';
-        $('#wItems').innerHTML = TITLES.map(x => { const lock = !owns(profile.owned, 'title', x); if (lock && x.ach) return `<button type="button" class="it tt lock secret" data-id="${x.id}" aria-pressed="false"><span>？？？</span><span class="lk">実績</span></button>`; return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.ach ? '実績' : x.gacha ? 'ガチャ' : GOBLET + x.g}</span>` : ''}</button>` }).join('');
+        $('#wItems').innerHTML = TITLES.filter(x => !x.gacha || owns(profile.owned, 'title', x)).map(x => { const lock = !owns(profile.owned, 'title', x); if (lock && x.ach) return `<button type="button" class="it tt lock secret" data-id="${x.id}" aria-pressed="false"><span>？？？</span><span class="lk">実績</span></button>`; return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.ach ? '実績' : x.gacha ? 'ガチャ' : GOBLET + x.g}</span>` : ''}</button>` }).join('');
         return;
       }
       const list = listOf(tab);
-      $('#wItems').innerHTML = list.map(x => {
+      $('#wItems').innerHTML = list.filter(x => !x.gacha || owns(profile.owned, tab, x)).map(x => {
         const lock = !owns(profile.owned, tab, x), sample = { ...av, [tab]: x.id };
         if (lock && x.ach) return `<button type="button" class="it lock secret" data-id="${x.id}" aria-pressed="false" aria-label="ひみつのアイテム"><b class="q">？</b><span>？？？</span><span class="lk">実績</span></button>`;
         if (lock && x.gacha === 'SSR') return `<button type="button" class="it lock secret" data-id="${x.id}" aria-pressed="false" aria-label="ひみつのレジェンド"><b class="q">？</b><span>？？？</span><span class="lk">ガチャ</span></button>`;
@@ -823,6 +823,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // 出やすさ：レア70%・激レア18%・ウルトラレア10%・レジェンド2%を、同じランクの中で山分け
   { const SHARE = { N: 70, R: 18, SR: 10, SSR: 2 }, cnt = {}; const L2 = { cloth: CLOTHES, back: BACKS, title: TITLES, pet: PETS, color: COLORS, hat: HATS_ALL, acc: ACCS_ALL, face: FACES_ALL, fx: FXS }, rk = g => find(L2[g[0]], g[1]).gacha;
     GACHA.forEach(g => { cnt[rk(g)] = (cnt[rk(g)] || 0) + 1 }); GACHA.forEach(g => { g[2] = SHARE[rk(g)] / cnt[rk(g)] }) }
+  // ダブったときにもどるポイント（使い道は近日公開）
+  const DUP_PT = { N: 1, R: 10, SR: 20, SSR: 50 };
   const RAR = { N: { n: 'レア', c: '#d08a50' }, R: { n: '激レア', c: '#d9dde6' }, SR: { n: 'ウルトラレア', c: '#f2c75a' }, SSR: { n: 'レジェンド', c: '#ff8ad8' } };
   const GA_CSS = `.gacha{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 40%,rgb(70 46 14/.55),transparent 55%),rgb(8 6 10/.97);overflow:auto;display:grid;place-items:center;padding:16px}
 .gacha .box{width:min(380px,100%);text-align:center;color:#efe4cf}
@@ -865,6 +867,9 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .top b{font-family:"Cinzel",serif;letter-spacing:.3em;color:#c9a45c;font-size:15px}
 .gacha .chip{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid rgb(201 164 92/.6);border-radius:99px;background:#130f16;color:#f2dfae;font-family:"Cinzel",serif;font-size:15px}
 .gacha .chip .ogob{width:18px;height:18px}
+.gacha .tops{display:flex;gap:6px;align-items:center}
+.gacha .chip.pt{position:relative;color:#d9e6ff;border-color:rgb(150 180 230/.5)}.gacha .chip.pt b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:linear-gradient(#a9c4f2,#4f6fa8);color:#0e1424;font-size:11px}
+.gacha .chip.pt small{position:absolute;left:50%;top:100%;translate:-50% 3px;white-space:nowrap;font-size:8px;letter-spacing:.12em;color:#8fa6cc}
 .gacha .bn{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgb(201 164 92/.7);box-shadow:0 18px 40px rgb(0 0 0/.6);aspect-ratio:4/5;max-height:62vh;background:
  radial-gradient(ellipse at 50% 38%,rgb(255 214 120/.55),rgb(140 90 20/.25) 32%,transparent 60%),
  radial-gradient(circle at 18% 70%,#e8434f 0 1.6%,transparent 1.8%),radial-gradient(circle at 84% 58%,#3fa9f5 0 1.4%,transparent 1.6%),radial-gradient(circle at 70% 84%,#f5c33f 0 1.8%,transparent 2%),radial-gradient(circle at 30% 24%,#8f5bf2 0 1.2%,transparent 1.4%),radial-gradient(circle at 88% 22%,#3fd18a 0 1.3%,transparent 1.5%),radial-gradient(circle at 10% 40%,#f58a3f 0 1.2%,transparent 1.4%),
@@ -926,8 +931,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     putCss('gaCss', GA_CSS); putCss('bnCss', BN_CSS);
     const o = document.createElement('div'); o.className = 'gacha'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'ガチャ');
     const pityLeft = () => PITY - ((profile && profile.stat && profile.stat.pity) | 0);
-    const star = (g, sz, cls) => { const x = rewardName(g); const av = { ...(profile ? profile.avatar : DEF_AV), [g[0]]: g[1] }; return `<span class="m ${cls}">${avatar(av, sz, x.n, 0)}</span>` };
-    o.innerHTML = `<div class="gw"><div class="top"><b>GACHA</b><span class="chip" id="gaG"></span></div>
+    const star = (g, sz, cls) => { const x = rewardName(g); const av = { ...DEF_AV, [g[0]]: g[1] }; return `<span class="m ${cls}">${avatar(av, sz, x.n, 0)}</span>` };
+    o.innerHTML = `<div class="gw"><div class="top"><b>GACHA</b><span class="tops"><span class="chip pt" id="gaP" title="ポイント：使い道は近日公開"></span><span class="chip" id="gaG"></span></span></div>
       <div class="bn"><div class="rays"></div><span class="no">シーズン${BANNER.no}</span><span class="new">NEW</span>
         <div class="stars">${star(BANNER.pick[0], 100, '')}${star(BANNER.pick[1], 140, 'c')}${star(BANNER.pick[2], 100, '')}</div>
         <div class="tt"><small>${BANNER.sub}</small><h3>${BANNER.title}</h3><p>${BANNER.lead}</p><span class="pu">PICK UP　金のホールド・きん・にじ</span></div></div>
@@ -937,14 +942,14 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       <div class="foot"><button type="button" class="close" id="gaX">もどる</button></div></div>`;
     document.body.appendChild(o);
     try { window.MKBGM && MKBGM.setMode('gacha') } catch (e) { }
-    const upd = () => { o.querySelector('#gaG').innerHTML = GOBLET + ' ' + (profile ? profile.goblets : 0); o.querySelector('#ga1').disabled = !profile || profile.goblets < GACHA_COST; o.querySelector('#ga10').disabled = !profile || profile.goblets < COST10 };
+    const upd = () => { o.querySelector('#gaP').innerHTML = `<b>P</b> ${profile ? profile.points | 0 : 0}<small>COMING SOON</small>`; o.querySelector('#gaG').innerHTML = GOBLET + ' ' + (profile ? profile.goblets : 0); o.querySelector('#ga1').disabled = !profile || profile.goblets < GACHA_COST; o.querySelector('#ga10').disabled = !profile || profile.goblets < COST10 };
     upd(); subs.add(upd); const unsub = () => subs.delete(upd);
     o.querySelector('#gaX').onclick = () => { unsub && unsub(); o.remove(); try { window.MKBGM && MKBGM.setMode('home') } catch (e) { } };
     o.querySelector('#gaRate').onclick = () => {
       const t = W8(), byR = {}; GACHA.forEach(g => { const r = find(listOf2(g[0]), g[1]).gacha; byR[r] = (byR[r] || 0) + g[2] });
       const r = document.createElement('div'); r.className = 'rates';
       r.innerHTML = `<div class="rb"><h4>提供割合</h4><table>${['SSR', 'SR', 'R', 'N'].map(k => `<tr><td style="color:${RAR[k].c}">${RAR[k].n}</td><td>${(byR[k] / t * 100).toFixed(1)}%</td></tr>`).join('')}</table>
-        <p class="note">10連では、ウルトラレア以上が1つ以上確定します（それまでに出なければ10回目がウルトラレア以上になります）。<br>レジェンドが出ないまま${PITY}回まわすと、次はレジェンド確定です。<br>もう持っている物が出たら、ゴブレット1個がもどります。</p>
+        <p class="note">10連では、ウルトラレア以上が1つ以上確定します（それまでに出なければ10回目がウルトラレア以上になります）。<br>レジェンドが出ないまま${PITY}回まわすと、次はレジェンド確定です。<br>もう持っている物が出たら、ポイントに変わります（レア1・激レア10・ウルトラレア20・レジェンド50）。ポイントの使い道は近日公開！</p>
         <table>${GACHA.map(g => { const x = rewardName(g), k = find(listOf2(g[0]), g[1]).gacha; const own = profile && profile.owned && profile.owned[g[0] + ':' + g[1]]; return `<tr><td><span style="color:${RAR[k].c}">${RAR[k].n}</span>　${k === 'SSR' && !own ? '？？？' : `${esc(x.c)}「${esc(x.n)}」`}</td><td>${(g[2] / t * 100).toFixed(2)}%</td></tr>` }).join('')}</table>
         <div class="foot"><button type="button" class="close">とじる</button></div></div>`;
       r.querySelector('.close').onclick = () => r.remove(); o.appendChild(r);
@@ -960,7 +965,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
         for (let i = 0; i < n; i++) {
           let g = pity + 1 >= PITY ? (L => L[Math.floor(Math.random() * L.length)])(GACHA.filter(x => find(listOf2(x[0]), x[1]).gacha === 'SSR')) : roll(n === 10 && i === 9 && !res.some(r => RK.indexOf(r.r) >= 2) ? 'SR' : '');
           const r = find(listOf2(g[0]), g[1]).gacha, key = g[0] + ':' + g[1], dup = !!p.owned[key];
-          if (dup) p.goblets += 1; else p.owned[key] = true;
+          if (dup) p.points = (p.points | 0) + DUP_PT[r]; else p.owned[key] = true;
           pity = r === 'SSR' ? 0 : pity + 1; res.push({ g, r, dup });
         }
         p.stat.pity = pity; p.stat.gacha = (p.stat.gacha | 0) + n; got = checkAch(p); ok = true; ng = p.goblets; return p;
@@ -973,7 +978,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const showPulls = (res, done) => {
       const sh = document.createElement('div'); sh.className = 'show';
       const best = res.reduce((m, x) => ['N', 'R', 'SR', 'SSR'].indexOf(x.r) > ['N', 'R', 'SR', 'SSR'].indexOf(m) ? x.r : m, 'N');
-      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...(profile ? profile.avatar : DEF_AV), [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
+      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
       let skip = false; const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
       sh.innerHTML = `<button type="button" class="skip">スキップ</button><div id="shBody" style="width:min(420px,100%)"></div><p class="sum" id="shSum"></p><button type="button" class="ok" hidden>OK</button>`;
       o.appendChild(sh); sh.querySelector('.skip').onclick = () => { skip = true };
@@ -985,7 +990,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
           await wait(700); body.querySelector('.cap').classList.add('shake'); await wait(1000);
           body.innerHTML = `<div class="one"><div class="burst" style="--k:${rr.c}"></div><div class="prize"><span class="rar${x.r === 'SSR' ? ' rbw' : ''}" style="color:${rr.c}">${rr.n}</span>${prev(x, 170)}${x.g[0] === 'title' ? '' : `<span class="pn">${esc(nm.n)}</span>`}<span class="pc">${esc(nm.c)}</span></div></div>`;
           try { kin() } catch (e) { }
-          sum.textContent = x.dup ? 'もう持っていたので、ゴブレット1個がもどってきた' : '手に入れた！着せかえで使えます';
+          sum.textContent = x.dup ? `もう持っていたので、${DUP_PT[x.r]}ポイントに変わった` : '手に入れた！着せかえで使えます';
         } else {
           body.innerHTML = `<div class="grid">${res.map((x, i) => `<div class="cell ${x.r}" data-i="${i}"><div class="cap drop r${x.r}" style="--k:${RAR[x.r].c};animation-delay:${i * .08}s"></div></div>`).join('')}</div>`;
           await wait(1200);
@@ -996,7 +1001,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
             await wait(x.r === 'SSR' ? 900 : x.r === 'SR' ? 450 : 180);
           }
           const nNew = res.filter(x => !x.dup).length, nDup = res.length - nNew;
-          sum.textContent = `新しく ${nNew}個 手に入れた` + (nDup ? `・ダブり${nDup}個でゴブレット${nDup}個もどった` : '');
+          const nPt = res.filter(x => x.dup).reduce((t, x) => t + DUP_PT[x.r], 0);
+          sum.textContent = `新しく ${nNew}個 手に入れた` + (nDup ? `・ダブり${nDup}個で${nPt}ポイント` : '');
         }
         sh.querySelector('.skip').hidden = true; ok.hidden = false;
         ok.onclick = () => { sh.remove(); done() };
@@ -1109,7 +1115,7 @@ void main(){
   }
 
   return {
-    VERSION: '43', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '44', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
