@@ -113,7 +113,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜4人。好意のしるし（♥）を先に集めた人の勝ち。ラウンドに勝つたびにゴブレット、最後の1位にはさらに2個・2位に1個。CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 48</p>
+      <p class="hint" style="text-align:end" id="dver">ver 52</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全16枚）</h2>
@@ -253,7 +253,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .res{width:100%;border-collapse:collapse;margin:10px 0}.res td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 .res .w{color:var(--red);font-weight:800}
 .vs{display:flex;gap:14px;align-items:center;justify-content:center}.vs .tc.lg{width:min(38vw,170px)}
-#deck{animation:none!important;cursor:default}
+#deck{animation:none;cursor:default}#deck.can{cursor:pointer;animation:glow 1.1s ease-in-out infinite}#deck.can::after{content:'タップで引く';position:absolute;left:50%;bottom:8px;translate:-50% 0;white-space:nowrap;font-size:11px;font-weight:800;color:#1d1a2e;background:#ffcf3f;border-radius:99px;padding:2px 8px;box-shadow:0 2px 6px rgb(0 0 0/.5)}#deck{position:relative}
 </style>
 <section id="game" hidden>
   <div class="top"><a class="home" href="./" aria-label="masakingameへ戻る">←</a><b>ラブレター</b><span id="roomTag"></span><button class="btn" data-a="rules">カード</button><button class="btn" data-a="reset" id="resetBtn">リセット</button></div>
@@ -341,7 +341,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=48"></script><script src="common.js?v=48"></script>
+<script src="avatar3d.js?v=52"></script><script src="common.js?v=52"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -362,7 +362,7 @@ const GOAL={2:7,3:5,4:4};
 const MAXP=4;
 const POS={1:['T'],2:['TL','TR'],3:['L','T','R'],4:['L','TL','TR','R'],5:['L','TL','T','TR','R']};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',resSeen='',shownPeek='',resetArm=0,showRules=false;
+let resAt=0,botWait=0,fxEnd=0,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',resSeen='',shownPeek='',resetArm=0,showRules=false;
 let KEY='',ART={},artRef=null,ed=null,winStop=null,heroImg=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -398,7 +398,7 @@ function targetsFor(st,who,card){
  const o=st.players.filter(p=>!p.out&&!p.prot&&p.id!==who).map(p=>p.id);
  return card==='wizard'?[...o,who]:o;
 }
-function canActFor(st,who){if(!st||st.phase!=='play'||st.wait)return false;const c=st.players[st.turn];return !!c&&c.id===who&&!c.out}
+function canActFor(st,who){if(!st||st.phase!=='play'||st.wait||st.drawn===false)return false;const c=st.players[st.turn];return !!c&&c.id===who&&!c.out}
 const canAct=st=>canActFor(st,me);
 function newLobby(prev){return{phase:'lobby',opts:prev?.opts||{len:'std',gob:1},players:prev?prev.players.map(p=>({id:p.id,name:p.name,cpu:!!p.cpu,av:p.av||null,hand:[],played:[],out:false,prot:false,tokens:0})):[],deck:[],aside:null,faceUp:[],turn:0,round:0,goal:0,log:[],ev:null,peek:null,wait:null,result:null,winner:null,winners:[],gid:'',seq:prev?.seq||0}}
 function startGame(st){
@@ -416,8 +416,13 @@ function startRound(st,first){
  ev(st,{t:'deal',round:st.round});
  beginTurn(st);
 }
-function beginTurn(st){const p=st.players[st.turn];p.prot=false;if(st.deck.length)p.hand.push(st.deck.shift());
- if(minBust(p.hand)){const sum=p.hand.reduce((a,k)=>a+C[k].v,0);eliminate(st,p);log(st,`${p.name} は大臣と合わせて${sum}…脱落！`);ev(st,{t:'bust',by:p.id,sum});finish(st)}}
+// 自分の番になったら、人は山札をタップして引く（CPUはすぐ引く）
+function beginTurn(st){const p=st.players[st.turn];p.prot=false;st.drawn=false;if(p.cpu)drawCard(st,p.id)}
+function drawCard(st,who){
+ if(!st||st.phase!=='play'||st.wait||st.drawn)return null;const p=st.players[st.turn];if(!p||p.id!==who||p.out)return null;
+ st.drawn=true;if(st.deck.length)p.hand.push(st.deck.shift());
+ if(minBust(p.hand)){const sum=p.hand.reduce((a,k)=>a+C[k].v,0);eliminate(st,p);log(st,`${p.name} は大臣と合わせて${sum}…脱落！`);ev(st,{t:'bust',by:p.id,sum});finish(st)}
+ return st}
 function eliminate(st,p){p.out=true;p.played.push(...p.hand);p.hand=[];p.prot=false}
 function finish(st){
  if(alive(st).length<=1||!st.deck.length){endRound(st);return}
@@ -522,18 +527,18 @@ function detect(){
  if(!st||st.phase==='lobby'){seenTurn='';return}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
-  if(e.t==='deal')fx({cap:`ラウンド ${e.round}`,who:'カードを配ります',cls:'turn',ms:1300});
-  else if(e.t==='bust'){fx({who:nm(st,e.by),card:'minister',cap:`合計${e.sum}…大臣で脱落！`,cls:'boom',ms:1600});react(e.by,'r-boom',1400)}
+  if(e.t==='deal')fx({cap:`ラウンド ${e.round}`,who:'カードを配ります',cls:'turn',ms:2200});
+  else if(e.t==='bust'){fx({who:nm(st,e.by),card:'minister',cap:`合計${e.sum}…大臣で脱落！`,cls:'boom',ms:2300});react(e.by,'r-boom',1400)}
   else if(e.t==='play'){
-   fx({who:nm(st,e.by),card:e.card,cap:capOf(st,e),ms:1500});react(e.by,'r-hop',900);
-   if(e.card==='soldier'&&!e.none){fx({cap:e.hit?`当たり！ ${nm(st,e.target)} 脱落`:'はずれ…',cls:e.hit?'boom':'stamp',sparks:e.hit,ms:1300});if(e.hit)react(e.target,'r-boom',1400)}
+   fx({who:nm(st,e.by),card:e.card,cap:capOf(st,e),ms:2100});react(e.by,'r-hop',900);
+   if(e.card==='soldier'&&!e.none){fx({cap:e.hit?`当たり！ ${nm(st,e.target)} 脱落`:'はずれ…',cls:e.hit?'boom':'stamp',sparks:e.hit,ms:1800});if(e.hit)react(e.target,'r-boom',1400)}
    if(e.card==='knight'&&!e.none){const mine=e.by===me||e.target===me;
     fx({html:mine?`<div class="vs">${tc(e.cards[0],'lg')}${tc(e.cards[1],'lg')}</div>`:'',who:mine?`${nm(st,e.by)}　vs　${nm(st,e.target)}`:'',cap:e.lose?`${nm(st,e.lose)} 脱落`:'引き分け',cls:e.lose?'boom':'stamp',ms:mine?2200:1300});if(e.lose)react(e.lose,'r-boom',1400)}
-   if(e.card==='general'&&!e.none&&(e.by===me||e.target===me))fx({cap:'手札が入れかわった！',cls:'stamp',ms:1000});
+   if(e.card==='general'&&!e.none&&(e.by===me||e.target===me))fx({cap:'手札が入れかわった！',cls:'stamp',ms:1500});
   }
  }}
  const r=st.result;
- if(r&&r.id!==seenRes){seenRes=r.id;if(!init){fx({cap:`ラウンド${r.round} 終了`,who:r.winners.map(id=>nm(st,id)).join('・')+' の勝ち',cls:'turn',ms:1500});
+ if(r&&r.id!==seenRes){seenRes=r.id;if(!init){fx({cap:`ラウンド${r.round} 終了`,who:r.winners.map(id=>nm(st,id)).join('・')+' の勝ち',cls:'turn',ms:2600});resAt=Date.now();setTimeout(render,3200);
   const g=Math.max(1,Math.min(3,(st.opts&&st.opts.gob)|0||1));if(r.winners.includes(me)&&P(st,me)&&!P(st,me).cpu)Orige.award(st.gid+'r'+r.round,false,g,{bonus:1,cap:3}).then(x=>{if(x.counted)Orige.gobToast(Math.max(0,x.goblets-g),x.goblets,`ラウンド勝利！ ゴブレット+${g}`)}).catch(()=>{})}}
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const won=st.winners.includes(me),mp=P(st,me);
@@ -543,12 +548,12 @@ function detect(){
   Orige.award(st.gid,won,gain,{bomb:1,cpuWin:!!(wp&&wp.cpu)}).then(r=>{if(!r.counted)return;if(gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':'2位！ ゴブレットを獲得しました')}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid+':'+st.round+':'+st.deck.length:'';
- if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:900})}
+ if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:1300})}
 }
 function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
- if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
+ if(!o){fxBusy=false;fxEnd=Date.now();f.hidden=true;f.className='fx';renderOv();return}
  fxBusy=true;f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#ff9ab0','#c4304f','#fff3e6','#f3d9a4'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
@@ -597,20 +602,21 @@ function renderGame(){
   const turn=live&&p.id===cur?.id;
   const note=p.out?'脱落':turn?'番':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'');
   const rot={T:180,TL:125,TR:-125,L:90,R:-90}[pos[k]]||0;
-  return `<div class="seat pos-${pos[k]} ${turn?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="who"><span class="av avs${rcls(p.id)}${st.phase==='over'&&st.winners.includes(p.id)?' r-win':''}">${avS(p.av,46,p.name)}${p.prot?'<i class="shield" title="侍女で守られている">🛡</i>':''}</span><b>${esc(p.name)}</b>${hearts(p.tokens,st.goal)}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small><span class="chips">${p.played.map(x=>chip(x)).join('')}</span></div><div class="fanbox"><div class="fan" style="--rot:${rot}deg">${fan}</div></div></div>`;
+  return `<div class="seat pos-${pos[k]} ${turn?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="who"><span class="av avs${rcls(p.id)}${st.phase==='over'&&st.winners.includes(p.id)?' r-win':''}">${avS(p.av,46,p.name)}${p.prot?'<i class="shield" title="僧侶で守られている">🛡</i>':''}</span><b>${esc(p.name)}</b>${hearts(p.tokens,st.goal)}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div><div class="fanbox"><div class="fan" style="--rot:${rot}deg">${fan}</div></div></div>`;
  }).join(''));
  let tx='';
  if(st.phase==='over')tx=`${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！`;
  else if(st.phase==='round')tx=`ラウンド${st.round} 終了`;
  else if(st.wait?.type==='chan')tx=st.wait.from===me?'残す1枚を選んでね':`${esc(nm(st,st.wait.from))} が宰相で選び中…`;
- else if(cur?.id===me)tx='あなたの番！ 1枚出してね';
+ else if(cur?.id===me)tx=st.drawn===false?'あなたの番！ 山札をタップして引いてね':'あなたの番！ 1枚出してね';
  else tx=`${esc(cur?.name)} の番`;
  const te=$('#turn');te.innerHTML=`<small style="display:block;font-size:13px;opacity:.75">ラウンド${st.round}</small>${tx}`;te.classList.toggle('mine',cur?.id===me&&live);
  $('#dcount').textContent=st.deck.length;
+ {const canDraw=live&&cur?.id===me&&st.drawn===false&&!st.wait;const dk=$('#deck');dk.classList.toggle('can',canDraw);dk.dataset.a=canDraw?'draw':'';if(canDraw)dk.setAttribute('role','button');}
  $('#side').style.visibility=st.aside?'visible':'hidden';
  setHtml($('#faceUp'),st.faceUp.map(x=>chip(x,true)).join(''));
  $('#log').innerHTML=st.log.slice(-2).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
- setHtml($('#myName'),my?`<i class="avs${rcls(my.id)}" style="display:inline-flex;font-style:normal;position:relative">${avS(my.av,30,my.name)}${my.prot?'<i class="shield">🛡</i>':''}</i><span>${esc(my.name+(my.out?'（脱落）':''))}</span>${hearts(my.tokens,st.goal)}<span id="myPlayed">${my.played.map(x=>chip(x)).join('')}</span>`:'観戦中');
+ setHtml($('#myName'),my?`<i class="avs${rcls(my.id)}" style="display:inline-flex;font-style:normal;position:relative">${avS(my.av,30,my.name)}${my.prot?'<i class="shield">🛡</i>':''}</i><span>${esc(my.name+(my.out?'（脱落）':''))}</span>${hearts(my.tokens,st.goal)}`:'観戦中');
  const mine=canAct(st);
  $('#hint').textContent=!my?'次のゲームから参加できます':my.out?'このラウンドは観戦中':mine?(my.hand.includes('minister')?'大臣：手札の合計が12以上になると脱落！':mustCountess(my.hand)?'王子か国王があるので伯爵夫人を出す決まり':'カードをタップして出す'):'';
  const h=my&&!my.out?my.hand:[];
@@ -658,7 +664,7 @@ function renderOv(){
     key='pg';
     html=`<h2>${esc(nm(st,pick.target))} の手札は？</h2><p>当たれば脱落。兵士は言えません。</p><div class="guess">${ORDER.filter(k=>k!=='soldier').map(k=>`<button data-a="guess" data-v="${k}">${tc(k)}</button>`).join('')}</div><button class="btn" data-a="cancel" style="width:100%">やめる</button>`;
    }
-  }else if(st.phase==='round'&&st.result&&resSeen!==st.result.id){key='res'+st.result.id;html=resultHtml(st)+`<div class="list"><button class="btn go" data-a="next">次のラウンドへ</button><button class="btn" data-a="resX">盤面を見る</button></div>`}
+  }else if(st.phase==='round'&&st.result&&resSeen!==st.result.id&&Date.now()-resAt>3000){key='res'+st.result.id;html=resultHtml(st)+`<div class="list"><button class="btn go" data-a="next">次のラウンドへ</button><button class="btn" data-a="resX">盤面を見る</button></div>`}
   else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;
    const wp=P(st,st.winner),won=st.winners.includes(me);
@@ -683,7 +689,9 @@ function renderMe(){const p=Orige.profile();if(!p)return;$('#meCard').innerHTML=
 function doPlay(target,guess){const p=pick;pick=null;renderOv();act(st=>playCard(st,me,p.i,p.card,target,guess))}
 document.addEventListener('click',e=>{
  if(e.target.id==='zoom'){closeZoom();return}
+ {const sp=e.target.closest('.seat[data-pid]')||(e.target.closest('#myName')&&S&&P(S,me)?{dataset:{pid:me}}:null);if(sp&&S&&!e.target.closest('[data-a]')){const p=P(S,sp.dataset.pid);if(p){toast(p.played.length?`${p.name} が出したカード：${p.played.map(k=>C[k].n).join('・')}`:`${p.name} はまだカードを出していません`)}return}}
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='draw'){act(st=>drawCard(st,me));return}
  if(a==='roomGo'){if(db){LS.set('dk_joinkey','');connect($('#room').value)}return}
  if(a==='join'){
   const n=myName();if(!n){toast('なまえを入れてね');return}
@@ -773,7 +781,9 @@ function botChoose(st,bot){
  return res;
 }
 setInterval(()=>{
- const st=S;if(!st||busy||driverId(st)!==me||fxBusy||Date.now()-lastChange<1000)return;
+ const st=S;if(!st||busy||driverId(st)!==me||fxBusy)return;
+ // CPUは少し考えてから動く（1.8〜2.8秒）
+ if(!botWait)botWait=1800+Math.random()*1000;if(Date.now()-lastChange<botWait||Date.now()-fxEnd<900)return;botWait=0;
  remember(st);
  if(st.phase==='round'){if(Date.now()-lastChange>20000)act(s=>nextRound(s));return}
  if(st.phase!=='play')return;
@@ -939,7 +949,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='48')$('#dver').textContent='ver 48（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='52')$('#dver').textContent='ver 52（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('ll_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

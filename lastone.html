@@ -93,7 +93,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
     <a class="home" href="./">← masakingameへ</a>
     <svg viewBox="0 0 320 180" aria-hidden="true"><rect x="70" y="30" width="80" height="116" rx="12" fill="#d8423a" stroke="#fff" stroke-width="5" transform="rotate(-14 110 88)"/><rect x="120" y="24" width="80" height="116" rx="12" fill="#2a6ad0" stroke="#fff" stroke-width="5"/><rect x="170" y="30" width="80" height="116" rx="12" fill="#3a9a4a" stroke="#fff" stroke-width="5" transform="rotate(14 210 88)"/><use href="#i-wild" x="130" y="52" width="60" height="60"/></svg>
     <h1>UNO</h1>
-    <p>色か数字をそろえて出していくおなじみのルール。残り1枚になったら「UNO！」と宣言しよう。言い忘れを見つかったら2枚引き！</p>
+    <p>色か数字をそろえて出していくおなじみのルール。同じ数字・記号はまとめて出せる！</p>
   </div>
   <div class="wrap">
     <div class="box">
@@ -104,13 +104,13 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <ul id="plist"></ul>
       <div class="row"><button class="btn" id="joinBtn" data-a="join">参加する</button><button class="btn" id="cpuBtn" data-a="addcpu">CPUを追加</button></div>
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
-      <p class="hint">2〜8人。最初に手札をなくした人の勝ち。1位にゴブレット2個、2位（3人以上のとき・残り手札の点数がいちばん少ない人）に1個。CPUは最初に参加した人のスマホが動かします。</p>
+      <p class="hint">2〜8人。最初に手札をなくした人の勝ち。同じ数字・同じ記号のカードは何枚でもまとめて出せます（＋2を2枚なら4枚、スキップ2枚なら2人お休み）。場の捨て札はいつでも見られます。1位にゴブレット2個、2位（3人以上のとき・残り手札の点数がいちばん少ない人）に1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 48</p>
+      <p class="hint" style="text-align:end" id="dver">ver 52</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（全108枚）</h2>
-      <p class="hint">手札は7枚。場のカードと<b>同じ色</b>か<b>同じ数字・記号</b>のカードを1枚出す。出せないとき（出したくないとき）は山札から1枚引き、それが出せればそのまま出してもいい。<br>・スキップ：次の人をとばす　・リバース：順番が逆回り（2人ならスキップ）<br>・＋2：次の人は2枚引いて休み　・ワイルド：好きな色を指定<br>・ワイルド＋4：色を指定し、次の人は4枚引いて休み<br>残り2枚で出すときは「UNO！」を押してから。言い忘れたまま次の人が動く前に指摘されたら2枚引く。</p>
+      <p class="hint">手札は7枚。場のカードと<b>同じ色</b>か<b>同じ数字・記号</b>のカードを1枚出す。出せないとき（出したくないとき）は山札から1枚引き、それが出せればそのまま出してもいい。<br>・スキップ：次の人をとばす　・リバース：順番が逆回り（2人ならスキップ）<br>・＋2：次の人は2枚引いて休み　・ワイルド：好きな色を指定<br>・ワイルド＋4：色を指定し、次の人は4枚引いて休み<br>同じ数字・記号は何枚でもまとめて出せる（効果も枚数ぶん）。UNOの宣言はいりません（残り1枚になると自動でお知らせ）。</p>
       <div id="cardList"></div>
     </div>
     <div class="box" id="artBox" hidden>
@@ -260,6 +260,12 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 .res .w{color:var(--red);font-weight:800}
 #cardList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #artGrid button .uc{margin:0 auto}
+#myHand .hc.add .uc{box-shadow:0 0 0 3px #7fd6ff,0 0 14px rgb(127 214 255/.6)}
+#myHand .hc{position:relative}#myHand .hc .ord{position:absolute;z-index:3;top:-8px;left:50%;translate:-50% 0;min-width:20px;height:20px;border-radius:99px;background:#ffcf3f;color:#1d1a2e;font:800 12px/20px system-ui;font-style:normal;box-shadow:0 2px 6px rgb(0 0 0/.5)}
+.pilebtn{display:block;margin:4px auto 0;padding:3px 10px;border-radius:99px;border:1px solid rgb(207 230 255/.4);background:rgb(0 0 0/.3);color:#cfe6ff;font:700 11px system-ui;cursor:pointer}
+.pileg{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:44vh;overflow:auto;padding:6px}.pileg>div{display:grid;place-items:center}.pileg .topc .uc{outline:3px solid #ffcf3f;outline-offset:2px}
+.uc.sm{width:44px;height:64px;border-width:2px;border-radius:7px}.uc.sm .cn{font-size:26px}.uc.sm .cn svg{width:28px;height:28px}.uc.sm .tl,.uc.sm .br{font-size:10px}.uc.sm .tl svg,.uc.sm .br svg{width:10px;height:10px}
+.plog{margin:0;padding-left:20px;font-size:13px;line-height:1.6;max-height:22vh;overflow:auto}
 </style>
 <section id="game" hidden>
   <div class="top"><a class="home" href="./" aria-label="masakingameへ戻る">←</a><b>UNO</b><span id="roomTag"></span><button class="btn" data-a="rules">ルール</button><button class="btn" data-a="reset" id="resetBtn">リセット</button></div>
@@ -268,7 +274,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
     <div id="seats"></div>
     <div id="center">
       <p id="turn"></p>
-      <div id="pile"><figure><button id="deckBtn" data-a="draw" style="padding:0;background:none;border:0"><div class="uc back md"><span class="cn">UNO</span></div></button><figcaption id="dcount" style="color:#cfe6ff;font-size:12px"></figcaption></figure><figure><div class="ring" id="topRing"></div><figcaption id="ccol" style="color:#cfe6ff;font-size:12px"></figcaption></figure></div>
+      <div id="pile"><figure><button id="deckBtn" data-a="draw" style="padding:0;background:none;border:0"><div class="uc back md"><span class="cn">UNO</span></div></button><figcaption id="dcount" style="color:#cfe6ff;font-size:12px"></figcaption></figure><figure><button id="pileBtn" data-a="pile" aria-label="捨て札を見る" style="padding:0;background:none;border:0;cursor:pointer"><div class="ring" id="topRing"></div></button><figcaption id="ccol" style="color:#cfe6ff;font-size:12px"></figcaption><button class="pilebtn" data-a="pile">捨て札を見る</button></figure></div>
       <p id="dir"></p>
       <ul id="log"></ul>
     </div>
@@ -345,7 +351,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=48"></script><script src="common.js?v=48"></script>
+<script src="avatar3d.js?v=52"></script><script src="common.js?v=52"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -357,7 +363,7 @@ C.W={n:'ワイルド',k:4};C.F={n:'ワイルド＋4',k:4};
 const ORDER=Object.keys(C);
 const MAXP=8,MINP=2;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,sel=null,wildPick=null,saidUno=false;
+let showPile=false,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,sel=[],wildPick=null,saidUno=false;
 let KEY='',ART={},artRef=null,ed=null,winStop=null,heroImg=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -402,23 +408,29 @@ const step=(st,i,k=1)=>{const n=st.players.length;return(((i+st.dir*k)%n)+n)%n};
 function canActFor(st,who){if(!st||st.phase!=='play')return false;return st.players[st.turn]?.id===who}
 const canAct=st=>canActFor(st,me);
 function clearMiss(st,who){if(st.miss&&st.miss.id!==who)st.miss=null}
-function playCard(st,who,i,card,color,said){
+// 同じ数字・同じ記号のカードは何枚でもまとめて出せる（最初の1枚が出せるカードであること）
+function playCard(st,who,idx,cards,color,said){
  if(!canActFor(st,who))return null;const p=P(st,who);
- if(p.hand[i]!==card||!playable(st,card))return null;
- if(st.drew&&st.drew.i!==i)return null;
+ if(!Array.isArray(idx)){idx=[idx];cards=[cards]}
+ if(!idx.length||idx.length!==cards.length||new Set(idx).size!==idx.length)return null;
+ if(idx.some((i,j)=>p.hand[i]!==cards[j]))return null;
+ const card=cards[0],v=vOf(card),k=cards.length;
+ if(!playable(st,card)||cards.some(c=>vOf(c)!==v))return null;
+ if(st.drew&&(k>1||st.drew.i!==idx[0]))return null;
  if(isWild(card)&&!COL[color])return null;
  clearMiss(st,who);
- p.hand.splice(i,1);st.discard.push(card);st.color=isWild(card)?color:cOf(card);st.drew=null;
- const e={t:'play',by:who,card,color:st.color};
- if(p.hand.length===1){if(said){e.uno=true;log(st,`${p.name}「UNO！」`)}else st.miss={id:who,at:now()}}
- else st.miss=st.miss&&st.miss.id===who?null:st.miss;
- if(!p.hand.length){st.phase='over';st.winners=[who];st.miss=null;log(st,`${p.name} が手札をなくした！ 勝ち！`);ev(st,e);return st}
- const n=st.players.length,v=vOf(card);let skip=1;
- if(v==='R'){st.dir*=-1;if(n===2)skip=2;log(st,`${p.name}：リバース`)}
- else if(v==='S'){skip=2;log(st,`${p.name}：スキップ（${nm(st,st.players[step(st,st.turn)].id)} はお休み）`)}
- else if(v==='D'||v==='F'){const t=st.players[step(st,st.turn)];const got=drawN(st,t,v==='D'?2:4);e.victim=t.id;e.n=got.length;skip=2;log(st,`${p.name}：${C[card].n}${isWild(card)?`（${COL[st.color].n}）`:''} → ${t.name} は${got.length}枚引いてお休み`)}
- else if(v==='W')log(st,`${p.name}：ワイルド（${COL[st.color].n}）`);
- else log(st,`${p.name}：${C[card].n}`);
+ idx.slice().sort((a,b)=>b-a).forEach(i=>p.hand.splice(i,1));cards.forEach(c=>st.discard.push(c));
+ const last=cards[k-1];st.color=isWild(last)?color:cOf(last);st.drew=null;
+ const e={t:'play',by:who,card:last,cards,color:st.color};
+ const what=k>1?`${C[card].n.replace(/^.の/,'')}×${k}`:C[card].n;
+ st.miss=null;if(p.hand.length===1){e.uno=true;log(st,`${p.name} は残り1枚！`)}  // UNOの宣言はなし（自動でお知らせ）
+ if(!p.hand.length){st.phase='over';st.winners=[who];st.miss=null;log(st,`${p.name}：${what} で手札をなくした！ 勝ち！`);ev(st,e);return st}
+ const n=st.players.length;let skip=1;
+ if(v==='R'){if(k%2)st.dir*=-1;if(n===2)skip=k%2?2:1;log(st,`${p.name}：${what}${k%2?'':'（向きはそのまま）'}`)}
+ else if(v==='S'){skip=1+k;const sk=[];for(let j=1;j<=k;j++)sk.push(nm(st,st.players[step(st,st.turn,j)].id));log(st,`${p.name}：${what}（${[...new Set(sk)].join('・')} はお休み）`)}
+ else if(v==='D'||v==='F'){const t=st.players[step(st,st.turn)];const got=drawN(st,t,(v==='D'?2:4)*k);e.victim=t.id;e.n=got.length;skip=2;log(st,`${p.name}：${what}${isWild(card)?`（${COL[st.color].n}）`:''} → ${t.name} は${got.length}枚引いてお休み`)}
+ else if(v==='W')log(st,`${p.name}：${what}（${COL[st.color].n}）`);
+ else log(st,`${p.name}：${what}`);
  st.turn=step(st,st.turn,skip);ev(st,e);return st;
 }
 function drawCard(st,who){
@@ -481,8 +493,9 @@ function detect(){
   else if(e.t==='catch'){fx({who:nm(st,e.by),cap:`${nm(st,e.target)} UNO言ってない！ ＋2枚`,cls:'boom',ms:1500});react(e.target,'r-boom',1200)}
   else if(e.t==='play'){
    const v=vOf(e.card);
-   if(e.uno)fx({who:nm(st,e.by),cap:'UNO！',cls:'boom',sparks:true,ms:1000});
-   if(/[SRDWF]/.test(v))fx({who:nm(st,e.by),card:e.card,cap:v==='S'?'スキップ！':v==='R'?'リバース！':v==='D'?`${nm(st,e.victim)} ＋${e.n}枚`:v==='F'?`${COL[e.color].n}！ ${nm(st,e.victim)} ＋${e.n}枚`:`${COL[e.color].n}にチェンジ！`,cls:v==='F'||v==='D'?'stamp':'',ms:1100});
+   if(e.uno)fx({who:nm(st,e.by),cap:'UNO！ 残り1枚',cls:'boom',sparks:true,ms:1000});
+   const k=(e.cards||[]).length||1;if(k>1&&!/[SRDWF]/.test(v))fx({who:nm(st,e.by),card:e.card,cap:`${k}枚まとめて！`,cls:'stamp',ms:1100});
+   if(/[SRDWF]/.test(v))fx({who:nm(st,e.by),card:e.card,cap:v==='S'?(k>1?`スキップ×${k}！`:'スキップ！'):v==='R'?(k>1?`リバース×${k}！`:'リバース！'):v==='D'?`${nm(st,e.victim)} ＋${e.n}枚`:v==='F'?`${COL[e.color].n}！ ${nm(st,e.victim)} ＋${e.n}枚`:`${COL[e.color].n}にチェンジ！`,cls:v==='F'||v==='D'?'stamp':'',ms:1100});
    react(e.by,'r-hop',600);if(e.victim)react(e.victim,'r-boom',1000);
   }
  }}
@@ -569,15 +582,16 @@ function renderGame(){
  if(!my||!mine)saidUno=false;
  const h=my?my.hand:[];
  const ok=i=>mine&&playable(st,h[i])&&(!st.drew||st.drew.i===i);
- if(sel!==null&&(!mine||!ok(sel)||sel>=h.length))sel=null;
- $('#hint').textContent=!my?'次のゲームから参加できます':myMiss?'UNOを言い忘れた！ 次の人が動けば セーフ':mine?(sel!==null?'もう一度タップで出す':'出すカードをタップ'):'';
+ if(sel.length&&(!mine||sel.some(i=>i>=h.length)||!ok(sel[0])||sel.some(i=>vOf(h[i])!==vOf(h[sel[0]]))))sel=[];
+ const addable=i=>mine&&sel.length>0&&!st.drew&&!sel.includes(i)&&vOf(h[i])===vOf(h[sel[0]]);
+ const more=sel.length&&h.some((_,i)=>addable(i));
+ $('#hint').textContent=!my?'次のゲームから参加できます':myMiss?'UNOを言い忘れた！ 次の人が動けば セーフ':mine?(sel.length?(more?'同じ数字・記号は重ねて出せる（タップで追加）':'もう一度タップで出す'):'出すカードをタップ'):'';
  const grew=prevHand>=0&&h.length>prevHand;const startNew=grew?prevHand:h.length;prevHand=h.length;
- $('#myHand').innerHTML=h.map((k,i)=>`<button class="hc${mine?(ok(i)?' ok':' no'):''}${sel===i?' sel':''}${i>=startNew?' new':''}" data-a="card" data-i="${i}">${tc(k)}</button>`).join('');
+ $('#myHand').innerHTML=h.map((k,i)=>`<button class="hc${mine?(ok(i)||addable(i)||sel.includes(i)?' ok':' no'):''}${sel.includes(i)?' sel':''}${addable(i)?' add':''}${i>=startNew?' new':''}" data-a="card" data-i="${i}">${sel.includes(i)&&sel.length>1?`<i class="ord">${sel.indexOf(i)+1}</i>`:''}${tc(k)}</button>`).join('');
  const acts=[];
  if(mine&&!st.drew)acts.push(`<button class="btn" data-a="draw">山札から引く</button>`);
  if(mine&&st.drew)acts.push(`<button class="btn" data-a="pass">パス</button>`);
- if(mine&&h.length===2)acts.push(`<button class="btn uno${saidUno?' on':''}" data-a="uno">${saidUno?'UNO！宣言中':'UNO！'}</button>`);
- if(mine&&sel!==null)acts.push(`<button class="btn go" data-a="play">このカードを出す</button>`);
+  if(mine&&sel.length)acts.push(`<button class="btn go" data-a="play">${sel.length>1?`${sel.length}枚まとめて出す`:'このカードを出す'}</button>`);
  setHtml($('#acts'),acts.join(''));
 }
 function closeZoom(){}
@@ -585,6 +599,8 @@ function renderOv(){
  let key='',html='';const st=S;
  if(st&&st.phase!=='lobby'){
   if(showRules){key='rules';html=`<h2>ルール</h2><p class="hint">${document.querySelector('#lobby .box:nth-child(2) .hint').innerHTML}</p><button class="btn" data-a="rulesX" style="width:100%">閉じる</button>`}
+  else if(showPile){const d=st.discard.slice(-30).reverse();key='pile'+st.discard.length+':'+st.log.length;
+   html=`<h2>捨て札</h2><p class="hint" style="margin:0 0 8px">新しい順（左上がいちばん上）。いまの色：<b style="color:${COL[st.color]?.c}">${COL[st.color]?.n||''}</b>${st.discard.length>30?`　全${st.discard.length}枚のうち新しい30枚`:''}</p><div class="pileg">${d.map((k,i)=>`<div class="${i?'':'topc'}">${tc(k,'sm')}</div>`).join('')}</div><h3 style="margin:12px 0 4px;font-size:16px">最近の流れ</h3><ol class="plog">${st.log.slice(-12).reverse().map(l=>`<li>${esc(l)}</li>`).join('')}</ol><button class="btn" data-a="pileX" style="width:100%;margin-top:10px">閉じる</button>`}
   else if(fxBusy)key='busy';
   else if(wildPick&&canAct(st)){key='wild';html=`<h2>何色にする？</h2><div class="colors">${Object.entries(COL).map(([c,x])=>`<button data-a="col" data-v="${c}" style="background:${x.c}">${x.n}</button>`).join('')}</div><button class="btn" data-a="cancel" style="width:100%">やめる</button>`}
   else if(st.phase==='over'&&overSeen!==st.gid){
@@ -604,8 +620,8 @@ function renderOv(){
 const myName=()=>Orige.getName();
 const myAv=()=>Orige.profile()?.avatar||{color:'cream',hat:'none',acc:'none'};
 function renderMe(){const p=Orige.profile();if(!p)return;$('#meCard').innerHTML=`${Orige.avatar(p.avatar,56,p.name)}<div><small class="ttl">${esc(Orige.titleOf(p.title))}</small><b></b><span class="gb">${Orige.GOBLET} ×${p.goblets}</span></div><button class="btn" data-a="wardrobe">着せかえ</button>`;$('#meCard b').textContent=p.name}
-function doPlay(i,color){const my=P(S,me);if(!my)return;const card=my.hand[i],said=saidUno;sel=null;wildPick=null;saidUno=false;renderOv();act(st=>playCard(st,me,i,card,color,said));render()}
-function tryPlay(i){const my=P(S,me);if(!my)return;if(isWild(my.hand[i])){wildPick={i};renderOv()}else doPlay(i,null)}
+function doPlay(idx,color){const my=P(S,me);if(!my)return;const cards=idx.map(i=>my.hand[i]),said=saidUno;sel=[];wildPick=null;saidUno=false;renderOv();act(st=>playCard(st,me,idx,cards,color,said));render()}
+function tryPlay(idx){const my=P(S,me);if(!my||!idx.length)return;if(isWild(my.hand[idx[0]])){wildPick={idx};renderOv()}else doPlay(idx,null)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='roomGo'){if(db){LS.set('dk_joinkey','');connect($('#room').value)}return}
@@ -617,11 +633,17 @@ document.addEventListener('click',e=>{
  else if(a==='start')act(st=>{if(!st||st.phase!=='lobby'||st.players.length<MINP||!P(st,me))return null;startGame(st);return st});
  else if(a==='addcpu')act(st=>{st=st||newLobby();if(st.phase!=='lobby'||st.players.length>=MAXP)return null;const n=st.players.filter(p=>p.cpu).length+1;st.players.push({id:'cpu-'+rid(),name:'CPUウノ'+n,hand:[],cpu:true,av:Orige.randomAvatar()});return st});
  else if(a==='rmcpu'){const v=b.dataset.v;act(st=>{if(!st||st.phase!=='lobby')return null;st.players=st.players.filter(p=>p.id!==v);return st})}
- else if(a==='card'){const i=+b.dataset.i,my=S&&P(S,me);if(!my||!canAct(S))return;const k=my.hand[i];if(!playable(S,k)||(S.drew&&S.drew.i!==i)){toast(`いまの色（${COL[S.color].n}）か「${C[top(S)].n.replace(/^.の/,'')}」に合うカードを出してね`);return}if(sel===i)tryPlay(i);else{sel=i;render()}}
- else if(a==='play'){if(sel!==null)tryPlay(sel)}
- else if(a==='col'){if(wildPick)doPlay(wildPick.i,b.dataset.v)}
+ else if(a==='card'){const i=+b.dataset.i,my=S&&P(S,me);if(!my||!canAct(S))return;const k=my.hand[i];
+  if(sel.includes(i)){if(sel.length===1)tryPlay(sel);else{sel=sel.filter(x=>x!==i);render()}return}
+  if(sel.length&&!S.drew&&vOf(k)===vOf(my.hand[sel[0]])){sel=[...sel,i];render();return}
+  if(!playable(S,k)||(S.drew&&S.drew.i!==i)){toast(`いまの色（${COL[S.color].n}）か「${C[top(S)].n.replace(/^.の/,'')}」に合うカードを出してね`);return}
+  sel=[i];render()}
+ else if(a==='play'){if(sel.length)tryPlay(sel)}
+ else if(a==='col'){if(wildPick)doPlay(wildPick.idx,b.dataset.v)}
+ else if(a==='pile'){showPile=true;renderOv()}
+ else if(a==='pileX'){showPile=false;renderOv()}
  else if(a==='cancel'){wildPick=null;renderOv()}
- else if(a==='draw'){if(canAct(S)&&!S.drew){sel=null;act(st=>drawCard(st,me))}}
+ else if(a==='draw'){if(canAct(S)&&!S.drew){sel=[];act(st=>drawCard(st,me))}}
  else if(a==='pass')act(st=>passTurn(st,me));
  else if(a==='uno'){saidUno=!saidUno;render()}
  else if(a==='catch'){const v=b.dataset.v;act(st=>catchMiss(st,me,v))}
@@ -652,8 +674,13 @@ function botMove(st,bot){
   if(/\d/.test(v))s+=+v*.5;
   return s+Math.random()*3};
  idx.sort((a,b)=>score(b)-score(a));
- const i=idx[0];
- return{i,card:h[i],color:isWild(h[i])?bestColor(h.filter((_,j)=>j!==i)):null,said:Math.random()<.85};
+ const i=idx[0],v=vOf(h[i]);
+ // 同じ数字・記号があればまとめて出す（ワイルドは＋4だけ、ピンチのときに重ねる）
+ let all=[i];if(!st.drew&&(!isWild(h[i])||(v==='F'&&danger)))h.forEach((k,j)=>{if(j!==i&&vOf(k)===v)all.push(j)});
+ // 最後に出すカードの色が残りの手札に多い色になるよう並べる
+ const rest=h.filter((_,j)=>!all.includes(j)),bc=bestColor(rest.length?rest:h);
+ if(all.length>1){const first=all[0];const tail=all.slice(1).sort((a,b)=>(cOf(h[a])===bc)-(cOf(h[b])===bc));all=[first,...tail]}
+ return{idx:all,cards:all.map(j=>h[j]),color:isWild(h[i])?bc:null,said:Math.random()<.85};
 }
 setInterval(()=>{
  const st=S;if(!st||busy||driverId(st)!==me||fxBusy||st.phase!=='play')return;
@@ -665,7 +692,7 @@ setInterval(()=>{
  const m=botMove(st,cur);
  if(m.draw)act(s=>drawCard(s,cur.id));
  else if(m.pass)act(s=>passTurn(s,cur.id));
- else act(s=>playCard(s,cur.id,m.i,m.card,m.color,m.said));
+ else act(s=>playCard(s,cur.id,m.idx,m.cards,m.color,m.said));
 },450);
 // ---- photo editor ----
 const ARTK=[...ORDER,'back'];
@@ -821,7 +848,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='48')$('#dver').textContent='ver 48（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='52')$('#dver').textContent='ver 52（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lo_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

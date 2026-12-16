@@ -136,10 +136,10 @@ window.Orige = (() => {
     { id: 'gachaluck', n: '引き強', g: -2, gacha: 'R' },
     { id: 'jousho', n: '常勝の剣', g: -1, ach: 'wins10' }, { id: 'ikiden', n: '生ける伝説', g: -1, ach: 'wins30' }, { id: 'mukizu', n: '無傷の英雄', g: -1, ach: 'clean' }
   ];
-  // ゴブレットで買えるのは「基本の色」と、ペットのまるた・ぽんた・ろんただけ。ほかはすべてガチャ（基本レア、ミニドラゴンだけウルトラレア）
+  // ゴブレットで買えるのは「基本の色」と、ペットのまるた・ぽんた・ろんただけ。ほかはすべてガチャ（二つ名はガチャに入れない。基本レア、ミニドラゴンだけウルトラレア）
   const BUY_KEEP = { pet: ['maruta', 'ponta', 'ronta'] };
   const AUTO_GACHA = [];
-  [['hat', HATS_ALL, 1], ['acc', ACCS_ALL, 1], ['face', FACES_ALL, 1], ['fx', FXS], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS], ['title', TITLES]].forEach(([c, list, needPub]) => list.forEach(x => {
+  [['hat', HATS_ALL, 1], ['acc', ACCS_ALL, 1], ['face', FACES_ALL, 1], ['fx', FXS], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS]].forEach(([c, list, needPub]) => list.forEach(x => {
     if (!(x.g > 0) || (needPub && !x.pub) || (BUY_KEEP[c] || []).includes(x.id)) return;
     x.g = -2; x.gacha = x.id === 'dragon' ? 'SR' : 'N'; AUTO_GACHA.push([c, x.id]);
   }));
@@ -383,7 +383,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .og .ol{background:none;border:0;color:#a89f8f;font:inherit;text-decoration:underline;cursor:pointer;min-height:44px}
 .og p{margin:0;color:#a89f8f;font-size:14px;line-height:1.7}
 .og .err{color:#e07a6a;font-weight:700;min-height:1.2em}
-.og .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.og .tabs button{flex:1;min-height:44px;font-size:14px !important;padding:0 2px;white-space:nowrap;border-radius:0;border:1px solid #4a3d26;background:none;color:#a89f8f;font:inherit;font-weight:700;cursor:pointer}.og .tabs button[aria-pressed=true]{background:#2a2418;color:#e9c97a;border-color:#c9a45c}
+.og .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.og .tabs button{flex:1;min-height:44px;font-size:14px !important;padding:0 2px;white-space:nowrap;border-radius:0;border:1px solid #4a3d26;background:none;color:#a89f8f;font:inherit;font-weight:700;cursor:pointer}.og .tabs.two{grid-template-columns:1fr 1fr}.og .tabs button[aria-pressed=true]{background:#2a2418;color:#e9c97a;border-color:#c9a45c}
 .og .prev{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,rgb(255 120 40/.25),transparent 60%),radial-gradient(circle,#2a2630,#141218);padding:10px;border:1px solid #4a3d26}
 .og .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px;max-height:40vh;overflow:auto;padding:2px}
 .og .it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:0;border:1px solid #3a3226;background:#0f0e12;color:#d8cfbf;font:inherit;font-size:13px;cursor:pointer;position:relative}
@@ -416,7 +416,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     return new Promise(res => {
       let mode = 'in';
       const d = overlay(`<form><h2>masakingame</h2><p>メールアドレスでログインすると、アバターとゴブレットがどのスマホからでも引き継がれます。</p>
-<div class="tabs"><button type="button" data-m="in" aria-pressed="true">ログイン</button><button type="button" data-m="up" aria-pressed="false">はじめて登録</button></div>
+<div class="tabs two"><button type="button" data-m="in" aria-pressed="true">ログイン</button><button type="button" data-m="up" aria-pressed="false">はじめて登録</button></div>
 <input id="oName" maxlength="12" placeholder="なまえ（ゲームで表示）" autocomplete="nickname" hidden>
 <input id="oMail" type="email" placeholder="メールアドレス" autocomplete="email" required>
 <input id="oPass" type="password" placeholder="パスワード（6文字以上）" autocomplete="current-password" minlength="6" required>
@@ -698,6 +698,26 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   }
 
   // ---------- 着せかえ部屋 ----------
+  // 購入の確認ポップアップ
+  function askBuy(name, cost) {
+    putCss('buyCss', `.buyq{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgb(6 5 8/.72);animation:bqIn .15s ease-out}
+.buyq .bx{width:min(320px,100%);padding:22px 18px 18px;text-align:center;background:linear-gradient(180deg,#24202a,#16141a);border:1px solid #c9a45c;box-shadow:inset 0 0 0 4px #0f0e12,inset 0 0 0 5px rgb(201 164 92/.3),0 20px 50px rgb(0 0 0/.7);color:#e9dfc8;font-family:"Zen Kaku Gothic New",system-ui,sans-serif}
+.buyq h4{margin:0 0 6px;font-family:"Shippori Mincho B1",serif;font-size:19px;color:#f2dfae;letter-spacing:.08em}
+.buyq p{margin:0 0 4px;font-size:15px;line-height:1.6}.buyq .cost{display:inline-flex;align-items:center;gap:6px;margin:8px 0 4px;font-family:"Cinzel",serif;font-size:20px;color:#f2c75a}.buyq .cost .ogob{width:22px;height:22px}
+.buyq small{display:block;color:#a99c86;font-size:12px;margin-bottom:14px}
+.buyq .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.buyq button{min-height:46px;font:inherit;font-weight:700;letter-spacing:.12em;cursor:pointer;border-radius:0}
+.buyq .no{background:#141217;border:1px solid #4a3d26;color:#b9ad97}.buyq .yes{background:linear-gradient(#7d2222,#6e1b1b);border:1px solid #c9a45c;color:#f2e6cf;box-shadow:inset 0 0 0 2px #3a0d0d}
+@keyframes bqIn{from{opacity:0}}`);
+    return new Promise(res => {
+      const q = document.createElement('div'); q.className = 'buyq'; q.setAttribute('role', 'dialog'); q.setAttribute('aria-modal', 'true');
+      const left = profile ? profile.goblets - cost : 0;
+      q.innerHTML = `<div class="bx"><h4>購入しますか？</h4><p>「${esc(name)}」</p><div class="cost">${GOBLET}×${cost}</div><small>買ったあとの残り：${GOBLET.replace('class="', 'style="width:14px;height:14px;vertical-align:-2px" class="')} ${left}</small><div class="row"><button type="button" class="no">やめる</button><button type="button" class="yes">購入する</button></div></div>`;
+      const end = v => { q.remove(); res(v) };
+      q.querySelector('.no').onclick = () => end(false); q.querySelector('.yes').onclick = () => end(true);
+      q.addEventListener('click', e => { if (e.target === q) end(false) });
+      document.body.appendChild(q); q.querySelector('.yes').focus();
+    });
+  }
   function openWardrobe() {
     if (!profile) return;
     let av = { ...profile.avatar }, tab = 'body', name = profile.name, title = profile.title;
@@ -739,8 +759,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       if (x.gacha) { arm = ''; $('#wMsg').textContent = `「${x.n}」はガチャで当たるアイテムです（試着中）`; return }
       if (profile.goblets < x.g) { arm = ''; $('#wMsg').textContent = `「${x.n}」は ${x.g}個。あと${x.g - profile.goblets}個たりません（試着中）`; return }
       const key = tab + ':' + id;
-      if (arm !== key) { arm = key; $('#wMsg').textContent = `もう一度タップで「${x.n}」をゴブレット${x.g}個で買う`; return }
-      arm = ''; let ok = false, ng = 0;
+      arm = ''; if (!(await askBuy(x.n, x.g))) { $('#wMsg').textContent = ''; return }
+      let ok = false, ng = 0;
       await db.ref('users/' + uid).transaction(p => { ok = false; if (!p) return p; if ((p.goblets | 0) < x.g) return; p.goblets = (p.goblets | 0) - x.g; p.owned = p.owned || {}; p.owned[key] = true; ok = true; ng = p.goblets; return p });
       if (ok) { profile.owned = { ...profile.owned, [key]: true }; profile.goblets = ng; pick(id); $('#wMsg').textContent = `「${x.n}」を手に入れた！`; draw() } else $('#wMsg').textContent = '買えませんでした。もう一度ためしてね';
     });
@@ -820,7 +840,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   const GACHA_COST = 3;
   const GACHA = [
     ['cloth', 'c_hold', 20], ['fx', 'fx_chalk', 20], ['back', 'b_chalkbag', 20],
-    ['hat', 'crown', 15], ['title', 'gachaluck', 15],
+    ['hat', 'crown', 15],
     ['color', 'bronze', 20], ['color', 'silver', 15],
     ['pet', 'goldhold', 5], ['color', 'gold', 5], ['color', 'rainbow', 4],
     ['color', 'galaxy', 1], ['color', 'platinum', 1],
@@ -928,6 +948,19 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .show .cell.SSR .it{animation:prizeIn .5s cubic-bezier(.2,1.4,.4,1) both,rbwCap 2s linear infinite}
 .gacha .show .one{display:grid;justify-items:center;gap:6px;min-height:300px;align-content:center}
 .gacha .show .sum{margin:14px 0 10px;color:#c9a45c;font-size:13px;min-height:18px;text-align:center}
+.gacha .show .one .cnt{font-family:"Cinzel",serif;color:#c9a45c;letter-spacing:.2em;font-size:15px;min-height:20px}
+.gacha .show .capbtn{background:none;border:0;padding:20px;cursor:pointer}.gacha .show .capbtn .cap{width:150px;height:150px}
+.gacha .show .tap{color:#f2dfae;font-family:"Shippori Mincho B1",serif;letter-spacing:.2em;animation:tapBlink 1.2s ease-in-out infinite}
+@keyframes tapBlink{50%{opacity:.35}}
+.gacha .show .one{cursor:pointer;user-select:none}.gacha .show .cap.open{animation:capOpen .22s ease-in forwards}@keyframes capOpen{to{transform:scale(1.35);opacity:0;filter:brightness(2.5)}}
+.gacha .show .one.pop .prize{animation:popIn .45s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes popIn{from{transform:scale(.4);opacity:0}}
+.gacha .show .nx{margin-top:10px;padding:11px 44px;background:linear-gradient(#7a1f22,#4a1012);border:1px solid #c9a45c;color:#f2dfae;font-family:"Shippori Mincho B1",serif;font-size:16px;letter-spacing:.2em;cursor:pointer}
+.gacha .show .nwb{font-family:"Cinzel",serif;font-size:12px;color:#1a1208;background:#ffe08a;padding:1px 8px;letter-spacing:.15em}
+.gacha .show .dp{font-size:12px;color:#a9c4f2;min-height:16px}
+.gacha .show .capdots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.gacha .show .capdots i{width:14px;height:14px;border-radius:50%;border:1px solid #5a4a32;background:#1a161e}
+.gacha .show .capdots i.now{border-color:#f2dfae;box-shadow:0 0 8px #f2dfae}.gacha .show .capdots i.done{background:var(--k);border-color:var(--k);box-shadow:0 0 6px var(--k)}
 .gacha .show .ok{padding:12px 40px;background:linear-gradient(#7a1f22,#4a1012);border:1px solid #c9a45c;color:#f2dfae;font-family:"Shippori Mincho B1",serif;letter-spacing:.3em;border-radius:6px}
 .gacha .show .skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;padding:6px 12px;background:none;border:1px solid #3a3226;color:#a99c86;font-size:12px;border-radius:99px}`;
   const W8 = () => { let t = 0; GACHA.forEach(g => t += g[2]); return t };
@@ -994,25 +1027,33 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
       let skip = false; const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
       sh.innerHTML = `<button type="button" class="skip">スキップ</button><div id="shBody" style="width:min(420px,100%)"></div><p class="sum" id="shSum"></p><button type="button" class="ok" hidden>OK</button>`;
-      o.appendChild(sh); sh.querySelector('.skip').onclick = () => { skip = true };
+      o.appendChild(sh);
       const body = sh.querySelector('#shBody'), sum = sh.querySelector('#shSum'), ok = sh.querySelector('.ok');
+      // カプセルを1個ずつ開ける：タップで開封 → 景品のポップアップ → 「つぎへ」で次のカプセル
+      const tapOn = el => new Promise(r => { if (skip) return r(); const f = () => { el.removeEventListener('click', f); sh.removeEventListener('skipped', f); r() }; el.addEventListener('click', f); sh.addEventListener('skipped', f) });
+      sh.querySelector('.skip').onclick = () => { skip = true; sh.dispatchEvent(new Event('skipped')) };
+      const prizeHtml = (x, sz) => { const rr = RAR[x.r], nm = rewardName(x.g); return `<div class="burst" style="--k:${rr.c}"></div><div class="prize"><span class="rar${x.r === 'SSR' ? ' rbw' : ''}" style="color:${rr.c}">${rr.n}</span>${x.dup ? '' : '<span class="nwb">NEW</span>'}${prev(x, sz)}${x.g[0] === 'title' ? '' : `<span class="pn">${esc(nm.n)}</span>`}<span class="pc">${esc(nm.c)}</span><span class="dp">${x.dup ? `ダブり → ${DUP_PT[x.r]}ポイント` : ''}</span></div>`; };
+      const dots = cur => res.length > 1 ? `<div class="capdots">${res.map((x, i) => `<i class="${i < cur ? 'done r' + x.r : i === cur ? 'now' : ''}" style="--k:${RAR[x.r].c}"></i>`).join('')}</div>` : '';
       (async () => {
-        if (res.length === 1) {
-          const x = res[0], rr = RAR[x.r], nm = rewardName(x.g);
-          body.innerHTML = `<div class="one"><div class="cap drop r${x.r}" style="--k:${rr.c}"></div></div>`;
-          await wait(700); body.querySelector('.cap').classList.add('shake'); await wait(1000);
-          body.innerHTML = `<div class="one"><div class="burst" style="--k:${rr.c}"></div><div class="prize"><span class="rar${x.r === 'SSR' ? ' rbw' : ''}" style="color:${rr.c}">${rr.n}</span>${prev(x, 170)}${x.g[0] === 'title' ? '' : `<span class="pn">${esc(nm.n)}</span>`}<span class="pc">${esc(nm.c)}</span></div></div>`;
-          try { kin() } catch (e) { }
-          sum.textContent = x.dup ? `もう持っていたので、${DUP_PT[x.r]}ポイントに変わった` : '手に入れた！着せかえで使えます';
-        } else {
-          body.innerHTML = `<div class="grid">${res.map((x, i) => `<div class="cell ${x.r}" data-i="${i}"><div class="cap drop r${x.r}" style="--k:${RAR[x.r].c};animation-delay:${i * .08}s"></div></div>`).join('')}</div>`;
-          await wait(1200);
-          for (let i = 0; i < res.length; i++) {
-            const x = res[i], rr = RAR[x.r], nm = rewardName(x.g), c = body.querySelector(`[data-i="${i}"]`);
-            c.innerHTML = `<div class="it" style="--k:${rr.c}">${x.dup ? '' : '<span class="nw">NEW</span>'}${prev(x, 52)}<span class="rk">${rr.n}</span><small>${esc(nm.n)}</small></div>`;
-            if (x.r !== 'N') try { kin() } catch (e) { }
-            await wait(x.r === 'SSR' ? 900 : x.r === 'SR' ? 450 : 180);
-          }
+        for (let i = 0; i < res.length && !skip; i++) {
+          const x = res[i], rr = RAR[x.r];
+          // カプセルが落ちてきて、自動でパカッと開く
+          body.innerHTML = `<div class="one"><div class="cnt">${res.length > 1 ? `${i + 1} / ${res.length}` : ''}</div><div class="capbtn"><div class="cap drop r${x.r}" style="--k:${rr.c}"></div></div><div class="tap" style="visibility:hidden">.</div>${dots(i)}</div>`;
+          const cb = body.querySelector('.capbtn'); await wait(550); if (skip) break;
+          cb.querySelector('.cap').classList.add('shake');
+          await wait(x.r === 'SSR' ? 1500 : x.r === 'SR' ? 1100 : 650); if (skip) break;
+          cb.querySelector('.cap').classList.add('open'); await wait(220); if (skip) break;
+          const lastOne = i === res.length - 1;
+          body.innerHTML = `<div class="one pop"><div class="cnt">${res.length > 1 ? `${i + 1} / ${res.length}` : ''}</div>${prizeHtml(x, 170)}<div class="tap">${lastOne ? (res.length > 1 ? 'タップでけっかへ' : 'タップでとじる') : 'タップで次へ'}</div>${dots(i + 1)}</div>`;
+          if (x.r !== 'N' || res.length === 1) try { kin() } catch (e) { }
+          if (res.length === 1) sum.textContent = x.dup ? `もう持っていたので、${DUP_PT[x.r]}ポイントに変わった` : '手に入れた！着せかえで使えます';
+          await wait(350); await tapOn(sh);
+          if (res.length === 1 && !skip) { sh.remove(); done(); return }
+        }
+        if (res.length === 1) { const x = res[0]; body.innerHTML = `<div class="one pop">${prizeHtml(x, 170)}</div>`; sum.textContent = x.dup ? `もう持っていたので、${DUP_PT[x.r]}ポイントに変わった` : '手に入れた！着せかえで使えます' }
+        else {
+          // まとめ：開けたもの全部を一覧で
+          body.innerHTML = `<div class="grid">${res.map((x, i) => { const rr = RAR[x.r], nm = rewardName(x.g); return `<div class="cell ${x.r}"><div class="it" style="--k:${rr.c}">${x.dup ? '' : '<span class="nw">NEW</span>'}${prev(x, 52)}<span class="rk">${rr.n}</span><small>${esc(nm.n)}</small></div></div>` }).join('')}</div>`;
           const nNew = res.filter(x => !x.dup).length, nDup = res.length - nNew;
           const nPt = res.filter(x => x.dup).reduce((t, x) => t + DUP_PT[x.r], 0);
           sum.textContent = `新しく ${nNew}個 手に入れた` + (nDup ? `・ダブり${nDup}個で${nPt}ポイント` : '');
@@ -1128,7 +1169,7 @@ void main(){
   }
 
   return {
-    VERSION: '48', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '52', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
@@ -1142,4 +1183,40 @@ void main(){
       return 'オンラインにつながりませんでした（' + ((e && (e.code || e.message)) || e) + '）';
     }
   };
+})();
+
+// ---------- 日本語の改行位置をそろえる ----------
+// スマホやブラウザによって改行の位置がばらばらにならないよう、文を「文節」ごとに区切り、
+// 区切りの位置（<wbr>）でだけ改行する。ことばの途中では改行しない
+(() => {
+  if (!window.Intl || !Intl.Segmenter || !window.MutationObserver) return;
+  let seg; try { seg = new Intl.Segmenter('ja', { granularity: 'word' }) } catch (e) { return }
+  const JA = /[぀-ヿ㐀-鿿]/, HIRA = /^[ぁ-ゟー]+$/, ENDP = /[ぁ-ゟ、。！？!?）」』…・ー]$/,
+    NOSTART = /^[、。！？!?）」』…ー・\s]/, PRE = /^(この|その|あの|どの|こんな|そんな|あんな|どんな)$/;
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'CODE', 'PRE', 'CANVAS', 'TITLE', 'NOSCRIPT']);
+  const done = new WeakSet();
+  const split = t => {
+    const s = [...seg.segment(t)].map(x => x.segment), out = []; let cur = '';
+    for (const w of s) {
+      const brk = cur && ((PRE.test(w)) || (!HIRA.test(w) && !NOSTART.test(w) && ENDP.test(cur) && !(cur.length <= 2 && !/[、。！？!?]$/.test(cur)) && !(HIRA.test(cur) && cur.length <= 3) && !/^[（「『【]$/.test(cur.slice(-1))));
+      if (brk) { out.push(cur); cur = w } else cur += w;
+    }
+    if (cur) out.push(cur); return out;
+  };
+  const fix = n => {
+    if (done.has(n)) return; const t = n.nodeValue, p = n.parentNode;
+    if (!p || !t || t.length < 6 || !JA.test(t) || SKIP.has(p.nodeName) || p.closest && p.closest('svg,[contenteditable]')) return;
+    const parts = split(t); done.add(n); if (parts.length < 2) { p.classList && p.classList.add('jpw'); return }
+    const f = document.createDocumentFragment();
+    parts.forEach((x, i) => { if (i) f.appendChild(document.createElement('wbr')); const tn = document.createTextNode(x); done.add(tn); f.appendChild(tn) });
+    p.classList && p.classList.add('jpw'); p.replaceChild(f, n);
+  };
+  const walk = root => {
+    if (root.nodeType === 3) { fix(root); return }
+    if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; let x; while ((x = w.nextNode())) L.push(x); L.forEach(fix);
+  };
+  const st = document.createElement('style'); st.textContent = '.jpw{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}'; document.head.appendChild(st);
+  const go = () => { walk(document.body); new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(walk) } }).observe(document.body, { childList: true, subtree: true, characterData: true }) };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
