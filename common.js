@@ -962,7 +962,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     let av = { ...profile.avatar }, tab = 'body', name = profile.name, title = profile.title;
     const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
 <p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}"><div class="wpl" id="wPl"></div>
-<div class="tabs"><button type="button" data-t="body" aria-pressed="true">体</button><button type="button" data-t="color" aria-pressed="false">色</button><button type="button" data-t="face" aria-pressed="false">顔</button><button type="button" data-t="fx" aria-pressed="false">顔＋</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="cloth" aria-pressed="false">服</button><button type="button" data-t="back" aria-pressed="false">背中</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button><button type="button" data-t="plate" aria-pressed="false">プレート</button></div>
+<div class="tabs"><button type="button" data-t="body" aria-pressed="true">体</button><button type="button" data-t="color" aria-pressed="false">色</button><button type="button" data-t="face" aria-pressed="false">顔</button><button type="button" data-t="fx" aria-pressed="false">顔＋</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="cloth" aria-pressed="false">服</button><button type="button" data-t="back" aria-pressed="false">背中</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button><button type="button" data-t="plate" aria-pressed="false">プレート</button><button type="button" data-t="mat" aria-pressed="false">マット</button></div>
 <div class="items" id="wItems"></div><div id="wExtra"></div><p id="wMsg" style="min-height:1.4em;margin:0;color:#c9a45c"></p><p>ゲームで勝つとゴブレットがもらえます。ゴブレットを使って装飾品や二つ名を買えます（買った物はずっと使えます）。</p>
 <button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
 <p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
@@ -972,6 +972,15 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       $('#wG').innerHTML = GOBLET + ' ×' + profile.goblets;
       $('#wTitle').textContent = titleOf(title);
       { const nv = ($('#wName').value || '').trim() || 'なまえ'; $('#wPl').innerHTML = av.plate && av.plate !== 'none' ? 'プレート：' + plateHtml(av, nv) : '' }
+      if (tab === 'mat') {
+        const own = profile.owned || {}, mats = profile.mats || {}, cur = mats[matG] || 'none';
+        const games = Object.keys(GAME_NAMES).filter(g => g !== 'life');
+        const list = MATS.filter(m => m.id === 'none' || own['mat:' + m.id]);
+        $('#wItems').innerHTML = `<div class="mgs" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px">${games.map(g => `<button type="button" class="mg" data-mg="${g}" aria-pressed="${g === matG}" style="padding:5px 10px;border-radius:99px;font:700 12px inherit;border:1.5px solid ${g === matG ? '#ffcf3f' : 'rgb(255 255 255/.25)'};background:${g === matG ? 'rgb(255 207 63/.18)' : 'none'};color:inherit;cursor:pointer">${esc(GAME_NAMES[g])}${mats[g] && mats[g] !== 'none' ? ' ●' : ''}</button>`).join('')}</div>`
+          + list.map(m => `<button type="button" class="it mt" data-mat="${m.id}" aria-pressed="${m.id === cur}"><span class="matpv ${m.id === 'none' ? '' : 'mat-' + m.id}"></span><span>${esc(m.n)}</span></button>`).join('');
+        $('#wExtra').innerHTML = `<p class="cct">${list.length < 2 ? 'プレイマットはガチャで手に入ります。' : 'ゲームを選んでからマットをタップ。自分の画面だけ変わります（すぐ反映）。'}</p>`;
+        return;
+      }
       if (tab === 'title') {
         $('#wExtra').innerHTML = '';
         $('#wItems').innerHTML = TITLES.filter(x => !x.gacha || owns(profile.owned, 'title', x)).map(x => { const lock = !owns(profile.owned, 'title', x); if (lock && x.ach) return `<button type="button" class="it tt lock secret" data-id="${x.id}" aria-pressed="false"><span>？？？</span><span class="lk">実績</span></button>`; return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.ach ? '実績' : x.gacha ? 'ガチャ' : GOBLET + x.g}</span>` : ''}</button>` }).join('');
@@ -989,9 +998,17 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     };
     draw();
     d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; d.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() }));
-    let arm = '';
+    let arm = '', matG = GAME_NAMES[THIS_GAME] && THIS_GAME !== 'life' ? THIS_GAME : 'dokan';
+    putCss('matCssW', MAT_CSS);
     const pick = id => { if (tab === 'title') title = id; else av[tab] = id };
     $('#wItems').addEventListener('click', async e => {
+      if (tab === 'mat') {
+        const g = e.target.closest("[data-mg]"); if (g) { matG = g.dataset.mg; draw(); return }
+        const m = e.target.closest('[data-mat]'); if (!m) return;
+        profile.mats = { ...(profile.mats || {}), [matG]: m.dataset.mat }; draw();
+        db.ref('users/' + uid + '/mats/' + matG).set(m.dataset.mat).catch(() => { });
+        const nm = (MATS.find(x => x.id === m.dataset.mat) || {}).n || ''; $('#wMsg').textContent = `${GAME_NAMES[matG]}のマットを「${nm}」にしました`; return
+      }
       const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id, x = find(listOf(tab), id);
       if (!b.classList.contains('lock')) { arm = ''; $('#wMsg').textContent = ''; pick(id); draw(); return }
       if (tab !== 'title' && !x.ach && x.gacha !== 'SSR') { av[tab] = id; draw() } // 試着（ひみつのレジェンドは試着できない）
@@ -1198,7 +1215,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .rates h4{margin:0 0 8px;font-family:"Shippori Mincho B1",serif;color:#f2dfae;letter-spacing:.2em}
 .gacha .rates table{width:100%;border-collapse:collapse}.gacha .rates td{padding:5px 2px;border-bottom:1px solid #2a241c}.gacha .rates td:last-child{text-align:right;font-family:"Cinzel",serif}
 .gacha .rates .note{color:#8a8070;font-size:12px;line-height:1.6;margin:10px 0}
-.gacha .show{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,rgb(70 46 14/.6),transparent 55%),rgb(6 5 8/.98);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.gacha .show{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,rgb(70 46 14/.6),transparent 55%),rgb(6 5 8/.98);display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:56px 16px max(20px,env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.gacha .show .shx{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;width:38px;height:38px;border-radius:50%;background:rgb(20 16 24/.85);border:1px solid #6b5530;color:#f2dfae;font-size:20px;line-height:1;cursor:pointer;z-index:2}
 .gacha .show .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%}
 .gacha .show .cell{position:relative;aspect-ratio:3/4;display:grid;place-items:center}
 .gacha .show .cell .cap{width:58px;height:58px}
@@ -1223,7 +1241,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .show .capdots{display:flex;gap:6px;justify-content:center;margin-top:14px}
 .gacha .show .capdots i{width:14px;height:14px;border-radius:50%;border:1px solid #5a4a32;background:#1a161e}
 .gacha .show .capdots i.now{border-color:#f2dfae;box-shadow:0 0 8px #f2dfae}.gacha .show .capdots i.done{background:var(--k);border-color:var(--k);box-shadow:0 0 6px var(--k)}
-.gacha .show .ok{padding:12px 40px;background:linear-gradient(#7a1f22,#4a1012);border:1px solid #c9a45c;color:#f2dfae;font-family:"Shippori Mincho B1",serif;letter-spacing:.3em;border-radius:6px}
+.gacha .show .ok{position:sticky;bottom:12px;flex:none;box-shadow:0 6px 20px rgb(0 0 0/.6);padding:12px 40px;background:linear-gradient(#7a1f22,#4a1012);border:1px solid #c9a45c;color:#f2dfae;font-family:"Shippori Mincho B1",serif;letter-spacing:.3em;border-radius:6px}
 .gacha .show .skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;padding:6px 12px;background:none;border:1px solid #3a3226;color:#a99c86;font-size:12px;border-radius:99px}`;
   let POOL = GACHA;
   const W8 = () => { let t = 0; POOL.forEach(g => t += g[2]); return t };
@@ -1238,7 +1256,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const o = document.createElement('div'); o.className = 'gacha'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'ガチャ');
     const pityLeft = () => PITY - ((profile && profile.stat && profile.stat.pity) | 0);
     const star = (g, sz, cls) => { const x = rewardName(g); const av = { ...DEF_AV, [g[0]]: g[1] }; return `<span class="m ${cls}">${avatar(av, sz, x.n, 0)}</span>` };
-    o.innerHTML = `<div class="gw"><div class="top"><b>GACHA</b><span class="tops"><span class="chip tk" id="gaT" title="ガチャ券：1枚で1回"></span><span class="chip pt" id="gaP" title="ポイント：使い道は近日公開"></span><span class="chip" id="gaG"></span></span></div>
+    o.innerHTML = `<div class="gw"><div class="top"><span style="display:flex;align-items:center;gap:8px"><button type="button" id="gaBack" aria-label="もどる" style="width:34px;height:34px;border-radius:50%;background:#16121a;border:1px solid #6b5530;color:#f2dfae;font-size:18px;cursor:pointer">←</button><b>GACHA</b></span><span class="tops"><span class="chip tk" id="gaT" title="ガチャ券：1枚で1回"></span><span class="chip pt" id="gaP" title="ポイント：使い道は近日公開"></span><span class="chip" id="gaG"></span></span></div>
       <div class="bntabs" id="gaTabs"></div><div id="gaBn"></div>
       <div class="info"><span></span><button type="button" id="gaRate">提供割合</button></div>
       <div class="pulls"><button type="button" class="pull p1" id="ga1"><b>1回</b><span id="ga1c"></span></button>
@@ -1268,6 +1286,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     };
     drawBn(); const upd0 = upd; const upd2 = () => { upd0(); drawBn() };
     upd(); subs.add(upd2); const unsub = () => subs.delete(upd2);
+    o.querySelector('#gaBack').onclick = () => o.querySelector('#gaX').click();
     o.querySelector('#gaX').onclick = () => { unsub && unsub(); o.remove(); try { window.MKBGM && MKBGM.setMode('home') } catch (e) { } };
     o.querySelector('#gaRate').onclick = () => {
       const t = W8(), byR = {}; POOL.forEach(g => { const r = find(listOf2(g[0]), g[1]).gacha; byR[r] = (byR[r] || 0) + g[2] });
@@ -1304,12 +1323,14 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       const best = res.reduce((m, x) => ['N', 'R', 'SR', 'SSR'].indexOf(x.r) > ['N', 'R', 'SR', 'SSR'].indexOf(m) ? x.r : m, 'N');
       const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'mat' ? `<span class="tx"><span class="matpv mat-${x.g[1]}" style="width:${sz > 100 ? 150 : 56}px;height:${sz > 100 ? 92 : 36}px"></span></span>` : x.g[0] === 'plate' ? `<span class="tx plt" style="font-size:${sz > 100 ? 22 : 12}px">${plateHtml({ plate: x.g[1] }, profile ? profile.name : 'なまえ')}</span>` : x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
       let skip = false; const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
-      sh.innerHTML = `<button type="button" class="skip">スキップ</button><div id="shBody" style="width:min(420px,100%)"></div><p class="sum" id="shSum"></p><button type="button" class="ok" hidden>OK</button>`;
+      sh.innerHTML = `<button type="button" class="shx" aria-label="結果をとじる">×</button><button type="button" class="skip">スキップ</button><div id="shBody" style="width:min(420px,100%)"></div><p class="sum" id="shSum"></p><button type="button" class="ok" hidden>OK</button>`;
       o.appendChild(sh);
       const body = sh.querySelector('#shBody'), sum = sh.querySelector('#shSum'), ok = sh.querySelector('.ok');
       // カプセルを1個ずつ開ける：タップで開封 → 景品のポップアップ → 「つぎへ」で次のカプセル
       const tapOn = el => new Promise(r => { if (skip) return r(); const f = () => { el.removeEventListener('click', f); sh.removeEventListener('skipped', f); r() }; el.addEventListener('click', f); sh.addEventListener('skipped', f) });
       sh.querySelector('.skip').onclick = () => { skip = true; sh.dispatchEvent(new Event('skipped')) };
+      let closed = false; const closeAll = () => { if (closed) return; closed = true; skip = true; sh.dispatchEvent(new Event('skipped')); setTimeout(() => { sh.remove(); done() }, 60) };
+      sh.querySelector('.shx').onclick = e => { e.stopPropagation(); closeAll() };
       const prizeHtml = (x, sz) => { const rr = RAR[x.r], nm = rewardName(x.g); return `<div class="burst" style="--k:${rr.c}"></div><div class="prize"><span class="rar${x.r === 'SSR' ? ' rbw' : ''}" style="color:${rr.c}">${rr.n}</span>${x.dup ? '' : '<span class="nwb">NEW</span>'}${prev(x, sz)}${x.g[0] === 'title' ? '' : `<span class="pn">${esc(nm.n)}</span>`}<span class="pc">${esc(nm.c)}</span><span class="dp">${x.dup ? `ダブり → ${DUP_PT[x.r]}ポイント` : ''}</span></div>`; };
       const dots = cur => res.length > 1 ? `<div class="capdots">${res.map((x, i) => `<i class="${i < cur ? 'done r' + x.r : i === cur ? 'now' : ''}" style="--k:${RAR[x.r].c}"></i>`).join('')}</div>` : '';
       (async () => {
@@ -1326,7 +1347,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
           if (x.r !== 'N' || res.length === 1) try { kin() } catch (e) { }
           if (res.length === 1) sum.textContent = x.dup ? `もう持っていたので、${DUP_PT[x.r]}ポイントに変わった` : '手に入れた！着せかえで使えます';
           await wait(350); await tapOn(sh);
-          if (res.length === 1 && !skip) { sh.remove(); done(); return }
+          if (closed) return;
+          if (res.length === 1 && !skip) { closed = true; sh.remove(); done(); return }
         }
         if (res.length === 1) { const x = res[0]; body.innerHTML = `<div class="one pop">${prizeHtml(x, 170)}</div>`; sum.textContent = x.dup ? `もう持っていたので、${DUP_PT[x.r]}ポイントに変わった` : '手に入れた！着せかえで使えます' }
         else {
@@ -1337,7 +1359,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
           sum.textContent = `新しく ${nNew}個 手に入れた` + (nDup ? `・ダブり${nDup}個で${nPt}ポイント` : '');
         }
         sh.querySelector('.skip').hidden = true; ok.hidden = false;
-        ok.onclick = () => { sh.remove(); done() };
+        if (closed) return;
+        ok.onclick = () => { if (closed) return; closed = true; sh.remove(); done() };
       })();
     };
   }
@@ -1447,7 +1470,7 @@ void main(){
   }
 
   return {
-    VERSION: '60', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '61', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

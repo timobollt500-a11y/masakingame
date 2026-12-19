@@ -106,7 +106,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">2〜8人。最初に手札をなくした人の勝ち。同じ数字・同じ記号のカードは何枚でもまとめて出せます（＋2を2枚なら4枚、スキップ2枚なら2人お休み）。場の捨て札はいつでも見られます。ゴブレットは1位5個・2位3個・3位2個・4位以下1個。（2位以下は残り手札の点数が少ない順）CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 60</p>
+      <p class="hint" style="text-align:end" id="dver">ver 61</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（全108枚）</h2>
@@ -351,7 +351,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=60"></script><script src="common.js?v=60"></script>
+<script src="avatar3d.js?v=61"></script><script src="common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -848,7 +848,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='60')$('#dver').textContent='ver 60（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='61')$('#dver').textContent='ver 61（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lo_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
