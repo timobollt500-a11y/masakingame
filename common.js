@@ -1111,7 +1111,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .bn.xmas{background:radial-gradient(circle at 50% 30%,#2a6a40,#0e2a1a 60%,#060f0a)!important;border-color:#e3202c}.gacha .bn.xmas .no{background:#c9232f!important}
 .gacha .bn .snow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 20% 30%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 70% 60%,#fff 0 1.1px,transparent 1.6px),radial-gradient(circle at 45% 85%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 85% 15%,#fff 0 1px,transparent 1.5px);background-size:83px 97px,61px 71px,127px 113px,47px 59px;animation:snowF 14s linear infinite;opacity:.7}
 @keyframes snowF{to{background-position:20px 970px,-12px 710px,30px 1130px,-8px 590px}}
-.gacha .pull i{white-space:nowrap}
+.gacha .pull i{white-space:nowrap;width:max-content}
 .gacha .bn .lim{display:inline-block;margin-left:8px;color:#ffd84a;font-size:11px;font-weight:700}
 .gacha .comp{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:8px 2px 0;color:#f2dfae;font-size:13px}.gacha .comp .cbar{grid-column:1/-1;height:7px;background:#2a241c;border-radius:4px;overflow:hidden}.gacha .comp .cbar i{display:block;height:100%;background:linear-gradient(90deg,#c9232f,#2f7a46,#ffd84a)}
 .gacha .comp small{grid-column:1/-1;color:#a99c86;font-size:11px}.gacha .comp b{color:#7fe09a}.gacha .comp button{padding:6px 12px;background:linear-gradient(#c9a45c,#8a6a2a);border:1px solid #f2dfae;color:#1a1208;font-weight:800;cursor:pointer}
@@ -1400,7 +1400,7 @@ void main(){
   }
 
   return {
-    VERSION: '57', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '58', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
@@ -1437,6 +1437,7 @@ void main(){
   const fix = n => {
     if (done.has(n)) return; const t = n.nodeValue, p = n.parentNode;
     if (!p || !t || t.length < 6 || !JA.test(t) || SKIP.has(p.nodeName) || p.closest && p.closest('svg,[contenteditable]')) return;
+    try { const ws = getComputedStyle(p).whiteSpace; if (ws === 'nowrap' || ws === 'pre') { done.add(n); return } } catch (e) { }
     const parts = split(t); done.add(n); if (parts.length < 2) { p.classList && p.classList.add('jpw'); return }
     const f = document.createDocumentFragment();
     parts.forEach((x, i) => { if (i) f.appendChild(document.createElement('wbr')); const tn = document.createTextNode(x); done.add(tn); f.appendChild(tn) });
