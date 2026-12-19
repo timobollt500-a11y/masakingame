@@ -37,11 +37,17 @@ window.Orige = (() => {
     { id: 'gold', n: 'きん', c: 'linear-gradient(135deg,#fff1b8,#d4a23a 55%,#f6d77a)', g: -2, gacha: 'SR' },
     { id: 'rainbow', n: 'にじ', c: 'linear-gradient(135deg,#ff6b6b,#ffd36b,#6bff95,#6bc8ff,#b66bff)', g: -2, gacha: 'SR' },
     { id: 'platinum', n: 'プラチナ', c: 'linear-gradient(135deg,#ffffff,#cfe0f5 30%,#f4e6ff 55%,#bcd2ea 80%,#ffffff)', g: -2, gacha: 'SSR' },
-    { id: 'galaxy', n: 'ぎんが', c: 'radial-gradient(circle at 35% 30%,#bfe3ff,#1f4fb8 55%,#050c2e)', g: -2, gacha: 'SSR' }
+    { id: 'galaxy', n: 'ぎんが', c: 'radial-gradient(circle at 35% 30%,#bfe3ff,#1f4fb8 55%,#050c2e)', g: -2, gacha: 'SSR' },
+    // クリスマス限定
+    { id: 'santared', n: 'サンタレッド', c: '#c9232f', g: -2, gacha: 'N', xmas: true },
+    { id: 'firgreen', n: 'もみの木', c: '#2f7a46', g: -2, gacha: 'N', xmas: true },
+    { id: 'ginger', n: 'ジンジャー', c: '#b8743a', g: -2, gacha: 'N', xmas: true },
+    { id: 'aurora', n: 'オーロラ', c: 'linear-gradient(160deg,#0a1030,#1fd18a 40%,#2ab8e0 60%,#a060ff 85%,#0a1030)', g: -2, gacha: 'SSR', xmas: true }
   ];
   // 帽子・アクセ・目は今は非公開（データは残してあり、順次出していく）
   const SOON = list => list.filter(x => x.g === 0 || x.pub);
   const HATS_ALL = [
+    { id: 'santa', n: 'サンタ帽', g: -2, gacha: 'SR', pub: true, xmas: true }, { id: 'antler', n: 'トナカイの角', g: -2, gacha: 'R', pub: true, xmas: true }, { id: 'holly', n: 'ヒイラギ', g: -2, gacha: 'N', pub: true, xmas: true },
     { id: 'none', n: 'なし', g: 0 }, { id: 'beanie', n: 'ニット帽', g: 1 }, { id: 'party', n: 'パーティー帽', g: 2 },
     { id: 'band', n: 'はちまき', g: 3 }, { id: 'beret', n: 'ベレー帽', g: 4 }, { id: 'flower', n: 'お花', g: 5 },
     { id: 'chef', n: 'コック帽', g: 4, pub: true }, { id: 'witch', n: '魔女の帽子', g: 9 }, { id: 'crown', n: '王冠', g: -2, gacha: 'R', pub: true },
@@ -79,7 +85,12 @@ window.Orige = (() => {
     { id: 'sakura', n: '桜吹雪', g: -2, gacha: 'R' },
     { id: 'night', n: '星夜', g: -2, gacha: 'R' },
     { id: 'fire', n: '紅蓮', g: -2, gacha: 'R' },
-    { id: 'ice', n: '氷晶', g: -2, gacha: 'R' }
+    { id: 'ice', n: '氷晶', g: -2, gacha: 'R' },
+    { id: 'jingle', n: 'ジングルベル', g: -2, gacha: 'R', xmas: true },
+    { id: 'candy', n: 'キャンディケイン', g: -2, gacha: 'N', xmas: true },
+    { id: 'snowy', n: '雪夜', g: -2, gacha: 'N', xmas: true },
+    { id: 'wreath', n: 'リース', g: -2, gacha: 'N', xmas: true },
+    { id: 'xtreep', n: 'クリスマスツリー', g: -2, gacha: 'N', xmas: true }
   ];
   const NP_CSS = `.np{display:inline-block;max-width:100%;padding:1px 9px;border-radius:5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-weight:800;position:relative}
 .np-gold{background:linear-gradient(180deg,#fff6cf 0%,#f0c85a 38%,#b07e22 52%,#f4d683 100%);color:#3a2208;border:1px solid #6b4a10;text-shadow:0 1px 0 rgb(255 246 214/.8);box-shadow:0 0 8px rgb(242 199 90/.55),inset 0 1px 0 #fff8dc}
@@ -88,7 +99,12 @@ window.Orige = (() => {
 .np-fire{background:linear-gradient(0deg,#c41a00,#ff6a00 45%,#ffc23a);color:#fff;border:1px solid #7a1000;text-shadow:0 1px 2px #5a0a00,0 0 6px #ff6a00;box-shadow:0 0 10px rgb(255 106 0/.6);animation:npFire 1.6s ease-in-out infinite}
 @keyframes npFire{50%{box-shadow:0 0 16px rgb(255 140 0/.85)}}
 .np-ice{background:linear-gradient(120deg,#f4fdff 0%,#a9e7ff 45%,#ffffff 52%,#bdeeff 100%);background-size:220% 100%;color:#0b3a5a;border:1px solid #fff;box-shadow:0 0 0 1px #7fd0f0,0 0 8px rgb(160 230 255/.6);animation:npIce 3s linear infinite}
-@keyframes npIce{from{background-position:100% 0}to{background-position:-120% 0}}`;
+@keyframes npIce{from{background-position:100% 0}to{background-position:-120% 0}}
+.np-jingle{background:radial-gradient(circle at 10% 50%,#ffe27a 0 3px,#b8861e 3.5px,transparent 4.5px),radial-gradient(circle at 90% 50%,#ffe27a 0 3px,#b8861e 3.5px,transparent 4.5px),linear-gradient(180deg,#c9232f,#8a1018);color:#fff6d8;border:1px solid #f2c75a;padding:1px 14px;box-shadow:0 0 8px rgb(242 199 90/.5);text-shadow:0 1px 2px #4a0008}
+.np-candy{background:repeating-linear-gradient(135deg,#fff 0 6px,#e3202c 6px 12px);color:#5a0a10;border:1px solid #e3202c;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.np-snowy{background:radial-gradient(circle at 12% 30%,#fff 0 1.4px,transparent 2px),radial-gradient(circle at 35% 70%,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 62% 25%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 85% 65%,#fff 0 1.3px,transparent 1.9px),linear-gradient(180deg,#1a2a5a,#3a5a9a);color:#fff;border:1px solid #c8dcff;text-shadow:0 0 6px #9fc0ff}
+.np-wreath{background:radial-gradient(circle at 8% 40%,#e3202c 0 2.4px,transparent 3px),radial-gradient(circle at 92% 60%,#e3202c 0 2.4px,transparent 3px),linear-gradient(180deg,#2f7a46,#1a5030);color:#fff8e0;border:2px solid #c9a45c;border-radius:99px;padding:1px 14px}
+.np-xtreep{background:radial-gradient(circle at 15% 70%,#ffd84a 0 2px,transparent 2.6px),radial-gradient(circle at 40% 30%,#ff3a4a 0 2px,transparent 2.6px),radial-gradient(circle at 70% 75%,#4a9aff 0 2px,transparent 2.6px),radial-gradient(circle at 88% 35%,#ffd84a 0 2px,transparent 2.6px),linear-gradient(180deg,#2a8a4a,#14502a);color:#fff;border:1px solid #ffd84a;box-shadow:0 0 8px rgb(255 216 74/.45);text-shadow:0 1px 2px #0a2a14}`;
   const plateHtml = (a, name) => { const p = a && a.plate && a.plate !== 'none' && PLATES.some(x => x.id === a.plate) ? a.plate : ''; return p ? `<span class="np np-${p}">${esc(name)}</span>` : esc(name) };
   const FXS = [
     { id: 'none', n: 'なし', g: 0 }, { id: 'fx_chalk', n: 'チョークまみれ', g: -2, gacha: 'N' }, { id: 'fx_blush', n: 'ほっぺ', g: 1 }, { id: 'fx_whisker', n: 'ねこひげ', g: 1 },
@@ -107,7 +123,8 @@ window.Orige = (() => {
     { id: 'b_cape', n: 'マント', g: 3 }, { id: 'scythe', n: 'カマ', g: 5 }
   ];
   const PETS = [
-    { id: 'none', n: 'なし', g: 0 }, { id: 'pebble', n: 'こいし', g: 1 }, { id: 'chick', n: 'ひよこ', g: 3 },
+    { id: 'none', n: 'なし', g: 0 },
+    { id: 'xtree', n: 'ミニツリー', g: -2, gacha: 'SR', xmas: true }, { id: 'gingerbread', n: 'ジンジャーマン', g: -2, gacha: 'R', xmas: true }, { id: 'present', n: 'プレゼントボックス', g: -2, gacha: 'R', xmas: true }, { id: 'pebble', n: 'こいし', g: 1 }, { id: 'chick', n: 'ひよこ', g: 3 },
     { id: 'kitten', n: 'こねこ', g: 5 }, { id: 'slime', n: 'スライム', g: 7 }, { id: 'ghost', n: 'ゆうれい', g: 10 },
     { id: 'chalk', n: 'チョークのおばけ', g: 8 }, { id: 'hold', n: 'ホールドの妖精', g: 12 }, { id: 'dragon', n: 'ミニドラゴン', g: 15 },
     { id: 'maruta', n: 'たぬきのまるた', g: 5 },
@@ -152,6 +169,7 @@ window.Orige = (() => {
     { id: 'defuser', n: '処理班', g: -1, ach: 'defuse3' }, { id: 'nopeking', n: 'ダメ出し名人', g: -1, ach: 'nope3' },
     { id: 'gachaholic', n: 'ガチャ中毒', g: -1, ach: 'gacha10' }, { id: 'collector', n: '収集家', g: -1, ach: 'own20' },
     { id: 'gachaluck', n: '引き強', g: -2, gacha: 'R' },
+    { id: 'xmas_comp', n: '聖夜のコンプリーター', g: -1 },
     { id: 'jousho', n: '常勝の剣', g: -1, ach: 'wins10' }, { id: 'ikiden', n: '生ける伝説', g: -1, ach: 'wins30' }, { id: 'mukizu', n: '無傷の英雄', g: -1, ach: 'clean' }
   ];
   // ゴブレットで買えるのは「基本の色」と、ペットのまるた・ぽんた・ろんただけ。ほかはすべてガチャ（二つ名はガチャに入れない。基本レア、ミニドラゴンだけウルトラレア）
@@ -722,6 +740,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n57', d: '2026/12/20', t: '🎄 クリスマス限定ガチャ開催！', b: '12/25 23:59まで。サンタ帽・ミニツリー・レジェンド「オーロラ」など全15種類。ぜんぶ集めると二つ名「聖夜のコンプリーター」とガチャ券5枚がもらえます！' },
     { id: 'n56', d: '2026/12/20', t: 'デイリーミッションとスタンプ登場！', b: '毎日3つのミッションをクリアするとガチャ券がもらえます（全部クリアでボーナスも）。ゲーム中は左上の吹き出しボタンからスタンプを送れます。' },
     { id: 'n55', d: '2026/12/20', t: 'ガチャ券30枚プレゼント！', b: 'さくや、テストプレイありがとう！みんなにガチャ券30枚を配りました。プレゼントボックスから受け取ってね。あわせて、ドカン！ねこの「いいね」は相手の手札から引く形に、爆弾は5枚目まで戻す場所を選べるようになりました。' },
     { id: 'n52', d: '2026/12/16', t: 'ガチャがパワーアップ！', b: 'カプセルが1個ずつ自動で開くようになりました。ダブりはポイントに変わります（使い道は近日公開）。着せかえはガチャ限定に。' },
@@ -1021,7 +1040,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     ['pet', 'goldhold', 5], ['color', 'gold', 5], ['color', 'rainbow', 4],
     ['color', 'galaxy', 1], ['color', 'platinum', 1],
     ...AUTO_GACHA.map(g => [g[0], g[1], 1]),
-    ...PLATES.filter(x => x.gacha).map(x => ['plate', x.id, 1])
+    ...PLATES.filter(x => x.gacha && !x.xmas).map(x => ['plate', x.id, 1])
   ];
   // 出やすさ：レア70%・激レア18%・ウルトラレア10%・レジェンド2%を、同じランクの中で山分け
   { const SHARE = { N: 70, R: 18, SR: 10, SSR: 2 }, cnt = {}; const L2 = { cloth: CLOTHES, back: BACKS, title: TITLES, pet: PETS, color: COLORS, hat: HATS_ALL, acc: ACCS_ALL, face: FACES_ALL, fx: FXS, plate: PLATES }, rk = g => find(L2[g[0]], g[1]).gacha;
@@ -1064,6 +1083,17 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   const BANNER = { no: 1, // シーズン番号
     title: '黄金の岩壁', sub: 'GOLDEN WALL', lead: '岩の奥で眠っていた、まばゆい宝が目を覚ます', pick: [['color', 'gold'], ['pet', 'goldhold'], ['color', 'rainbow']] };
   const COST10 = 27, PITY = 100;
+  // クリスマス限定ガチャ（15種・コンプ報酬つき）：12/25 23:59（日本時間）まで
+  const XMAS_END = Date.UTC(2026, 11, 25, 15, 0, 0);
+  const XMAS = [['color', 'santared', 1], ['color', 'firgreen', 1], ['color', 'ginger', 1], ['color', 'aurora', 1], ['hat', 'santa', 1], ['hat', 'antler', 1], ['hat', 'holly', 1],
+    ['pet', 'xtree', 1], ['pet', 'gingerbread', 1], ['pet', 'present', 1], ['plate', 'jingle', 1], ['plate', 'candy', 1], ['plate', 'snowy', 1], ['plate', 'wreath', 1], ['plate', 'xtreep', 1]];
+  { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, L = { color: COLORS, hat: HATS_ALL, pet: PETS, plate: PLATES }, rk = g => find(L[g[0]], g[1]).gacha, c = {};
+    XMAS.forEach(g => c[rk(g)] = (c[rk(g)] || 0) + 1); XMAS.forEach(g => g[2] = SH[rk(g)] / c[rk(g)]) }
+  const BANNERS = [
+    { id: 'xmas', until: XMAS_END, no: 'クリスマス限定', title: '聖夜の贈りもの', sub: 'HOLY NIGHT', lead: '雪の夜にだけ届く15種類のおくりもの。ぜんぶ集めてコンプリート！', pick: [['hat', 'santa'], ['color', 'aurora'], ['pet', 'xtree']], pu: 'サンタ帽・オーロラ・ミニツリー', pool: XMAS, comp: { title: 'xmas_comp', tickets: 5 } },
+    { id: 'normal', no: 'シーズン' + BANNER.no, title: BANNER.title, sub: BANNER.sub, lead: BANNER.lead, pick: BANNER.pick, pu: '金のホールド・きん・にじ', pool: GACHA }
+  ];
+  const liveBanners = () => BANNERS.filter(b => !b.until || Date.now() < b.until);
   const BN_CSS = `.gacha{display:block;padding:0}
 .gacha .gw{width:min(440px,100%);margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
 .gacha .top{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px}
@@ -1077,6 +1107,14 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .chip{padding:5px 9px}
 .gacha .chip.pt{position:relative;color:#d9e6ff;border-color:rgb(150 180 230/.5)}.gacha .chip.pt b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:linear-gradient(#a9c4f2,#4f6fa8);color:#0e1424;font-size:11px}
 .gacha .chip.pt small{position:absolute;left:50%;top:100%;translate:-50% 3px;white-space:nowrap;font-size:8px;letter-spacing:.12em;color:#8fa6cc}
+.gacha .bntabs{display:flex;gap:6px;margin:0 0 8px}.gacha .bntabs:empty{display:none}.gacha .bntabs button{flex:1;padding:8px 6px;background:#16121a;border:1px solid #3a3226;color:#b9ad97;font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}.gacha .bntabs button[aria-pressed=true]{background:linear-gradient(#3a2a10,#1e160a);border-color:#c9a45c;color:#f2dfae}
+.gacha .bn.xmas{background:radial-gradient(circle at 50% 30%,#2a6a40,#0e2a1a 60%,#060f0a)!important;border-color:#e3202c}.gacha .bn.xmas .no{background:#c9232f!important}
+.gacha .bn .snow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 20% 30%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 70% 60%,#fff 0 1.1px,transparent 1.6px),radial-gradient(circle at 45% 85%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 85% 15%,#fff 0 1px,transparent 1.5px);background-size:83px 97px,61px 71px,127px 113px,47px 59px;animation:snowF 14s linear infinite;opacity:.7}
+@keyframes snowF{to{background-position:20px 970px,-12px 710px,30px 1130px,-8px 590px}}
+.gacha .pull i{white-space:nowrap}
+.gacha .bn .lim{display:inline-block;margin-left:8px;color:#ffd84a;font-size:11px;font-weight:700}
+.gacha .comp{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:8px 2px 0;color:#f2dfae;font-size:13px}.gacha .comp .cbar{grid-column:1/-1;height:7px;background:#2a241c;border-radius:4px;overflow:hidden}.gacha .comp .cbar i{display:block;height:100%;background:linear-gradient(90deg,#c9232f,#2f7a46,#ffd84a)}
+.gacha .comp small{grid-column:1/-1;color:#a99c86;font-size:11px}.gacha .comp b{color:#7fe09a}.gacha .comp button{padding:6px 12px;background:linear-gradient(#c9a45c,#8a6a2a);border:1px solid #f2dfae;color:#1a1208;font-weight:800;cursor:pointer}
 .gacha .bn{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgb(201 164 92/.7);box-shadow:0 18px 40px rgb(0 0 0/.6);aspect-ratio:4/5;max-height:62vh;background:
  radial-gradient(ellipse at 50% 38%,rgb(255 214 120/.55),rgb(140 90 20/.25) 32%,transparent 60%),
  radial-gradient(circle at 18% 70%,#e8434f 0 1.6%,transparent 1.8%),radial-gradient(circle at 84% 58%,#3fa9f5 0 1.4%,transparent 1.6%),radial-gradient(circle at 70% 84%,#f5c33f 0 1.8%,transparent 2%),radial-gradient(circle at 30% 24%,#8f5bf2 0 1.2%,transparent 1.4%),radial-gradient(circle at 88% 22%,#3fd18a 0 1.3%,transparent 1.5%),radial-gradient(circle at 10% 40%,#f58a3f 0 1.2%,transparent 1.4%),
@@ -1140,10 +1178,11 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .show .capdots i.now{border-color:#f2dfae;box-shadow:0 0 8px #f2dfae}.gacha .show .capdots i.done{background:var(--k);border-color:var(--k);box-shadow:0 0 6px var(--k)}
 .gacha .show .ok{padding:12px 40px;background:linear-gradient(#7a1f22,#4a1012);border:1px solid #c9a45c;color:#f2dfae;font-family:"Shippori Mincho B1",serif;letter-spacing:.3em;border-radius:6px}
 .gacha .show .skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;padding:6px 12px;background:none;border:1px solid #3a3226;color:#a99c86;font-size:12px;border-radius:99px}`;
-  const W8 = () => { let t = 0; GACHA.forEach(g => t += g[2]); return t };
+  let POOL = GACHA;
+  const W8 = () => { let t = 0; POOL.forEach(g => t += g[2]); return t };
   const RK = ['N', 'R', 'SR', 'SSR'];
   const roll = (minR) => { // minR: 'SR' ならウルトラレア以上の中から
-    const pool = minR ? GACHA.filter(g => RK.indexOf(find(listOf2(g[0]), g[1]).gacha) >= RK.indexOf(minR)) : GACHA;
+    const pool = minR ? POOL.filter(g => RK.indexOf(find(listOf2(g[0]), g[1]).gacha) >= RK.indexOf(minR)) : POOL;
     let t = 0; pool.forEach(g => t += g[2]); let r = Math.random() * t;
     for (const g of pool) { if ((r -= g[2]) < 0) return g } return pool[pool.length - 1];
   };
@@ -1153,9 +1192,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const pityLeft = () => PITY - ((profile && profile.stat && profile.stat.pity) | 0);
     const star = (g, sz, cls) => { const x = rewardName(g); const av = { ...DEF_AV, [g[0]]: g[1] }; return `<span class="m ${cls}">${avatar(av, sz, x.n, 0)}</span>` };
     o.innerHTML = `<div class="gw"><div class="top"><b>GACHA</b><span class="tops"><span class="chip tk" id="gaT" title="ガチャ券：1枚で1回"></span><span class="chip pt" id="gaP" title="ポイント：使い道は近日公開"></span><span class="chip" id="gaG"></span></span></div>
-      <div class="bn"><div class="rays"></div><span class="no">シーズン${BANNER.no}</span><span class="new">NEW</span>
-        <div class="stars">${star(BANNER.pick[0], 100, '')}${star(BANNER.pick[1], 140, 'c')}${star(BANNER.pick[2], 100, '')}</div>
-        <div class="tt"><small>${BANNER.sub}</small><h3>${BANNER.title}</h3><p>${BANNER.lead}</p><span class="pu">PICK UP　金のホールド・きん・にじ</span></div></div>
+      <div class="bntabs" id="gaTabs"></div><div id="gaBn"></div>
       <div class="info"><span></span><button type="button" id="gaRate">提供割合</button></div>
       <div class="pulls"><button type="button" class="pull p1" id="ga1"><b>1回</b><span id="ga1c"></span></button>
         <button type="button" class="pull p10" id="ga10"><i>ウルトラレア以上1つ確定</i><b>10連</b><span id="ga10c"></span></button></div>
@@ -1166,14 +1203,31 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       o.querySelector('#gaT').innerHTML = TK + ' ' + tk;
       o.querySelector('#ga1c').innerHTML = tk >= 1 ? TK + '×1' : GOBLET + '×' + GACHA_COST; o.querySelector('#ga10c').innerHTML = tk >= 10 ? TK + '×10' : GOBLET + '×' + COST10;
       o.querySelector('#ga1').disabled = !profile || (tk < 1 && gb < GACHA_COST); o.querySelector('#ga10').disabled = !profile || (tk < 10 && gb < COST10) };
-    upd(); subs.add(upd); const unsub = () => subs.delete(upd);
+    let BN = liveBanners()[0];
+    const compOf = b => { const own = profile && profile.owned || {}; const n = b.pool.filter(g => own[g[0] + ':' + g[1]]).length; return { n, all: b.pool.length, done: n >= b.pool.length, got: !!own['title:' + (b.comp && b.comp.title)] } };
+    const drawBn = () => {
+      const bs = liveBanners(); if (!bs.includes(BN)) BN = bs[0]; POOL = BN.pool;
+      o.querySelector('#gaTabs').innerHTML = bs.length > 1 ? bs.map(b => `<button type="button" data-bn="${b.id}" aria-pressed="${b === BN}">${b.id === 'xmas' ? '🎄 ' : ''}${esc(b.no)}</button>`).join('') : '';
+      const cp = BN.comp ? compOf(BN) : null, left = BN.until ? Math.max(0, BN.until - Date.now()) : 0;
+      const sm = (g, sz) => { if (g[0] === 'plate') return `<span class="m">${plateHtml({ plate: g[1] }, 'Merry')}</span>`; return star(g, sz, '') };
+      o.querySelector('#gaBn').innerHTML = `<div class="bn${BN.id === 'xmas' ? ' xmas' : ''}"><div class="rays"></div>${BN.id === 'xmas' ? '<div class="snow"></div>' : ''}<span class="no">${esc(BN.no)}</span><span class="new">${BN.until ? 'LIMITED' : 'NEW'}</span>
+        <div class="stars">${star(BN.pick[0], 100, '')}${star(BN.pick[1], 140, 'c')}${star(BN.pick[2], 100, '')}</div>
+        <div class="tt"><small>${BN.sub}</small><h3>${BN.title}</h3><p>${BN.lead}</p><span class="pu">PICK UP　${BN.pu}</span>${BN.until ? `<span class="lim">のこり ${Math.floor(left / 864e5)}日${Math.floor(left % 864e5 / 36e5)}時間（12/25 23:59まで）</span>` : ''}</div></div>
+        ${cp ? `<div class="comp"><div class="cbar"><i style="width:${cp.n / cp.all * 100}%"></i></div><span>コンプ ${cp.n} / ${cp.all}</span>${cp.done ? (cp.got ? '<b>コンプ達成！</b>' : '<button type="button" id="gaComp">コンプ報酬を受け取る</button>') : `<small>ぜんぶ集めると 二つ名「${esc(find(TITLES, BN.comp.title).n)}」＋ガチャ券×${BN.comp.tickets}</small>`}</div>` : ''}`;
+      o.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { BN = BANNERS.find(x => x.id === b.dataset.bn) || BN; drawBn() });
+      const cb = o.querySelector('#gaComp'); if (cb) cb.onclick = async () => { cb.disabled = true; const b = BN; let ok2 = false;
+        await db.ref('users/' + uid).transaction(p => { if (!p) return p; p.owned = p.owned || {}; const k = 'title:' + b.comp.title; if (p.owned[k] || !b.pool.every(g => p.owned[g[0] + ':' + g[1]])) return; p.owned[k] = true; p.tickets = (p.tickets | 0) + b.comp.tickets; ok2 = true; return p }).catch(() => { });
+        if (ok2) { const m = document.createElement('div'); m.className = 'rates'; m.innerHTML = `<div class="rb" style="text-align:center"><h4>コンプリート！</h4><p style="font-size:15px;line-height:1.8">二つ名「${esc(find(TITLES, b.comp.title).n)}」と<br>ガチャ券×${b.comp.tickets} を手に入れた！</p><div class="foot"><button type="button" class="close">やったね</button></div></div>`; m.querySelector('.close').onclick = () => m.remove(); o.appendChild(m) } drawBn() };
+    };
+    drawBn(); const upd0 = upd; const upd2 = () => { upd0(); drawBn() };
+    upd(); subs.add(upd2); const unsub = () => subs.delete(upd2);
     o.querySelector('#gaX').onclick = () => { unsub && unsub(); o.remove(); try { window.MKBGM && MKBGM.setMode('home') } catch (e) { } };
     o.querySelector('#gaRate').onclick = () => {
-      const t = W8(), byR = {}; GACHA.forEach(g => { const r = find(listOf2(g[0]), g[1]).gacha; byR[r] = (byR[r] || 0) + g[2] });
+      const t = W8(), byR = {}; POOL.forEach(g => { const r = find(listOf2(g[0]), g[1]).gacha; byR[r] = (byR[r] || 0) + g[2] });
       const r = document.createElement('div'); r.className = 'rates';
       r.innerHTML = `<div class="rb"><h4>提供割合</h4><table>${['SSR', 'SR', 'R', 'N'].map(k => `<tr><td style="color:${RAR[k].c}">${RAR[k].n}</td><td>${(byR[k] / t * 100).toFixed(1)}%</td></tr>`).join('')}</table>
         <p class="note">10連では、ウルトラレア以上が1つ以上確定します（それまでに出なければ10回目がウルトラレア以上になります）。<br>レジェンドが出ないまま${PITY}回まわすと、次はレジェンド確定です。<br>もう持っている物が出たら、ポイントに変わります（レア1・激レア10・ウルトラレア20・レジェンド50）。ポイントの使い道は近日公開！</p>
-        <table>${GACHA.map(g => { const x = rewardName(g), k = find(listOf2(g[0]), g[1]).gacha; const own = profile && profile.owned && profile.owned[g[0] + ':' + g[1]]; return `<tr><td><span style="color:${RAR[k].c}">${RAR[k].n}</span>　${k === 'SSR' && !own ? '？？？' : `${esc(x.c)}「${esc(x.n)}」`}</td><td>${(g[2] / t * 100).toFixed(2)}%</td></tr>` }).join('')}</table>
+        <table>${POOL.map(g => { const x = rewardName(g), k = find(listOf2(g[0]), g[1]).gacha; const own = profile && profile.owned && profile.owned[g[0] + ':' + g[1]]; return `<tr><td><span style="color:${RAR[k].c}">${RAR[k].n}</span>　${k === 'SSR' && !own ? '？？？' : `${esc(x.c)}「${esc(x.n)}」`}</td><td>${(g[2] / t * 100).toFixed(2)}%</td></tr>` }).join('')}</table>
         <div class="foot"><button type="button" class="close">とじる</button></div></div>`;
       r.querySelector('.close').onclick = () => r.remove(); o.appendChild(r);
     };
@@ -1186,7 +1240,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
         if ((p.tickets | 0) >= n) p.tickets = (p.tickets | 0) - n; else if ((p.goblets | 0) >= cost) p.goblets = (p.goblets | 0) - cost; else return; p.owned = p.owned || {}; p.stat = p.stat || {}; res = [];
         let pity = p.stat.pity | 0;
         for (let i = 0; i < n; i++) {
-          let g = pity + 1 >= PITY ? (L => L[Math.floor(Math.random() * L.length)])(GACHA.filter(x => find(listOf2(x[0]), x[1]).gacha === 'SSR')) : roll(n === 10 && i === 9 && !res.some(r => RK.indexOf(r.r) >= 2) ? 'SR' : '');
+          let g = pity + 1 >= PITY ? (L => L[Math.floor(Math.random() * L.length)])(POOL.filter(x => find(listOf2(x[0]), x[1]).gacha === 'SSR')) : roll(n === 10 && i === 9 && !res.some(r => RK.indexOf(r.r) >= 2) ? 'SR' : '');
           const r = find(listOf2(g[0]), g[1]).gacha, key = g[0] + ':' + g[1], dup = !!p.owned[key];
           if (dup) p.points = (p.points | 0) + DUP_PT[r]; else p.owned[key] = true;
           pity = r === 'SSR' ? 0 : pity + 1; res.push({ g, r, dup });
@@ -1346,7 +1400,7 @@ void main(){
   }
 
   return {
-    VERSION: '56', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '57', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
