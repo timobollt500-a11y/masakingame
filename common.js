@@ -510,7 +510,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     // ガチャ券のプレゼントは「プレゼントボックス」から受け取る（前に自動で受け取った人は受け取り済み扱い）
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, gifts: (v.gifts && typeof v.gifts === 'object') ? v.gifts : {}, tk1: !!v.tk1, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, daily: (v.daily && typeof v.daily === 'object') ? v.daily : null, gifts: (v.gifts && typeof v.gifts === 'object') ? v.gifts : {}, tk1: !!v.tk1, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
     await approvalGate(user);
@@ -545,12 +545,13 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     let after = before, counted = false, got = [];
     await db.ref('users/' + uid).transaction(p => {
       if (!p) return p;
-      if (gs.bonus) { if (p.lastBonus === gameId) { after = p.goblets | 0; return } counted = true; p.lastBonus = gameId; p.goblets = (p.goblets | 0) + gain; after = p.goblets; return p }
+      if (gs.bonus) { if (p.lastBonus === gameId) { after = p.goblets | 0; return } counted = true; p.lastBonus = gameId; p.goblets = (p.goblets | 0) + gain; dailyAdd(p, { gob: gain }); after = p.goblets; return p }
       if (p.lastGame === gameId) { after = p.goblets | 0; return }
       counted = true;
       p.games = (p.games | 0) + 1; p.lastGame = gameId;
       if (won) p.wins = (p.wins | 0) + 1;
       p.goblets = (p.goblets | 0) + gain;
+      dailyAdd(p, { play: 1, win: won ? 1 : 0, gob: gain, game: THIS_GAME });
       p.lossStreak = won ? 0 : (p.lossStreak | 0) + 1;
       p.stat = p.stat || {};
       p.stat.def = (p.stat.def | 0) + Math.min(9, gs.def | 0);
@@ -721,6 +722,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n56', d: '2026/12/20', t: 'デイリーミッションとスタンプ登場！', b: '毎日3つのミッションをクリアするとガチャ券がもらえます（全部クリアでボーナスも）。ゲーム中は左上の吹き出しボタンからスタンプを送れます。' },
     { id: 'n55', d: '2026/12/20', t: 'ガチャ券30枚プレゼント！', b: 'さくや、テストプレイありがとう！みんなにガチャ券30枚を配りました。プレゼントボックスから受け取ってね。あわせて、ドカン！ねこの「いいね」は相手の手札から引く形に、爆弾は5枚目まで戻す場所を選べるようになりました。' },
     { id: 'n52', d: '2026/12/16', t: 'ガチャがパワーアップ！', b: 'カプセルが1個ずつ自動で開くようになりました。ダブりはポイントに変わります（使い道は近日公開）。着せかえはガチャ限定に。' },
     { id: 'n51', d: '2026/12/16', t: 'UNO・ラブレターのルール変更', b: 'UNOは同じ数字・記号をまとめて出せるように、UNO宣言はなしに。ラブレターは元祖16枚版になり、ラウンドごとにゴブレットがもらえます。' },
@@ -748,10 +750,12 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .mbox .gf .gi{flex:none;width:52px;height:52px;display:grid;place-items:center;border:1px solid #6b5530;background:radial-gradient(circle,#3a2e1a,#16141a)}
 .mbox .gf>div{flex:1;min-width:0}.mbox .gf b{display:block;color:#f2dfae}.mbox .gf small{display:block;color:#a99c86;font-size:12px}.mbox .gf .rw{color:#f2c75a;font-size:14px;font-weight:700}
 .mbox .gf button{flex:none;min-height:40px;padding:0 14px;background:linear-gradient(#7d2222,#6e1b1b);border:1px solid #c9a45c;color:#f2e6cf;font:inherit;font-weight:700;cursor:pointer}
-.mbox .gf.done{opacity:.45}.mbox .gf.done button{background:#141217;border-color:#4a3d26;color:#8a7e6a}
+.mbox .gf button:disabled{background:#141217;border-color:#4a3d26;color:#8a7e6a;cursor:default}.mbox .gf.done{opacity:.45}.mbox .gf.done button{background:#141217;border-color:#4a3d26;color:#8a7e6a}
 .mbox .ft{display:grid;gap:8px;padding:12px 14px 14px;border-top:1px solid #3a3226}.mbox .ft button{min-height:46px;font:inherit;font-weight:700;letter-spacing:.1em;cursor:pointer}
 .mbox .ft .all{background:linear-gradient(#c9a45c,#8a6a2a);border:1px solid #f2dfae;color:#1a1208}.mbox .ft .x{background:#141217;border:1px solid #4a3d26;color:#b9ad97}
 .mbox .msg{min-height:18px;text-align:center;color:#f2c75a;font-size:14px}
+.mbox .mhint{margin:4px 2px 6px;color:#a99c86;font-size:12px}.mbox .mis .gi .ck{color:#7fe09a;font-size:26px}.mbox .mis .gi .pr{color:#f2dfae;font-size:15px;font-family:"Cinzel",serif}
+.mbox .bar{display:block;height:5px;margin:4px 0 2px;background:#2a241c;border-radius:3px;overflow:hidden}.mbox .bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a45c,#f2dfae)}.mbox .mis.all{border-top:1px dashed #4a3d26}
 @keyframes bqIn{from{opacity:0}}`);
   }
   const boxListeners = new Set();
@@ -786,8 +790,88 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     q.addEventListener('click', e => { if (e.target === q) q.remove() });
     document.body.appendChild(q); draw();
   }
-  const boxCounts = () => ({ news: newsUnread(), gifts: profile ? giftsLeft().length : 0 });
+  const boxCounts = () => ({ news: newsUnread(), gifts: profile ? giftsLeft().length : 0, missions: profile ? missionState().claimable : 0 });
   const onBox = f => { boxListeners.add(f); f(); return () => boxListeners.delete(f) };
+
+  // ---------- デイリーミッション ----------
+  const GAME_NAMES = { dokan: 'こねこばくはつ', letter: 'ラブレター', hannin: '犯人は踊る', hagetaka: 'ハゲタカの餌食', lastone: 'UNO', daifugo: '大富豪', holdem: 'テキサスホールデム', nimmt: 'ニムト', life: '人生ゲーム' };
+  const THIS_GAME = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
+  const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 日本時間の日付（0時に切り替わる）
+  function dailyAdd(p, x) {
+    const d = today(); if (!p.daily || p.daily.d !== d) p.daily = { d, plays: 0, wins: 0, gob: 0, g: {}, got: {} };
+    const q = p.daily; q.g = q.g || {}; q.got = q.got || {};
+    q.plays = (q.plays | 0) + (x.play | 0); q.wins = (q.wins | 0) + (x.win | 0); q.gob = (q.gob | 0) + (x.gob | 0);
+    if (x.game && GAME_NAMES[x.game]) q.g[x.game] = (q.g[x.game] | 0) + 1;
+  }
+  function missionsFor(d) {
+    let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const r = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296;
+    const A = [{ id: 'p1', t: 'ゲームを1回遊ぶ', n: 1, v: q => q.plays }, { id: 'p3', t: 'ゲームを3回遊ぶ', n: 3, v: q => q.plays }];
+    const B = [{ id: 'w1', t: '1回1位になる', n: 1, v: q => q.wins }, { id: 'two', t: '2種類のゲームを遊ぶ', n: 2, v: q => Object.keys(q.g || {}).length }, { id: 'gob8', t: 'ゴブレットを8個集める', n: 8, v: q => q.gob }];
+    const gs = Object.keys(GAME_NAMES), gk = gs[Math.floor(r() * gs.length)];
+    return [A[Math.floor(r() * A.length)], B[Math.floor(r() * B.length)], { id: 'g_' + gk, t: `${GAME_NAMES[gk]}を1回遊ぶ`, n: 1, v: q => (q.g || {})[gk] | 0 }];
+  }
+  const MIS_REW = 1, MIS_ALL = 2; // 1つクリアでガチャ券1枚、全部クリアでさらに2枚
+  const dailyOf = () => { const q = profile && profile.daily; return q && q.d === today() ? q : { d: today(), plays: 0, wins: 0, gob: 0, g: {}, got: {} } };
+  function missionState() {
+    const q = dailyOf(), ms = missionsFor(today()).map(m => ({ ...m, cur: Math.min(m.n, m.v(q) | 0), got: !!(q.got || {})[m.id] }));
+    ms.forEach(m => m.done = m.cur >= m.n); const allDone = ms.every(m => m.done), allGot = !!(q.got || {}).all;
+    return { ms, allDone, allGot, claimable: ms.filter(m => m.done && !m.got).length + (allDone && !allGot ? 1 : 0) };
+  }
+  async function claimMission(id) {
+    const d = today(), ms = missionsFor(d); let got = 0;
+    await db.ref('users/' + uid).transaction(p => {
+      if (!p) return p; got = 0; if (!p.daily || p.daily.d !== d) return; const q = p.daily; q.got = q.got || {};
+      const take = m => { if (q.got[m.id] || (m.v(q) | 0) < m.n) return; q.got[m.id] = true; got += MIS_REW };
+      if (id === '*') ms.forEach(take); else { const m = ms.find(x => x.id === id); if (m) take(m) }
+      if ((id === '*' || id === 'all') && !q.got.all && ms.every(m => (m.v(q) | 0) >= m.n)) { q.got.all = true; got += MIS_ALL }
+      if (!got) return; p.tickets = (p.tickets | 0) + got; return p;
+    });
+    return got;
+  }
+  function openMissions() {
+    boxCss(); const q = document.createElement('div'); q.className = 'mbox';
+    const draw = msg => {
+      const st = missionState();
+      q.innerHTML = `<div class="bx" role="dialog" aria-modal="true"><h3>デイリーミッション</h3><div class="ls"><p class="mhint">毎日0時に入れかわります。クリアするとガチャ券がもらえます。</p>${st.ms.map(m => `<div class="gf mis${m.got ? ' done' : ''}"><span class="gi">${m.done ? '<b class="ck">✓</b>' : `<b class="pr">${m.cur}/${m.n}</b>`}</span><div><b>${esc(m.t)}</b><span class="rw">ガチャ券×${MIS_REW}</span><span class="bar"><i style="width:${m.cur / m.n * 100}%"></i></span></div><button type="button" data-m="${m.id}" ${m.done && !m.got ? '' : 'disabled'}>${m.got ? '受取済み' : m.done ? '受け取る' : 'まだ'}</button></div>`).join('')}
+      <div class="gf mis all${st.allGot ? ' done' : ''}"><span class="gi">${TK_ICON}</span><div><b>3つ全部クリア</b><span class="rw">ボーナス ガチャ券×${MIS_ALL}</span></div><button type="button" data-m="all" ${st.allDone && !st.allGot ? '' : 'disabled'}>${st.allGot ? '受取済み' : st.allDone ? '受け取る' : 'まだ'}</button></div></div>
+      <div class="ft"><p class="msg">${msg || ''}</p>${st.claimable > 1 ? '<button type="button" class="all">まとめて受け取る</button>' : ''}<button type="button" class="x">とじる</button></div></div>`;
+      const take = async id => { const n = await claimMission(id).catch(() => 0); setTimeout(() => { draw(n ? `ガチャ券×${n} を受け取った！` : '受け取れませんでした'); boxChanged() }, 500) };
+      q.querySelectorAll('[data-m]').forEach(b => b.onclick = () => take(b.dataset.m));
+      const al = q.querySelector('.all'); if (al) al.onclick = () => take('*');
+      q.querySelector('.x').onclick = () => q.remove();
+    };
+    q.addEventListener('click', e => { if (e.target === q) q.remove() });
+    document.body.appendChild(q); draw();
+  }
+
+  // ---------- ゲーム中のスタンプ ----------
+  const STAMPS = [['nice', 'ナイス！', '#2ecc71'], ['yarareta', 'やられた…', '#8e6cff'], ['onegai', 'おねがい！', '#ff9f43'], ['abunai', 'あぶない！', '#e74c3c'], ['arigato', 'ありがとう', '#ff6b9a'], ['gomen', 'ごめん！', '#3fa7e0'], ['majika', 'まじか！', '#e0b400'], ['gg', 'GG', '#c9a45c']];
+  let stRef = null, stSeen = '', stLast = 0;
+  function stampRoom(key) {
+    if (!db || !key) return; if (stRef) stRef.off();
+    putCss('stampCss', `.stbtn{position:fixed;z-index:40;left:8px;top:calc(58px + env(safe-area-inset-top));width:42px;height:42px;border-radius:50%;border:2px solid #ffcf3f;background:rgb(20 16 40/.75);color:#ffcf3f;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 3px 10px rgb(0 0 0/.5)}
+.stbtn svg{width:24px;height:24px}.stpal{position:fixed;z-index:41;left:8px;top:calc(106px + env(safe-area-inset-top));display:grid;grid-template-columns:repeat(4,auto);gap:6px;padding:8px;border-radius:14px;background:rgb(20 16 40/.94);border:1px solid rgb(255 207 63/.5);box-shadow:0 8px 24px rgb(0 0 0/.6)}
+.stpal button{padding:8px 10px;border-radius:99px;border:0;font:800 13px "M PLUS Rounded 1c",system-ui,sans-serif;color:#fff;background:var(--k);cursor:pointer;white-space:nowrap;box-shadow:inset 0 -3px 0 rgb(0 0 0/.25)}
+.stfeed{position:fixed;z-index:42;left:50%;top:calc(60px + env(safe-area-inset-top));translate:-50% 0;display:grid;gap:6px;pointer-events:none;justify-items:center}
+.stmsg{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:99px;background:rgb(255 255 255/.95);box-shadow:0 4px 14px rgb(0 0 0/.45);animation:stIn .35s cubic-bezier(.2,1.6,.4,1) both,stOut .4s ease-in 2.4s forwards;font:800 13px "M PLUS Rounded 1c",system-ui,sans-serif;color:#1d1a2e}
+.stmsg .who{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;opacity:.7}.stmsg .ss{padding:3px 10px;border-radius:99px;color:#fff;background:var(--k);font-size:15px}
+@keyframes stIn{from{transform:scale(.3) translateY(-10px);opacity:0}}@keyframes stOut{to{opacity:0;transform:translateY(-10px)}}`);
+    if (!document.querySelector('.stbtn')) {
+      const b = document.createElement('button'); b.className = 'stbtn'; b.type = 'button'; b.setAttribute('aria-label', 'スタンプ');
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z" fill="currentColor" fill-opacity=".2"/><circle cx="9" cy="10.5" r="1" fill="currentColor"/><circle cx="15" cy="10.5" r="1" fill="currentColor"/></svg>';
+      const feed = document.createElement('div'); feed.className = 'stfeed'; document.body.append(b, feed);
+      b.onclick = () => { const o = document.querySelector('.stpal'); if (o) { o.remove(); return } const pal = document.createElement('div'); pal.className = 'stpal';
+        pal.innerHTML = STAMPS.map(([id, t, k]) => `<button type="button" data-s="${id}" style="--k:${k}">${t}</button>`).join(''); document.body.appendChild(pal);
+        pal.onclick = e => { const x = e.target.closest('[data-s]'); if (!x || !stRef || Date.now() - stLast < 1500) return; stLast = Date.now(); pal.remove();
+          stRef.set({ id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), by: uid, n: profile ? profile.name : '', s: x.dataset.s, t: Date.now() }).catch(() => { }) } };
+      document.addEventListener('click', e => { const pal = document.querySelector('.stpal'); if (pal && !e.target.closest('.stpal,.stbtn')) pal.remove() });
+    }
+    stRef = db.ref('stamps/' + key); const since = Date.now() - 5000;
+    stRef.on('value', s => { const v = s.val(); if (!v || v.id === stSeen || (Number(v.t) || 0) < since) return; stSeen = v.id; const st = STAMPS.find(x => x[0] === v.s); if (!st) return;
+      const feed = document.querySelector('.stfeed'); if (!feed) return; const m = document.createElement('div'); m.className = 'stmsg';
+      m.innerHTML = `<span class="who">${v.by === uid ? 'あなた' : esc(v.n || '')}</span><span class="ss" style="--k:${st[2]}">${st[1]}</span>`; feed.appendChild(m); setTimeout(() => m.remove(), 3000);
+      while (feed.children.length > 3) feed.firstChild.remove() });
+  }
   // 購入の確認ポップアップ
   function askBuy(name, cost) {
     putCss('buyCss', `.buyq{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgb(6 5 8/.72);animation:bqIn .15s ease-out}
@@ -1262,7 +1346,7 @@ void main(){
   }
 
   return {
-    VERSION: '55', NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '56', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

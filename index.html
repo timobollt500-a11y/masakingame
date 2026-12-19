@@ -117,6 +117,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <div class="sidebtns" id="sideBtns">
   <button class="rbtn" id="newsBtn" aria-label="お知らせ"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="rbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c2"/><stop offset=".45" stop-color="#e2b04a"/><stop offset="1" stop-color="#8a5a14"/></linearGradient></defs><path d="M16 4.5c-4.4 0-7.5 3.3-7.5 7.8v5.2L6 21.8v1.4h20v-1.4l-2.5-4.3v-5.2c0-4.5-3.1-7.8-7.5-7.8z" fill="url(#rbG)" stroke="#5a3a0a" stroke-width="1"/><path d="M12.6 25a3.4 3.4 0 0 0 6.8 0z" fill="url(#rbG)" stroke="#5a3a0a" stroke-width="1"/><circle cx="16" cy="3.6" r="1.6" fill="url(#rbG)" stroke="#5a3a0a" stroke-width=".8"/><path d="M11.5 11.5c.4-2.2 1.8-3.6 3.6-4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".7"/></svg><i class="badge" id="newsBadge" hidden></i></button>
   <button class="rbtn" id="giftBtn" aria-label="プレゼント"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="13" width="22" height="14" rx="1.5" fill="url(#rbG)" stroke="#5a3a0a" stroke-width="1"/><rect x="3.5" y="9" width="25" height="5.5" rx="1.2" fill="url(#rbG)" stroke="#5a3a0a" stroke-width="1"/><path d="M14 9h4v18h-4z" fill="#c0392b" stroke="#6a1410" stroke-width=".8"/><path d="M16 9c-2-4.5-7-5.5-7.5-3S12 9 16 9zm0 0c2-4.5 7-5.5 7.5-3S20 9 16 9z" fill="#d8443a" stroke="#6a1410" stroke-width=".9"/><path d="M7 15.5h6" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".6"/></svg><i class="badge" id="giftBadge" hidden></i></button>
+  <button class="rbtn" id="misBtn" aria-label="デイリーミッション"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4.5" width="18" height="24" rx="2" fill="url(#rbG)" stroke="#5a3a0a" stroke-width="1"/><rect x="12" y="2.5" width="8" height="4.5" rx="1.2" fill="#c0392b" stroke="#6a1410" stroke-width=".8"/><path d="M10.5 12.5l1.6 1.6 3-3M10.5 18.5l1.6 1.6 3-3M10.5 24.5l1.6 1.6 3-3" stroke="#3a2208" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 13h5M17 19h5M17 25h5" stroke="#5a3a0a" stroke-width="1.4" stroke-linecap="round"/></svg><i class="badge" id="misBadge" hidden></i></button>
 </div>
 <main id="home">
   <div class="sec">遊戯一覧</div>
@@ -141,7 +142,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=55"></script><script src="common.js?v=55"></script><script src="bgm.js?v=44"></script>
+<script src="avatar3d.js?v=56"></script><script src="common.js?v=56"></script><script src="bgm.js?v=44"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -166,7 +167,7 @@ const GAMES=[
  {id:'life',path:'life.html',title:'人生ゲーム',players:'2〜6人（4人おすすめ）・CPU対戦OK',time:'50分',c:'#2a7ac0',desc:'ルーレットを回して、就職・結婚・マイホーム・転職・株・対決…。3つの分かれ道で人生が変わる！ マスやハプニングカードは管理者が自由に作れるので、身内ネタも仕込めます。',
   art:'<svg viewBox="0 0 160 110"><path d="M14 96 Q60 30 96 66 T150 24" fill="none" stroke="#fff3d6" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 14"/><g transform="translate(56 34)"><path d="M4 22q0-5 5-6l4-8h14l5 8q5 1 5 6v4H4z" fill="#e85a4a" stroke="#1d1a2e" stroke-width="2"/><circle cx="12" cy="27" r="4" fill="#1d1a2e"/><circle cx="30" cy="27" r="4" fill="#1d1a2e"/></g><circle cx="134" cy="22" r="12" fill="#ffcf3f"/></svg>'}
 ];
-const PAGE_VER='55';
+const PAGE_VER='56';
 {const el=document.getElementById('ver');const cv=window.Orige?.VERSION;el.textContent='ver '+PAGE_VER+(cv&&cv!==PAGE_VER?'（共通部品 ver '+cv+'：再読み込みしてね）':'')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map((g,i)=>`<a class="game" href="${g.path}"><span class="num">${['I','II','III','IV','V'][i]||''}</span><div class="art" data-g="${g.id}">${g.art}<button class="cam" data-cam="${g.id}" hidden aria-label="写真を変える">📷</button></div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">挑む</span></div></a>`).join('')
@@ -212,8 +213,8 @@ Orige.ready.then(({db})=>{
 
  let stopSpin=null;
  // お知らせ・プレゼントのバッジ
- const updBox=()=>{const c=Orige.boxCounts();[['news',c.news],['gift',c.gifts]].forEach(([k,n])=>{const b=$('#'+k+'Badge');b.hidden=!n;b.textContent=n>9?'9+':n;$('#'+k+'Btn').classList.toggle('has',!!n)})};
- Orige.onBox(updBox);$('#newsBtn').onclick=()=>Orige.openNews();$('#giftBtn').onclick=()=>Orige.openGifts();
+ const updBox=()=>{const c=Orige.boxCounts();[['news',c.news],['gift',c.gifts],['mis',c.missions]].forEach(([k,n])=>{const b=$('#'+k+'Badge');b.hidden=!n;b.textContent=n>9?'9+':n;$('#'+k+'Btn').classList.toggle('has',!!n)})};
+ Orige.onBox(updBox);$('#newsBtn').onclick=()=>Orige.openNews();$('#giftBtn').onclick=()=>Orige.openGifts();$('#misBtn').onclick=()=>Orige.openMissions();
  Orige.onProfile(pr=>{
   $('#pfIcon').innerHTML=Orige.icon(pr.avatar,48,pr.name);
   if(stopSpin)stopSpin();
