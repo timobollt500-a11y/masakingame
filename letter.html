@@ -370,6 +370,10 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 let resAt=0,botWait=0,fxEnd=0,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',resSeen='',shownPeek='',resetArm=0,showRules=false,showDisc=null;
 // 演出中・画面が開いている間は、ほかの操作をしない（あくまで一動作ずつ）
 const uiBusy=()=>fxBusy||!$('#ov').hidden||Date.now()-fxEnd<400;
+// 山札が引ける状態かどうか（光らせるのと、タップしたときの判定に使う）
+const myDrawTurn=st=>!!(st&&st.phase==='play'&&st.players[st.turn]?.id===me&&!P(st,me)?.out&&st.drawn===false&&!st.wait);
+function deckGlow(){const st=S,dk=$('#deck');if(!dk)return;const ok=myDrawTurn(st)&&!holding(st)&&!uiBusy();dk.classList.toggle('can',ok);dk.dataset.a='draw';dk.setAttribute('role','button')}
+setInterval(()=>{try{deckGlow()}catch(e){}},500);
 let KEY='',ART={},artRef=null,ed=null,winStop=null,heroImg=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -406,7 +410,7 @@ function targetsFor(st,who,card){
  return card==='wizard'?[...o,who]:o;
 }
 // 人が道化・騎士で手札を確認している間は、次の人は待つ（最大25秒）
-const holding=st=>!!(st&&st.peek&&!st.peek.ok&&Date.now()-(st.peek.at||0)<25000);
+const holding=st=>{if(!(st&&st.peek&&!st.peek.ok))return false;const dt=Date.now()-(st.peek.at||0);if(dt>25000||dt<-5000)return false;if(typeof online!=='undefined'&&online.size&&!online.has(st.peek.pid))return false;return true};
 function canActFor(st,who){if(!st||st.phase!=='play'||st.wait||st.drawn===false||holding(st))return false;const c=st.players[st.turn];return !!c&&c.id===who&&!c.out}
 const canAct=st=>canActFor(st,me);
 function newLobby(prev){return{phase:'lobby',opts:prev?.opts||{len:'std',gob:1},players:prev?prev.players.map(p=>({id:p.id,name:p.name,cpu:!!p.cpu,av:p.av||null,hand:[],played:[],out:false,prot:false,tokens:0})):[],deck:[],aside:null,faceUp:[],turn:0,round:0,goal:0,log:[],ev:null,peek:null,wait:null,result:null,winner:null,winners:[],gid:'',seq:prev?.seq||0}}
@@ -622,7 +626,7 @@ function renderGame(){
  else tx=`${esc(cur?.name)} の番`;
  const te=$('#turn');te.innerHTML=`<small style="display:block;font-size:13px;opacity:.75">ラウンド${st.round}</small>${tx}`;te.classList.toggle('mine',cur?.id===me&&live);
  $('#dcount').textContent=st.deck.length;
- {const canDraw=live&&cur?.id===me&&st.drawn===false&&!st.wait&&!holding(st)&&!fxBusy&&$('#ov').hidden;const dk=$('#deck');dk.classList.toggle('can',canDraw);dk.dataset.a=canDraw?'draw':'';if(canDraw)dk.setAttribute('role','button');}
+ deckGlow();
  $('#side').style.visibility=st.aside?'visible':'hidden';
  setHtml($('#faceUp'),st.faceUp.map(x=>chip(x,true)).join(''));
  $('#log').innerHTML=st.log.slice(-2).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
@@ -706,7 +710,12 @@ document.addEventListener('click',e=>{
  if(e.target.id==='zoom'){closeZoom();return}
  {const sp=e.target.closest('.seat[data-pid]')||(e.target.closest('#myName')&&S&&P(S,me)?{dataset:{pid:me}}:null);if(sp&&S&&S.phase!=='lobby'&&!e.target.closest('[data-a]')){showDisc=sp.dataset.pid;renderOv();return}}
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
- if(a==='draw'){if(uiBusy())return;act(st=>drawCard(st,me));return}
+ if(a==='draw'){const st=S;if(!myDrawTurn(st)){if(st&&st.phase==='play'&&st.players[st.turn]?.id===me&&st.drawn!==false)toast('もう引いたよ。1枚出してね');return}
+  if(holding(st)){toast(`${nm(st,st.peek.pid)} が手札を確認中…ちょっと待ってね`);return}
+  if(fxBusy||Date.now()-fxEnd<400){return}
+  if(!$('#ov').hidden&&(showDisc||showRules)){showDisc=null;showRules=false;renderOv()}
+  else if(!$('#ov').hidden)return;
+  act(st=>drawCard(st,me));return}
  if(a==='roomGo'){if(db){LS.set('dk_joinkey','');connect($('#room').value)}return}
  if(a==='join'){
   const n=myName();if(!n){toast('なまえを入れてね');return}
