@@ -104,11 +104,11 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <ul id="plist"></ul>
       <div class="row"><button class="btn" id="joinBtn" data-a="join">参加する</button><button class="btn" id="cpuBtn" data-a="addcpu">CPUを追加</button></div>
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
-      <p class="hint">2〜8人。チップはゲームの中だけのもの（ゴブレットは減りません）。最後にチップの多い順で、1位にゴブレット2個、2位（3人以上）に1個。CPUは最初に参加した人のスマホが動かします。</p>
+      <p class="hint">2〜8人。チップはゲームの中だけのもの（ゴブレットは減りません）。最後にチップの多い順で、ゴブレットは1位5個・2位3個・3位2個・4位以下1個。CPUは最初に参加した人のスマホが動かします。</p>
       <h2 style="font-size:20px;margin-top:14px">ルール設定</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 52</p>
+      <p class="hint" style="text-align:end" id="dver">ver 55</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -355,7 +355,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=52"></script><script src="common.js?v=52"></script>
+<script src="avatar3d.js?v=55"></script><script src="common.js?v=55"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -583,8 +583,8 @@ function detect(){
   else if(e.t==='show'&&st.result){const r=st.result,w=r.wins[r.wins.length-1];fx({who:w.ids.map(id=>nm(st,id)).join('・'),html:`<div style="display:flex;gap:4px">${(r.hands[w.ids[0]]?.cards||[]).map(k=>tc(k,'md')).join('')}</div>`,cap:`${HN[w.cat]}！`,cls:w.cat>=4?'boom':'stamp',sparks:w.cat>=4,ms:1800});w.ids.forEach(id=>react(id,'r-hop',1200))}
  }}
  if(st.over&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
-  const pl=st.rank.indexOf(me)+1,won=pl===1,gain=won?2:(pl===2&&st.players.length>=3)?1:0,cpuWin=!!P(st,st.rank[0])?.cpu;
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':'2位！ ゴブレットを獲得しました')}).catch(()=>{});
+  const pl=st.rank.indexOf(me)+1,won=pl===1,rk=pl||4,gain=[0,5,3,2,1][Math.min(4,rk)],cpuWin=!!P(st,st.rank[0])?.cpu;
+  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.handNo+':'+st.street+':'+st.curBet:'';
  if(ck!==seenTurn){seenTurn=ck;raiseOpen=false;if(!init&&ck&&cur.id===me)fx({cap:'あなたの番！',cls:'turn',ms:600})}
@@ -626,7 +626,7 @@ function render(){
 }
 function renderLobby(){
  const ps=S?.players||[],joined=ps.some(p=>p.id===me);
- $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${esc(p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
+ $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${Orige.plate(p.av,p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
  const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
  jb.disabled=!loaded||(!joined&&ps.length>=MAXP);
  $('#startBtn').disabled=!(loaded&&joined&&ps.length>=MINP);
@@ -660,7 +660,7 @@ function renderGame(){
   const [x,y]=seatXY(k,others.length),turn=live&&p.id===cur?.id,i=st.players.indexOf(p);
   const note=p.out?'退場':turn?'考え中…':p.last;
   const hole=show&&!p.folded&&!p.out?`<span class="hole">${p.hand.map(c=>tc(c)).join('')}</span>`:(!p.out&&!p.folded&&p.hand.length&&st.phase!=='lobby'?`<span class="hole">${p.hand.map(()=>'<div class="pc back"></div>').join('')}</span>`:'');
-  return `<div class="st ${turn?'turn':''} ${p.folded&&!p.out?'fold':''} ${p.out?'out':''} ${winIds.has(p.id)?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${winIds.has(p.id)?' r-win':''}">${avS(p.av,42,p.name)}${i===st.dealer&&!p.out?'<span class="dbtn">D</span>':''}</span><b>${esc(p.name)}</b><span class="chips">${p.chips}</span><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${hole}${p.bet?`<span class="bet">${CHIP}${p.bet}</span>`:''}</div>`;
+  return `<div class="st ${turn?'turn':''} ${p.folded&&!p.out?'fold':''} ${p.out?'out':''} ${winIds.has(p.id)?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${winIds.has(p.id)?' r-win':''}">${avS(p.av,42,p.name)}${i===st.dealer&&!p.out?'<span class="dbtn">D</span>':''}</span><b>${Orige.plate(p.av,p.name)}</b><span class="chips">${p.chips}</span><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${hole}${p.bet?`<span class="bet">${CHIP}${p.bet}</span>`:''}</div>`;
  }).join(''));
  let tx='';
  if(st.over)tx=`ゲーム終了：${esc(nm(st,st.rank[0]))} の勝ち！`;
@@ -705,7 +705,7 @@ function renderOv(){
   else if(fxBusy)key='busy';
   else if(st.over&&overSeen!==st.gid){
    key='over'+st.gid;const wp=P(st,st.rank[0]),pl=st.rank.indexOf(me)+1;
-   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">${esc(wp?.name)} の勝ち！</h2><p style="text-align:center">${pl===1?'ゴブレットを2個ゲット！':pl===2&&st.players.length>=3?'2位！ ゴブレットを1個ゲット':''}</p><table class="res">${st.rank.map((id,i)=>{const p=P(st,id);return `<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${i===0?'w':''}">${esc(p.name)}</td><td style="text-align:end"><b>${p.chips}</b></td></tr>`}).join('')}</table><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><button class="btn" data-a="closeOv">盤面を見る</button></div>`;
+   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">${esc(wp?.name)} の勝ち！</h2><p style="text-align:center">${pl===1?'ゴブレットを5個ゲット！':pl===2&&st.players.length>=3?'2位！ ゴブレットを3個ゲット':''}</p><table class="res">${st.rank.map((id,i)=>{const p=P(st,id);return `<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${i===0?'w':''}">${esc(p.name)}</td><td style="text-align:end"><b>${p.chips}</b></td></tr>`}).join('')}</table><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
   }
  }
  if(key==='busy')return;
@@ -935,7 +935,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='52')$('#dver').textContent='ver 52（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='55')$('#dver').textContent='ver 55（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('pk_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

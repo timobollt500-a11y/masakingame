@@ -104,7 +104,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜6人（4人がおすすめ、1回50分くらい）。最後の資産が一番多い人の勝ち。ゴブレットは1位20個・2位10個・3位5個・4位3個！CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 52</p>
+      <p class="hint" style="text-align:end" id="dver">ver 55</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -403,7 +403,7 @@ body.ingame{background:#7cc35a}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=52"></script><script src="common.js?v=52"></script>
+<script src="avatar3d.js?v=55"></script><script src="common.js?v=55"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1056,7 +1056,7 @@ function render(){
 }
 function renderLobby(){
  const ps=S?.players||[],joined=ps.some(p=>p.id===me);
- $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${esc(p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
+ $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${Orige.plate(p.av,p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
  const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
  jb.disabled=!loaded||(!joined&&ps.length>=MAXP);
  $('#startBtn').disabled=!(loaded&&joined&&ps.length>=MINP);
@@ -1088,7 +1088,7 @@ function renderGame(){
  const st=S,my=P(st,me),cur=st.players[st.turn],live=st.phase==='play',w=st.wait;
  const m=$('#map');if(!m.querySelector('canvas')){m.innerHTML='<canvas id="g3"></canvas><div id="g3labels"></div><div id="g3btns"><button data-a="camMe" class="g3b">自分のコマ</button><button data-a="camAll" class="g3b">全体</button></div>';G3.canvas=m.querySelector('canvas');try{if(g3init(G3.canvas)){g3input(G3.canvas);cancelAnimationFrame(g3raf);g3loop()}}catch(err){console.error(err);m.innerHTML='<p style="padding:20px">3D表示に対応していない端末です</p>'}}
  renderCars(st);
- setHtml($('#pstrip'),st.players.map((p,i)=>`<div class="pp ${live&&i===st.turn?'turn':''}" style="--pc:${p.col}" data-pid="${esc(p.id)}"><span class="ppcar" style="border-color:${p.col}">${avS(p.av,34,p.name)}</span><span class="ppi"><b>${esc(p.name)}${p.cpu?'<small style="color:#9a8a7a;font-weight:700"> CPU</small>':''}</b><span class="cash ${p.cash<0?'neg':''}" data-cash="${esc(p.id)}"></span><span class="ppj">${esc(p.job||(p.salary?'アルバイト':p.deg?'学生':'—'))}</span><span class="ppb">${p.houses.length?mini('house')+p.houses.length:''}${p.ins?mini('ins'):''}${p.stocks?mini('stock')+p.stocks:''}${p.done?`<em class="gl">${p.place}着</em>`:''}${p.skip?mini('skip'):''}</span></span></div>`).join(''));
+ setHtml($('#pstrip'),st.players.map((p,i)=>`<div class="pp ${live&&i===st.turn?'turn':''}" style="--pc:${p.col}" data-pid="${esc(p.id)}"><span class="ppcar" style="border-color:${p.col}">${avS(p.av,34,p.name)}</span><span class="ppi"><b>${Orige.plate(p.av,p.name)}${p.cpu?'<small style="color:#9a8a7a;font-weight:700"> CPU</small>':''}</b><span class="cash ${p.cash<0?'neg':''}" data-cash="${esc(p.id)}"></span><span class="ppj">${esc(p.job||(p.salary?'アルバイト':p.deg?'学生':'—'))}</span><span class="ppb">${p.houses.length?mini('house')+p.houses.length:''}${p.ins?mini('ins'):''}${p.stocks?mini('stock')+p.stocks:''}${p.done?`<em class="gl">${p.place}着</em>`:''}${p.skip?mini('skip'):''}</span></span></div>`).join(''));
  st.players.forEach(p=>{const el=$(`#pstrip [data-cash="${CSS.escape(p.id)}"]`);if(el)tweenCash(p.id,p.cash,el)});
  let tx='';
  if(st.phase==='over')tx=`一番のお金持ちは ${esc(nm(st,st.rank[0]))}！`;
@@ -1127,7 +1127,7 @@ function renderOv(){
   else if(info!==null){key='info'+info;const sq=B[info],v=val(sq),im=img(sq);html=`<div style="display:flex;justify-content:center">${evCard({k:sq.t==='m'?(v<0?'minus':'plus'):sq.t,title:TNAME[sq.t==='m'?(v<0?'minus':'plus'):sq.t],text:txt(sq),v:EDITV.has(sq.t)&&sq.t!=='up'&&sq.t!=='duel'?v:0,up:sq.t==='up'?v:0,img:im})}</div><p class="hint" style="text-align:center">${STOP.has(sq.t)?'赤いマス：通るときに必ず止まる':sq.t==='pay'?'通りすぎるだけでも給料がもらえる':''}</p><button class="btn" data-a="infoX" style="width:100%">閉じる</button>`}
   else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;const wp=P(st,st.rank[0]),f=st.final;
-   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:26px;text-align:center">一番のお金持ちは ${esc(wp?.name)}！</h2><table class="res"><tr><td></td><td></td><td>お金</td><td>家</td><td>株</td><td>子</td><td>借金</td><td><b>資産</b></td></tr>${st.rank.map((id,i)=>{const p=P(st,id),x=f[id];return `<tr><td>${i+1}位</td><td class="${i===0?'w':''}">${esc(p.name)}</td><td>${x.cash}</td><td>${x.house}</td><td>${x.stock|0}</td><td>${x.kids}</td><td>${x.debt?'−'+x.debt:''}</td><td><b>${x.total}万</b></td></tr>`}).join('')}</table><p class="hint">家は買った値段×（0.7〜1.8倍）、株は1枚0〜40万円で売れて、子どもは1人10万円のボーナス。<br>ゴブレット：1位20個・2位10個・3位5個・4位3個</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><button class="btn" data-a="closeOv">盤面を見る</button></div>`;
+   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:26px;text-align:center">一番のお金持ちは ${esc(wp?.name)}！</h2><table class="res"><tr><td></td><td></td><td>お金</td><td>家</td><td>株</td><td>子</td><td>借金</td><td><b>資産</b></td></tr>${st.rank.map((id,i)=>{const p=P(st,id),x=f[id];return `<tr><td>${i+1}位</td><td class="${i===0?'w':''}">${esc(p.name)}</td><td>${x.cash}</td><td>${x.house}</td><td>${x.stock|0}</td><td>${x.kids}</td><td>${x.debt?'−'+x.debt:''}</td><td><b>${x.total}万</b></td></tr>`}).join('')}</table><p class="hint">家は買った値段×（0.7〜1.8倍）、株は1枚0〜40万円で売れて、子どもは1人10万円のボーナス。<br>ゴブレット：1位20個・2位10個・3位5個・4位3個</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
   }
  }
  if(key==='busy')return;
@@ -1246,7 +1246,7 @@ function openHero(){
 }
 $('#hcam').addEventListener('click',openHero);
 
-{const cv=Orige.VERSION;if(cv&&cv!=='52')$('#dver').textContent='ver 52（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='55')$('#dver').textContent='ver 55（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lf_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

@@ -133,7 +133,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 52</p>
+      <p class="hint" style="text-align:end" id="dver">ver 55</p>
     </div>
     <div class="box" id="artBox" hidden>
       <h2 style="font-size:22px">カードの絵を撮って変える</h2>
@@ -311,7 +311,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=52"></script><script src="common.js?v=52"></script>
+<script src="avatar3d.js?v=55"></script><script src="common.js?v=55"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -322,7 +322,7 @@ const T={
  nope:{n:'ダメ',c:'#e8343b',d:'いつでも出せる。直前のアクションを無効にする（重ねて出すと取り消しの取り消し）。'},
  attack:{n:'アタック',c:'#e9731a',d:'山札を引かずにターン終了。次の人は2ターン連続になる（アタックは重ならず、受けた側が出すと残りを消して次の人へ2ターン）。'},
  skip:{n:'スキップ',c:'#2f6fd8',d:'山札を引かずにターンを終える。アタックを受けていても、残りのターンごと終わって次の人へ。'},
- favor:{n:'いいね',c:'#c94493',d:'相手を1人選び、その人が選んだカードを1枚もらう。'},
+ favor:{n:'いいね',c:'#c94493',d:'相手を1人選び、その人の手札から好きな1枚を引いてもらう（中身は見えない）。'},
  shuffle:{n:'シャッフル',c:'#7553cf',d:'山札をよく混ぜる。'},
  future:{n:'予知能力',c:'#1694aa',d:'山札の上3枚をこっそり見る。ほかのカードを使う前なら何回でも使える。'},
  c1:{n:'スイカねこ',c:'#7f64b8',cat:'<path d="M18 37q5 4 10 0M36 37q5 4 10 0" stroke="#1d1a2e" stroke-width="3" fill="none"/><path d="M29 44h6l-3 3z" fill="#1d1a2e"/><text x="47" y="24" font-size="13" font-weight="800" fill="#1d1a2e">z</text>'},
@@ -418,10 +418,12 @@ function placeBomb(st,who,v){
  const n=st.deck.length,k=v<0?Math.floor(Math.random()*(n+1)):Math.min(v,n);
  st.deck.splice(k,0,'bomb');st.wait=null;log(st,`${nm(st,who)} は「こねこばくはつ」を山札にこっそり戻した`);ev(st,{t:'tuck',from:who});endTurn(st);return st;
 }
-function giveFor(st,who,i,t){
+// いいね：使った人が、相手の手札（裏向き）から1枚引く
+function takeFor(st,who,i){
  const w=st?.wait;if(!w||w.type!=='favor'||w.from!==who)return null;
- const p=P(st,who);if(p.hand[i]!==t)return null;
- p.hand.splice(i,1);P(st,w.to).hand.push(t);st.wait=null;log(st,`${p.name} は ${nm(st,w.to)} に1枚あげた`);ev(st,{t:'move',from:who,to:w.to});return st;
+ const v=P(st,w.victim),p=P(st,who);if(!v||!p||!v.hand.length)return null;
+ i=Math.max(0,Math.min(v.hand.length-1,i|0));const t=v.hand.splice(i,1)[0];p.hand.push(t);st.wait=null;
+ log(st,`${p.name} は ${v.name} の手札から1枚引いた`);ev(st,{t:'move',from:v.id,to:who});return st;
 }
 function newLobby(prev){return{phase:'lobby',players:prev?prev.players.map(p=>({id:p.id,name:p.name,hand:[],out:false,cpu:!!p.cpu,av:p.av||null})):[],deck:[],discard:[],turn:0,turnsLeft:1,pending:null,wait:null,peek:null,drawn:null,ev:null,log:[],winner:null,gid:'',seq:prev?.seq||0}}
 function startGame(st){
@@ -444,7 +446,7 @@ function resolve(pid){
   else if(q.kind==='skip'){const left=st.turnsLeft>1;st.turn=nextIdx(st,st.turn);st.turnsLeft=1;st.used=0;log(st,`${a} はスキップした${left?'（残りのターンもまとめて終了）':''}`)}
   else if(q.kind==='shuffle'){shuf(st.deck);log(st,'山札がシャッフルされた');ev(st,{t:'shuffle'})}
   else if(q.kind==='future'){st.peek={pid:q.by,id:q.id};log(st,`${a} は未来をのぞいた…`)}
-  else if(q.kind==='favor'){if(tp&&!tp.out&&tp.hand.length){st.wait={type:'favor',from:tp.id,to:q.by}}else log(st,'あげられるカードがなかった')}
+  else if(q.kind==='favor'){if(tp&&!tp.out&&tp.hand.length){shuf(tp.hand);st.wait={type:'favor',from:q.by,victim:tp.id}}else log(st,'引けるカードがなかった')}
   else if(q.kind==='pair'){if(tp&&tp.hand.length){const c=tp.hand.splice(Math.floor(Math.random()*tp.hand.length),1)[0];me2.hand.push(c);log(st,`${a} は ${tp.name} から1枚うばった`);ev(st,{t:'move',from:tp.id,to:q.by})}else log(st,'うばえるカードがなかった')}
   else if(q.kind==='triple'&&tp){const i=tp.hand.indexOf(q.named);if(i>=0){tp.hand.splice(i,1);me2.hand.push(q.named);log(st,`${a} は ${tp.name} から「${T[q.named].n}」をゲット！`);ev(st,{t:'move',from:tp.id,to:q.by,card:q.named})}else log(st,`${tp.name} は「${T[q.named].n}」を持っていなかった`)}
   return st;
@@ -552,10 +554,10 @@ function detect(){
   else if(d.pid===me)fx({who:'ドロー',card:d.card,cap:T[d.card].n+' を引いた',cls:'draw',ms:1000});
  }}
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;const won=st.winner===me;
-  // 1位はゴブレット2個、2位（最後まで残って負けた人・3人以上のとき）は1個
+  // ゴブレット：1位5個・2位3個・3位2個・4位以下1個（あとに脱落した人ほど上の順位）
   const lastOut=st.players.filter(p=>p.out).sort((a,b)=>(b.outAt|0)-(a.outAt|0))[0];
-  const second=!won&&st.players.length>=3&&lastOut&&lastOut.id===me;const gain=won?2:second?1:0;
-  const mp=P(st,me),wp=P(st,st.winner);Orige.award(st.gid,won,gain,{def:mp.defN|0,nmax:mp.nMax|0,bomb:mp.bombN|0,cpuWin:!!(wp&&wp.cpu)}).then(r=>{if(!r.counted)return;if(gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':'2位！ ゴブレットを獲得しました');r.unlocked.forEach(u=>fx({html:'',cap:`${u.k}「${u.n}」が解放！`,who:'着せかえで使えるよ',cls:'stamp',ms:1600}))}).catch(()=>{})}
+  const myOut=(P(st,me).outAt|0),rk=won?1:1+st.players.filter(p=>p.id===st.winner||(p.out&&(p.outAt|0)>myOut)).length;const gain=[0,5,3,2,1][Math.min(4,rk)];
+  const mp=P(st,me),wp=P(st,st.winner);Orige.award(st.gid,won,gain,{def:mp.defN|0,nmax:mp.nMax|0,bomb:mp.bombN|0,cpuWin:!!(wp&&wp.cpu)}).then(r=>{if(!r.counted)return;if(gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`);r.unlocked.forEach(u=>fx({html:'',cap:`${u.k}「${u.n}」が解放！`,who:'着せかえで使えるよ',cls:'stamp',ms:1600}))}).catch(()=>{})}
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me)fx({cap:'あなたの番！',cls:'turn',ms:1000})}
 }
@@ -588,7 +590,7 @@ function render(){
 }
 function renderLobby(){
  const ps=S?.players||[],joined=ps.some(p=>p.id===me);
- $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${esc(p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
+ $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${Orige.plate(p.av,p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
  const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
  jb.disabled=!loaded||(!joined&&ps.length>=5);
  $('#startBtn').disabled=!(loaded&&joined&&ps.length>=2);
@@ -616,13 +618,13 @@ function renderGame(){
   const bump=prevCnt[p.id]!==undefined&&prevCnt[p.id]!==c?' bump':'';
   const note=p.out?'脱落':(live&&p.id===cur?.id?(st.turnsLeft>1?`番・あと${st.turnsLeft}`:'番'):'')+(!p.cpu&&presAt&&!online.has(p.id)?' オフライン':'');
   const rot={T:180,TL:125,TR:-125,L:90,R:-90}[pos[k]]||0;
-  return `<div class="seat pos-${pos[k]} ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="who"><span class="av avs${rcls(p.id)}${!live&&S&&S.phase==='over'&&S.winner===p.id?' r-win':''}">${avS(p.av,46,p.name)}${p.out?'':`<span class="cnt${bump}">${c}</span>`}</span><b>${esc(p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div><div class="fanbox"><div class="fan" style="--rot:${rot}deg">${fan}</div></div></div>`;
+  return `<div class="seat pos-${pos[k]} ${live&&p.id===cur?.id?'turn':''} ${p.out?'out':''}" data-pid="${esc(p.id)}"><div class="who"><span class="av avs${rcls(p.id)}${!live&&S&&S.phase==='over'&&S.winner===p.id?' r-win':''}">${avS(p.av,46,p.name)}${p.out?'':`<span class="cnt${bump}">${c}</span>`}</span><b>${Orige.plate(p.av,p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div><div class="fanbox"><div class="fan" style="--rot:${rot}deg">${fan}</div></div></div>`;
  }).join(''));
  st.players.forEach(p=>prevCnt[p.id]=p.hand.length);
  let tx='';
  if(!live)tx=`${esc(nm(st,st.winner))} の勝ち！`;
  else if(st.wait?.type==='defuse')tx=st.wait.from===me?'こねこばくはつを戻す場所を選んでね':`${esc(nm(st,st.wait.from))} が爆弾処理中…`;
- else if(st.wait?.type==='favor')tx=st.wait.from===me?`${esc(nm(st,st.wait.to))} にあげるカードを選んでね`:`${esc(nm(st,st.wait.from))} があげるカードを選び中…`;
+ else if(st.wait?.type==='favor')tx=st.wait.from===me?`${esc(nm(st,st.wait.victim))} の手札から1枚選んでね`:`${esc(nm(st,st.wait.from))} が ${esc(nm(st,st.wait.victim))} の手札から引くカードを選び中…`;
  else if(cur?.id===me)tx='あなたの番！'+(st.turnsLeft>1?`（あと${st.turnsLeft}ターン）`:'');
  else tx=`${esc(cur?.name)} の番`;
  const te=$('#turn');te.innerHTML=tx;te.classList.toggle('mine',cur?.id===me&&live);
@@ -682,12 +684,12 @@ function renderOv(){
   const w=st.wait,my=P(st,me);
   if(w&&w.type==='defuse'&&w.from===me){
    const n=st.deck.length,seen=new Set();
-   const opts=[[0,'いちばん上'],[1,'上から2枚目'],[2,'上から3枚目'],[Math.floor(n/2),'まんなかあたり'],[n,'いちばん下']].filter(([v])=>v<=n&&!seen.has(v)&&seen.add(v));
+   const opts=[[0,'いちばん上'],[1,'上から2枚目'],[2,'上から3枚目'],[3,'上から4枚目'],[4,'上から5枚目'],[Math.floor(n/2),'まんなかあたり'],[n,'いちばん下']].filter(([v])=>v<=n&&!seen.has(v)&&seen.add(v));
    key='def'+n;
    html=`<h2>爆弾処理 成功！</h2><p>「こねこばくはつ」を山札（${n}枚）のどこに戻す？ 場所はほかの人には見えません。</p><div class="list">${opts.map(([v,l])=>`<button class="btn" data-a="pos" data-v="${v}">${l}</button>`).join('')}<button class="btn go" data-a="pos" data-v="-1">ランダム</button></div>`;
-  }else if(w&&w.type==='favor'&&w.from===me&&my){
-   key='fav'+my.hand.join();
-   html=`<h2>${esc(nm(st,w.to))} から「いいね」された</h2><p>あげるカードを1枚タップしてね。</p><div class="cards">${my.hand.map((t,i)=>pickCard(t,`data-a="give" data-i="${i}" data-t="${t}"`)).join('')}</div>`;
+  }else if(w&&w.type==='favor'&&w.from===me&&P(st,w.victim)){
+   const v=P(st,w.victim);key='fav'+v.id+v.hand.length;
+   html=`<h2>いいね！</h2><p>${esc(v.name)} の手札（${v.hand.length}枚）から1枚選んで引いてね。中身は見えません。</p><div class="cards">${v.hand.map((_,i)=>`<button class="back" data-a="take" data-i="${i}" aria-label="${i+1}枚目を引く" style="cursor:pointer"></button>`).join('')}</div>`;
   }else if(st.peek&&st.peek.pid===me&&shownPeek!==st.peek.id&&st.players[st.turn]?.id===me){
    key='peek'+st.peek.id;
    const top=st.deck.slice(0,3);
@@ -703,7 +705,7 @@ function renderOv(){
    }
   }else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;
-   const wp=P(st,st.winner);html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:32px;text-align:center">${esc(nm(st,st.winner))} の勝ち！</h2><p style="text-align:center">${st.winner===me?'おめでとう！ゴブレットを1個ゲット！':wp?.cpu?'CPUに負けた…（ゴブレットは人間の勝者だけ）':'こねこばくはつ…また挑戦しよう'}</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><button class="btn" data-a="closeOv">盤面を見る</button></div>`;
+   const wp=P(st,st.winner);html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:32px;text-align:center">${esc(nm(st,st.winner))} の勝ち！</h2><p style="text-align:center">${st.winner===me?'おめでとう！ゴブレットを5個ゲット！':wp?.cpu?'CPUに負けた…（ゴブレットは人間の勝者だけ）':'こねこばくはつ…また挑戦しよう'}</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
   }
  }
  if(key===ovKey)return;
@@ -752,7 +754,7 @@ document.addEventListener('click',e=>{
  else if(a==='draw')act(st=>drawFor(st,me));
  else if(a==='nope'){closeZoom();act(st=>nopeFor(st,me))}
  else if(a==='pos'){const v=+b.dataset.v;act(st=>placeBomb(st,me,v))}
- else if(a==='give'){const i=+b.dataset.i,t=b.dataset.t;act(st=>giveFor(st,me,i,t))}
+ else if(a==='take'){const i=+b.dataset.i;act(st=>takeFor(st,me,i))}
  else if(a==='addcpu')act(st=>{st=st||newLobby();if(st.phase!=='lobby'||st.players.length>=5)return null;const n=st.players.filter(p=>p.cpu).length+1;st.players.push({id:'cpu-'+rid(),name:'CPUにゃん'+n,hand:[],out:false,cpu:true,av:Orige.randomAvatar()});return st});
  else if(a==='rmcpu'){const v=b.dataset.v;act(st=>{if(!st||st.phase!=='lobby')return null;st.players=st.players.filter(p=>p.id!==v);return st})}
  else if(a==='peekok'){shownPeek=S?.peek?.id||'';renderOv()}
@@ -933,7 +935,7 @@ setInterval(()=>{
  const w=st.wait;
  if(w){const bp=P(st,w.from);if(!bp?.cpu)return;
   if(w.type==='defuse'){const v=Math.random()<0.5?0:Math.floor(Math.random()*(st.deck.length+1));act(s=>placeBomb(s,bp.id,v))}
-  else{let i=bp.hand.findIndex(t=>T[t].cat);if(i<0)i=Math.floor(Math.random()*bp.hand.length);const t=bp.hand[i];act(s=>giveFor(s,bp.id,i,t))}
+  else if(w.type==='favor'){const v=P(st,w.victim);act(s=>takeFor(s,bp.id,Math.floor(Math.random()*(v?v.hand.length:1))))}
   return;
  }
  const q=st.pending;
@@ -1000,7 +1002,7 @@ function renderCards(){
  applyBack();
 }
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='52')$('#dver').textContent='ver 52（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='55')$('#dver').textContent='ver 55（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();

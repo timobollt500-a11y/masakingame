@@ -72,6 +72,24 @@ window.Orige = (() => {
     { id: 'f_star', n: 'ほし', g: 3, pub: true }
   ];
   const HATS = SOON(HATS_ALL), ACCS = SOON(ACCS_ALL), FACES = SOON(FACES_ALL);
+  // 名前のプレート（名前の背景）
+  const PLATES = [
+    { id: 'none', n: 'なし', g: 0 },
+    { id: 'gold', n: '金箔', g: -2, gacha: 'SR' },
+    { id: 'sakura', n: '桜吹雪', g: -2, gacha: 'R' },
+    { id: 'night', n: '星夜', g: -2, gacha: 'R' },
+    { id: 'fire', n: '紅蓮', g: -2, gacha: 'R' },
+    { id: 'ice', n: '氷晶', g: -2, gacha: 'R' }
+  ];
+  const NP_CSS = `.np{display:inline-block;max-width:100%;padding:1px 9px;border-radius:5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-weight:800;position:relative}
+.np-gold{background:linear-gradient(180deg,#fff6cf 0%,#f0c85a 38%,#b07e22 52%,#f4d683 100%);color:#3a2208;border:1px solid #6b4a10;text-shadow:0 1px 0 rgb(255 246 214/.8);box-shadow:0 0 8px rgb(242 199 90/.55),inset 0 1px 0 #fff8dc}
+.np-sakura{background:radial-gradient(circle at 12% 30%,#fff 0 1.6px,transparent 2.4px),radial-gradient(circle at 78% 70%,#fff 0 1.4px,transparent 2.2px),radial-gradient(circle at 52% 20%,#ffe4ef 0 1.8px,transparent 2.6px),linear-gradient(100deg,#ffd9e8,#ff9cc3 60%,#f77fb0);color:#5a1230;border:1px solid #e05a90;text-shadow:0 1px 0 rgb(255 255 255/.7)}
+.np-night{background:radial-gradient(circle at 15% 35%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 40% 75%,#cfe0ff 0 .9px,transparent 1.5px),radial-gradient(circle at 70% 25%,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 90% 65%,#fff8c8 0 1px,transparent 1.6px),linear-gradient(180deg,#0b1440,#2b1c62);color:#eef0ff;border:1px solid #6a7cff;box-shadow:0 0 8px rgb(106 124 255/.5);text-shadow:0 0 6px #9fb0ff}
+.np-fire{background:linear-gradient(0deg,#c41a00,#ff6a00 45%,#ffc23a);color:#fff;border:1px solid #7a1000;text-shadow:0 1px 2px #5a0a00,0 0 6px #ff6a00;box-shadow:0 0 10px rgb(255 106 0/.6);animation:npFire 1.6s ease-in-out infinite}
+@keyframes npFire{50%{box-shadow:0 0 16px rgb(255 140 0/.85)}}
+.np-ice{background:linear-gradient(120deg,#f4fdff 0%,#a9e7ff 45%,#ffffff 52%,#bdeeff 100%);background-size:220% 100%;color:#0b3a5a;border:1px solid #fff;box-shadow:0 0 0 1px #7fd0f0,0 0 8px rgb(160 230 255/.6);animation:npIce 3s linear infinite}
+@keyframes npIce{from{background-position:100% 0}to{background-position:-120% 0}}`;
+  const plateHtml = (a, name) => { const p = a && a.plate && a.plate !== 'none' && PLATES.some(x => x.id === a.plate) ? a.plate : ''; return p ? `<span class="np np-${p}">${esc(name)}</span>` : esc(name) };
   const FXS = [
     { id: 'none', n: 'なし', g: 0 }, { id: 'fx_chalk', n: 'チョークまみれ', g: -2, gacha: 'N' }, { id: 'fx_blush', n: 'ほっぺ', g: 1 }, { id: 'fx_whisker', n: 'ねこひげ', g: 1 },
     { id: 'fx_tongue', n: 'ぺろっ', g: 2 }, { id: 'fx_mustache', n: 'おひげ', g: 2 }, { id: 'fx_bubble', n: 'はなちょうちん', g: 3 }, { id: 'fx_zzz', n: 'すやすやZ', g: 3 }
@@ -148,13 +166,13 @@ window.Orige = (() => {
   PETS.forEach(x => { if (/^mj_/.test(x.id)) RANK_SET['pet:' + x.id] = 'R' });
   [['hat', HATS_ALL], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS]].forEach(([c, list]) => list.forEach(x => { const r = RANK_SET[c + ':' + x.id]; if (r && x.g === -2) x.gacha = r }));
   const titleOf = id => find(TITLES, id).n;
-  const DEF_AV = { body: 'rock', color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none', cloth: 'none', back: 'none', fx: 'none', cc: 'white' };
+  const DEF_AV = { body: 'rock', color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none', cloth: 'none', back: 'none', fx: 'none', cc: 'white', plate: 'none' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
   // ゴブレットで買った物だけ使える（0個の物は最初から持っている）
   const owns = (owned, cat, x) => x.g === 0 || !!(owned && owned[cat + ':' + x.id]);
-  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[BODIES, 'body'], [COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet'], [CLOTHES, 'cloth'], [BACKS, 'back'], [FXS, 'fx']]) if (!owns(owned, k, find(l, o[k]))) o[k] = (l.find(x => x.g === 0) || l[0]).id; return o };
+  const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[BODIES, 'body'], [COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet'], [CLOTHES, 'cloth'], [BACKS, 'back'], [FXS, 'fx'], [PLATES, 'plate']]) if (!owns(owned, k, find(l, o[k]))) o[k] = (l.find(x => x.g === 0) || l[0]).id; return o };
   const ownTitle = (owned, id) => { const t = find(TITLES, id); return owns(owned, 'title', t) ? t.id : 'novice' };
-  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id, body: find(BODIES, a?.body).id, cloth: find(CLOTHES, a?.cloth).id, back: find(BACKS, a?.back).id, fx: find(FXS, a?.fx).id, cc: find(COLORS, a?.cc).id });
+  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id, body: find(BODIES, a?.body).id, cloth: find(CLOTHES, a?.cloth).id, back: find(BACKS, a?.back).id, fx: find(FXS, a?.fx).id, cc: find(COLORS, a?.cc).id, plate: find(PLATES, a?.plate).id });
 
   // ---------- アバター「まるほむ」（オリジナル・3Dソフビ風、360度回転） ----------
   // 体を楕円体として扱い、目や飾りを表面上の角度(φ)と高さ(y)で置く。yaw だけ回すと立体的に回り込む。
@@ -387,6 +405,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .og .prev{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,rgb(255 120 40/.25),transparent 60%),radial-gradient(circle,#2a2630,#141218);padding:10px;border:1px solid #4a3d26}
 .og .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px;max-height:40vh;overflow:auto;padding:2px}
 .og .it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:0;border:1px solid #3a3226;background:#0f0e12;color:#d8cfbf;font:inherit;font-size:13px;cursor:pointer;position:relative}
+.og .it.pl .plv{min-height:52px;display:grid;place-items:center;max-width:100%;padding:0 3px;font-size:11px}.og .it.pl .plv .np{padding:1px 6px}.og .wpl{text-align:center;margin:6px 0 2px;font-size:14px;color:#a99c86;min-height:4px}
 .og .it[aria-pressed=true]{border-color:#c9a45c;box-shadow:0 0 0 1px #c9a45c,0 0 14px rgb(201 164 92/.3)}
 .og .it.lock{opacity:.4;cursor:not-allowed}.og .it .lk{font-size:13px;color:#c9a45c;display:flex;align-items:center;gap:2px}
 .og .gb{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#c9a45c}
@@ -488,10 +507,10 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       await pref.set({ name: n, avatar: DEF_AV, goblets: 0, wins: 0, games: 0 });
     }
     // ガチャ券のプレゼント（1人1回、20枚）。いるユーザーも新しいユーザーも、次に開いたときに受け取る
-    try { await pref.transaction(p => { if (!p) return p; if (p.tk1) return; p.tickets = (p.tickets | 0) + 20; p.tk1 = true; return p }) } catch (e) { }
+    // ガチャ券のプレゼントは「プレゼントボックス」から受け取る（前に自動で受け取った人は受け取り済み扱い）
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, gifts: (v.gifts && typeof v.gifts === 'object') ? v.gifts : {}, tk1: !!v.tk1, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
     await approvalGate(user);
@@ -521,7 +540,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // 試合結果を自分のプロフィールに記録（同じ試合は1回だけ）。1位はゴブレット+2、2位は+1
   // gs = この試合の自分の記録 { def:爆弾処理の回数, nmax:1ターンで出したダメの最大数, bomb:爆弾を引いた回数, cpuWin:CPUが勝ったか }
   async function award(gameId, won, gain = won ? 2 : 0, gs = {}) {
-    gain = Math.max(0, Math.min(Math.min(20, gs.cap | 0) || 2, gain | 0));
+    gain = Math.max(0, Math.min(Math.min(20, gs.cap | 0) || 5, gain | 0));
     const before = profile ? profile.goblets : 0;
     let after = before, counted = false, got = [];
     await db.ref('users/' + uid).transaction(p => {
@@ -544,7 +563,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     return { counted, goblets: after, unlocked: [], achievements: got.map(a => a.id) };
   }
 
-  const rewardName = ([c, id]) => { const l = c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : FACES_ALL; return { c: { fx: '顔プラス', title: '二つ名', pet: 'ペット', body: '体', color: '色', hat: '帽子', acc: 'アクセ', face: '目', cloth: '服', back: '背中' }[c], n: find(l, id).n } };
+  const rewardName = ([c, id]) => { const l = c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : c === 'plate' ? PLATES : FACES_ALL; return { c: { plate: 'ネームプレート', fx: '顔プラス', title: '二つ名', pet: 'ペット', body: '体', color: '色', hat: '帽子', acc: 'アクセ', face: '目', cloth: '服', back: '背中' }[c], n: find(l, id).n } };
   // 実績で手に入れた物を、1個ずつポップアップで見せる
   const achQ = []; let achBusy = false;
   function showAch(list) {
@@ -698,6 +717,77 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   }
 
   // ---------- 着せかえ部屋 ----------
+
+  // ---------- お知らせ・プレゼントボックス ----------
+  // お知らせ：新しいものを上に足していく
+  const NEWS = [
+    { id: 'n55', d: '2026/12/20', t: 'ガチャ券30枚プレゼント！', b: 'さくや、テストプレイありがとう！みんなにガチャ券30枚を配りました。プレゼントボックスから受け取ってね。あわせて、ドカン！ねこの「いいね」は相手の手札から引く形に、爆弾は5枚目まで戻す場所を選べるようになりました。' },
+    { id: 'n52', d: '2026/12/16', t: 'ガチャがパワーアップ！', b: 'カプセルが1個ずつ自動で開くようになりました。ダブりはポイントに変わります（使い道は近日公開）。着せかえはガチャ限定に。' },
+    { id: 'n51', d: '2026/12/16', t: 'UNO・ラブレターのルール変更', b: 'UNOは同じ数字・記号をまとめて出せるように、UNO宣言はなしに。ラブレターは元祖16枚版になり、ラウンドごとにゴブレットがもらえます。' },
+    { id: 'n40', d: '2026/12/15', t: '新しいゲームが8つ登場！', b: 'ラブレター・犯人は踊る・ハゲタカの餌食・UNO・大富豪・テキサスホールデム・ニムト・人生ゲーム。' }
+  ];
+  // プレゼント：r の中身を受け取れる。legacy は前に自動で配った印（あれば受け取り済み）
+  const GIFTS = [
+    { id: 'sakuya-test', t: 'さくやテストプレイありがとう！', b: 'テストプレイへの感謝をこめて、みんなにガチャ券をプレゼント！', r: { tickets: 30 } },
+    { id: 'welcome', t: 'はじめましてプレゼント', b: 'ようこそ、masakingameへ。ガチャを回してみよう', r: { tickets: 20 }, legacy: 'tk1' }
+  ];
+  const giftDone = g => !!(profile && (profile.gifts[g.id] || (g.legacy && profile[g.legacy])));
+  const giftsLeft = () => GIFTS.filter(g => !giftDone(g) && (!g.until || Date.now() < g.until));
+  const newsSeen = () => { try { return JSON.parse(localStorage.getItem('mk_news_seen') || '[]') } catch (e) { return [] } };
+  const newsUnread = () => { const s = newsSeen(); return NEWS.filter(n => !s.includes(n.id)).length };
+  const rewText = r => [r.tickets ? `ガチャ券×${r.tickets}` : '', r.goblets ? `ゴブレット×${r.goblets}` : ''].filter(Boolean).join('・');
+  const TK_ICON = '<svg viewBox="0 0 36 22" width="30" height="19" style="vertical-align:middle"><path d="M3 1h30a2 2 0 0 1 2 2v5a3 3 0 0 0 0 6v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-5a3 3 0 0 0 0-6V3a2 2 0 0 1 2-2z" fill="#e7b84a" stroke="#6b4a10" stroke-width=".8"/><path d="M25 3.5v15" stroke="#7a5212" stroke-width=".9" stroke-dasharray="1.6 1.4"/><path d="M13.2 6.2l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z" fill="#fff3c4" stroke="#8a5e14" stroke-width=".6"/></svg>';
+  function boxCss() {
+    putCss('mboxCss', `.mbox{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:16px;background:rgb(6 5 8/.78);animation:bqIn .15s ease-out}
+.mbox .bx{width:min(420px,100%);max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#24202a,#16141a);border:1px solid #c9a45c;box-shadow:inset 0 0 0 4px #0f0e12,inset 0 0 0 5px rgb(201 164 92/.3),0 20px 50px rgb(0 0 0/.7);color:#e9dfc8;font-family:"Zen Kaku Gothic New",system-ui,sans-serif}
+.mbox h3{margin:0;padding:16px 18px 10px;font-family:"Shippori Mincho B1",serif;font-size:20px;color:#f2dfae;letter-spacing:.12em;text-align:center;border-bottom:1px solid #3a3226}
+.mbox .ls{overflow:auto;padding:8px 14px;flex:0 1 auto}.mbox .em{color:#a99c86;text-align:center;padding:30px 0}
+.mbox .nw{padding:12px 4px;border-bottom:1px solid #2a241c}.mbox .nw:last-child{border:0}.mbox .nw small{color:#a99c86;font-size:12px}.mbox .nw b{display:block;color:#f2dfae;margin:2px 0 4px;font-size:16px}.mbox .nw p{margin:0;font-size:14px;line-height:1.6}
+.mbox .nw .new{display:inline-block;margin-left:6px;padding:0 6px;background:#c0392b;color:#fff;font-size:10px;font-weight:700;vertical-align:1px}
+.mbox .gf{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid #2a241c}.mbox .gf:last-child{border:0}
+.mbox .gf .gi{flex:none;width:52px;height:52px;display:grid;place-items:center;border:1px solid #6b5530;background:radial-gradient(circle,#3a2e1a,#16141a)}
+.mbox .gf>div{flex:1;min-width:0}.mbox .gf b{display:block;color:#f2dfae}.mbox .gf small{display:block;color:#a99c86;font-size:12px}.mbox .gf .rw{color:#f2c75a;font-size:14px;font-weight:700}
+.mbox .gf button{flex:none;min-height:40px;padding:0 14px;background:linear-gradient(#7d2222,#6e1b1b);border:1px solid #c9a45c;color:#f2e6cf;font:inherit;font-weight:700;cursor:pointer}
+.mbox .gf.done{opacity:.45}.mbox .gf.done button{background:#141217;border-color:#4a3d26;color:#8a7e6a}
+.mbox .ft{display:grid;gap:8px;padding:12px 14px 14px;border-top:1px solid #3a3226}.mbox .ft button{min-height:46px;font:inherit;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.mbox .ft .all{background:linear-gradient(#c9a45c,#8a6a2a);border:1px solid #f2dfae;color:#1a1208}.mbox .ft .x{background:#141217;border:1px solid #4a3d26;color:#b9ad97}
+.mbox .msg{min-height:18px;text-align:center;color:#f2c75a;font-size:14px}
+@keyframes bqIn{from{opacity:0}}`);
+  }
+  const boxListeners = new Set();
+  const boxChanged = () => boxListeners.forEach(f => { try { f() } catch (e) { } });
+  function openNews() {
+    boxCss(); const seen = newsSeen(), q = document.createElement('div'); q.className = 'mbox';
+    q.innerHTML = `<div class="bx" role="dialog" aria-modal="true"><h3>お知らせ</h3><div class="ls">${NEWS.length ? NEWS.map(n => `<div class="nw"><small>${esc(n.d)}</small>${seen.includes(n.id) ? '' : '<span class="new">NEW</span>'}<b>${esc(n.t)}</b><p>${esc(n.b)}</p></div>`).join('') : '<p class="em">お知らせはありません</p>'}</div><div class="ft"><button type="button" class="x">とじる</button></div></div>`;
+    try { localStorage.setItem('mk_news_seen', JSON.stringify(NEWS.map(n => n.id))) } catch (e) { }
+    q.querySelector('.x').onclick = () => q.remove(); q.addEventListener('click', e => { if (e.target === q) q.remove() });
+    document.body.appendChild(q); boxChanged();
+  }
+  async function claimGifts(list) {
+    if (!profile || !uid || !list.length) return 0; let got = 0;
+    await db.ref('users/' + uid).transaction(p => {
+      if (!p) return p; got = 0; p.gifts = p.gifts || {};
+      list.forEach(g => { if (p.gifts[g.id] || (g.legacy && p[g.legacy])) return; p.gifts[g.id] = true; got++;
+        if (g.r.tickets) p.tickets = (p.tickets | 0) + g.r.tickets; if (g.r.goblets) p.goblets = (p.goblets | 0) + g.r.goblets });
+      return got ? p : undefined;
+    });
+    return got;
+  }
+  function openGifts() {
+    boxCss(); const q = document.createElement('div'); q.className = 'mbox';
+    const draw = () => {
+      const left = giftsLeft(), shown = GIFTS.filter(g => !g.until || Date.now() < g.until);
+      q.innerHTML = `<div class="bx" role="dialog" aria-modal="true"><h3>プレゼント</h3><div class="ls">${shown.length ? shown.map(g => `<div class="gf${giftDone(g) ? ' done' : ''}"><span class="gi">${g.r.tickets ? TK_ICON : GOBLET}</span><div><b>${esc(g.t)}</b><span class="rw">${rewText(g.r)}</span><small>${esc(g.b)}</small></div><button type="button" data-g="${g.id}" ${giftDone(g) ? 'disabled' : ''}>${giftDone(g) ? '受取済み' : '受け取る'}</button></div>`).join('') : '<p class="em">プレゼントはありません</p>'}</div><div class="ft"><p class="msg" id="gfMsg"></p>${left.length > 1 ? '<button type="button" class="all">まとめて受け取る</button>' : ''}<button type="button" class="x">とじる</button></div></div>`;
+      const take = async ls => { const n = await claimGifts(ls).catch(() => 0); const m = q.querySelector('#gfMsg'); if (m) m.textContent = n ? `${rewText(ls.reduce((a, g) => ({ tickets: (a.tickets | 0) + (g.r.tickets | 0), goblets: (a.goblets | 0) + (g.r.goblets | 0) }), {}))} を受け取った！` : '受け取れませんでした'; setTimeout(() => { draw(); const m2 = q.querySelector('#gfMsg'); if (m2 && n) m2.textContent = '受け取りました！'; boxChanged() }, 600) };
+      q.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = GIFTS.find(x => x.id === b.dataset.g); if (g) take([g]) });
+      const al = q.querySelector('.all'); if (al) al.onclick = () => take(giftsLeft());
+      q.querySelector('.x').onclick = () => q.remove();
+    };
+    q.addEventListener('click', e => { if (e.target === q) q.remove() });
+    document.body.appendChild(q); draw();
+  }
+  const boxCounts = () => ({ news: newsUnread(), gifts: profile ? giftsLeft().length : 0 });
+  const onBox = f => { boxListeners.add(f); f(); return () => boxListeners.delete(f) };
   // 購入の確認ポップアップ
   function askBuy(name, cost) {
     putCss('buyCss', `.buyq{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgb(6 5 8/.72);animation:bqIn .15s ease-out}
@@ -722,16 +812,17 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     if (!profile) return;
     let av = { ...profile.avatar }, tab = 'body', name = profile.name, title = profile.title;
     const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
-<p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}">
-<div class="tabs"><button type="button" data-t="body" aria-pressed="true">体</button><button type="button" data-t="color" aria-pressed="false">色</button><button type="button" data-t="face" aria-pressed="false">顔</button><button type="button" data-t="fx" aria-pressed="false">顔＋</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="cloth" aria-pressed="false">服</button><button type="button" data-t="back" aria-pressed="false">背中</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button></div>
+<p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}"><div class="wpl" id="wPl"></div>
+<div class="tabs"><button type="button" data-t="body" aria-pressed="true">体</button><button type="button" data-t="color" aria-pressed="false">色</button><button type="button" data-t="face" aria-pressed="false">顔</button><button type="button" data-t="fx" aria-pressed="false">顔＋</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="cloth" aria-pressed="false">服</button><button type="button" data-t="back" aria-pressed="false">背中</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button><button type="button" data-t="plate" aria-pressed="false">プレート</button></div>
 <div class="items" id="wItems"></div><div id="wExtra"></div><p id="wMsg" style="min-height:1.4em;margin:0;color:#c9a45c"></p><p>ゲームで勝つとゴブレットがもらえます。ゴブレットを使って装飾品や二つ名を買えます（買った物はずっと使えます）。</p>
 <button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
 <p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
     const $ = s => d.querySelector(s);
-    const listOf = t => t === 'cloth' ? CLOTHES : t === 'back' ? BACKS : t === 'title' ? TITLES : t === 'body' ? BODIES : t === 'color' ? COLORS : t === 'hat' ? HATS : t === 'face' ? FACES : t === 'fx' ? FXS : t === 'pet' ? PETS : ACCS;
+    const listOf = t => t === 'cloth' ? CLOTHES : t === 'back' ? BACKS : t === 'title' ? TITLES : t === 'body' ? BODIES : t === 'color' ? COLORS : t === 'hat' ? HATS : t === 'face' ? FACES : t === 'fx' ? FXS : t === 'pet' ? PETS : t === 'plate' ? PLATES : ACCS;
     const draw = () => {
       $('#wG').innerHTML = GOBLET + ' ×' + profile.goblets;
       $('#wTitle').textContent = titleOf(title);
+      { const nv = ($('#wName').value || '').trim() || 'なまえ'; $('#wPl').innerHTML = av.plate && av.plate !== 'none' ? 'プレート：' + plateHtml(av, nv) : '' }
       if (tab === 'title') {
         $('#wExtra').innerHTML = '';
         $('#wItems').innerHTML = TITLES.filter(x => !x.gacha || owns(profile.owned, 'title', x)).map(x => { const lock = !owns(profile.owned, 'title', x); if (lock && x.ach) return `<button type="button" class="it tt lock secret" data-id="${x.id}" aria-pressed="false"><span>？？？</span><span class="lk">実績</span></button>`; return `<button type="button" class="it tt${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${title === x.id}" ><span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.ach ? '実績' : x.gacha ? 'ガチャ' : GOBLET + x.g}</span>` : ''}</button>` }).join('');
@@ -742,6 +833,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
         const lock = !owns(profile.owned, tab, x), sample = { ...av, [tab]: x.id };
         if (lock && x.ach) return `<button type="button" class="it lock secret" data-id="${x.id}" aria-pressed="false" aria-label="ひみつのアイテム"><b class="q">？</b><span>？？？</span><span class="lk">実績</span></button>`;
         if (lock && x.gacha === 'SSR') return `<button type="button" class="it lock secret" data-id="${x.id}" aria-pressed="false" aria-label="ひみつのレジェンド"><b class="q">？</b><span>？？？</span><span class="lk">ガチャ</span></button>`;
+        if (tab === 'plate') return `<button type="button" class="it pl${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av.plate === x.id}"><span class="plv">${plateHtml({ plate: x.id }, profile.name)}</span><span>${esc(x.n)}</span>${lock ? `<span class="lk">ガチャ</span>` : ''}</button>`;
         return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" >${avatar(sample, 56, x.n, 0, tab === 'back' ? 'back' : '')}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.gacha ? 'ガチャ' : GOBLET + x.g}</span>` : ''}</button>`;
       }).join('');
       $('#wExtra').innerHTML = tab === 'cloth' ? `<p class="cct">シンプルの色（無料）</p><div class="ccrow">${COLORS.filter(c => c.g >= 0).map(c => `<button type="button" class="ccb" data-cc="${c.id}" aria-label="${esc(c.n)}" aria-pressed="${av.cloth === 'simple' && av.cc === c.id}" style="background:${c.c}"></button>`).join('')}</div>` : '';
@@ -844,10 +936,11 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     ['color', 'bronze', 20], ['color', 'silver', 15],
     ['pet', 'goldhold', 5], ['color', 'gold', 5], ['color', 'rainbow', 4],
     ['color', 'galaxy', 1], ['color', 'platinum', 1],
-    ...AUTO_GACHA.map(g => [g[0], g[1], 1])
+    ...AUTO_GACHA.map(g => [g[0], g[1], 1]),
+    ...PLATES.filter(x => x.gacha).map(x => ['plate', x.id, 1])
   ];
   // 出やすさ：レア70%・激レア18%・ウルトラレア10%・レジェンド2%を、同じランクの中で山分け
-  { const SHARE = { N: 70, R: 18, SR: 10, SSR: 2 }, cnt = {}; const L2 = { cloth: CLOTHES, back: BACKS, title: TITLES, pet: PETS, color: COLORS, hat: HATS_ALL, acc: ACCS_ALL, face: FACES_ALL, fx: FXS }, rk = g => find(L2[g[0]], g[1]).gacha;
+  { const SHARE = { N: 70, R: 18, SR: 10, SSR: 2 }, cnt = {}; const L2 = { cloth: CLOTHES, back: BACKS, title: TITLES, pet: PETS, color: COLORS, hat: HATS_ALL, acc: ACCS_ALL, face: FACES_ALL, fx: FXS, plate: PLATES }, rk = g => find(L2[g[0]], g[1]).gacha;
     GACHA.forEach(g => { cnt[rk(g)] = (cnt[rk(g)] || 0) + 1 }); GACHA.forEach(g => { g[2] = SHARE[rk(g)] / cnt[rk(g)] }) }
   // ダブったときにもどるポイント（使い道は近日公開）
   const DUP_PT = { N: 1, R: 10, SR: 20, SSR: 50 };
@@ -1024,7 +1117,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const showPulls = (res, done) => {
       const sh = document.createElement('div'); sh.className = 'show';
       const best = res.reduce((m, x) => ['N', 'R', 'SR', 'SSR'].indexOf(x.r) > ['N', 'R', 'SR', 'SSR'].indexOf(m) ? x.r : m, 'N');
-      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
+      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'plate' ? `<span class="tx plt" style="font-size:${sz > 100 ? 22 : 12}px">${plateHtml({ plate: x.g[1] }, profile ? profile.name : 'なまえ')}</span>` : x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
       let skip = false; const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
       sh.innerHTML = `<button type="button" class="skip">スキップ</button><div id="shBody" style="width:min(420px,100%)"></div><p class="sum" id="shSum"></p><button type="button" class="ok" hidden>OK</button>`;
       o.appendChild(sh);
@@ -1063,7 +1156,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       })();
     };
   }
-  const listOf2 = c => c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : FACES_ALL;
+  const listOf2 = c => c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : c === 'plate' ? PLATES : FACES_ALL;
 
   // ---- ゴブレット獲得：右上に出る通知（回る3Dのゴブレット → 所持数が増えて光る → キンッ） ----
   const GOB_FS = `precision highp float;
@@ -1169,7 +1262,7 @@ void main(){
   }
 
   return {
-    VERSION: '52', gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '55', NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
@@ -1220,3 +1313,4 @@ void main(){
   const go = () => { walk(document.body); new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(walk) } }).observe(document.body, { childList: true, subtree: true, characterData: true }) };
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
+try { (document.head ? (() => { if (!document.getElementById('npCss')) { const st = document.createElement('style'); st.id = 'npCss'; st.textContent = window.Orige.NP_CSS; document.head.appendChild(st) } })() : 0) } catch (e) { }

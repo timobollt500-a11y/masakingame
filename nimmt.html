@@ -101,11 +101,11 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <ul id="plist"></ul>
       <div class="row"><button class="btn" id="joinBtn" data-a="join">参加する</button><button class="btn" id="cpuBtn" data-a="addcpu">CPUを追加</button></div>
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
-      <p class="hint">2〜10人。だれかのウシが66頭以上になったら終了して、いちばん少ない人の勝ち。1位にゴブレット2個、2位（3人以上）に1個。CPUは最初に参加した人のスマホが動かします。</p>
+      <p class="hint">2〜10人。だれかのウシが66頭以上になったら終了して、いちばん少ない人の勝ち。ゴブレットは1位5個・2位3個・3位2個・4位以下1個。CPUは最初に参加した人のスマホが動かします。</p>
       <h2 style="font-size:20px;margin-top:14px">ルール設定</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 52</p>
+      <p class="hint" style="text-align:end" id="dver">ver 55</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（1〜104のカード）</h2>
@@ -344,7 +344,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=52"></script><script src="common.js?v=52"></script>
+<script src="avatar3d.js?v=55"></script><script src="common.js?v=55"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -486,9 +486,9 @@ function detect(){
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const won=st.winners.includes(me),pl=st.rank.indexOf(me)+1;
   const others=st.players.filter(p=>!st.winners.includes(p.id)),lo=Math.min(...others.map(p=>p.score)),los=others.filter(p=>p.score===lo);
-  const second=!won&&st.players.length>=3&&los.length===1&&los[0].id===me,gain=won?2:second?1:0;
+  const rk=won?1:Math.max(2,pl||st.players.length),gain=[0,5,3,2,1][Math.min(4,rk)];
   const cpuWin=st.winners.some(id=>P(st,id)?.cpu);
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':'2位！ ゴブレットを獲得しました')}).catch(()=>{});
+  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
 }
 let lastFxId='',shownTook=0;
@@ -535,7 +535,7 @@ function render(){
 }
 function renderLobby(){
  const ps=S?.players||[],joined=ps.some(p=>p.id===me);
- $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${esc(p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
+ $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${Orige.plate(p.av,p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
  const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
  jb.disabled=!loaded||(!joined&&ps.length>=MAXP);
  $('#startBtn').disabled=!(loaded&&joined&&ps.length>=MINP);
@@ -565,7 +565,7 @@ function renderGame(){
   const choosing=w&&w.id===p.id;
   const note=live?(choosing?'列を選び中':st.queue.length?'':done?'出した':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'考え中')):'';
   const lv=L?L.plays[p.id]:undefined;
-  return `<div class="st ${win?'win':''}"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,38,p.name)}<span class="sc">${BULL}${p.score+p.got}</span></span><b>${esc(p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk">${lv}</span>`:''}</div>`;
+  return `<div class="st ${win?'win':''}"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,38,p.name)}<span class="sc">${BULL}${p.score+p.got}</span></span><b>${Orige.plate(p.av,p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk">${lv}</span>`:''}</div>`;
  }).join(''));
  let tx='';
  if(st.phase==='over')tx=`${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！`;
@@ -597,7 +597,7 @@ function renderOv(){
   else if(fxBusy)key='busy';
   else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;const wp=P(st,st.rank[0]),won=st.winners.includes(me);
-   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！</h2><p style="text-align:center">${won?'ゴブレットを2個ゲット！':'ウシが少ない順'}</p><table class="res">${st.rank.map((id,i)=>{const p=P(st,id);return `<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${st.winners.includes(id)?'w':''}">${esc(p.name)}</td><td style="text-align:end"><b>${p.score}</b>頭</td></tr>`}).join('')}</table><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><button class="btn" data-a="closeOv">盤面を見る</button></div>`;
+   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！</h2><p style="text-align:center">${won?'ゴブレットを5個ゲット！':'ウシが少ない順'}</p><table class="res">${st.rank.map((id,i)=>{const p=P(st,id);return `<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${st.winners.includes(id)?'w':''}">${esc(p.name)}</td><td style="text-align:end"><b>${p.score}</b>頭</td></tr>`}).join('')}</table><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
   }
  }
  if(key==='busy')return;
@@ -817,7 +817,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='52')$('#dver').textContent='ver 52（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='55')$('#dver').textContent='ver 55（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('nm_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

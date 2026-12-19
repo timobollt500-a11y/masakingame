@@ -104,11 +104,11 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <ul id="plist"></ul>
       <div class="row"><button class="btn" id="joinBtn" data-a="join">参加する</button><button class="btn" id="cpuBtn" data-a="addcpu">CPUを追加</button></div>
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
-      <p class="hint">3〜8人。1ゲームごとに大富豪（1位）にゴブレット2個、2位に1個。続けて遊ぶと、前の順位でカードを交換してからスタート。CPUは最初に参加した人のスマホが動かします。</p>
+      <p class="hint">3〜8人。1ゲームごとにゴブレットは1位5個・2位3個・3位2個・4位以下1個。続けて遊ぶと、前の順位でカードを交換してからスタート。CPUは最初に参加した人のスマホが動かします。</p>
       <h2 style="font-size:20px;margin-top:14px">ローカルルール</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 52</p>
+      <p class="hint" style="text-align:end" id="dver">ver 55</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（トランプ52枚＋ジョーカー）</h2>
@@ -356,7 +356,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=52"></script><script src="common.js?v=52"></script>
+<script src="avatar3d.js?v=55"></script><script src="common.js?v=55"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -596,8 +596,8 @@ function detect(){
   }
  }}
  if(st.phase==='done'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
-  const pl=P(st,me).place,won=pl===1,gain=pl===1?2:pl===2?1:0,cpuWin=!!P(st,st.rank[0])?.cpu;
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'大富豪！ ゴブレットを獲得しました':'2位！ ゴブレットを獲得しました')}).catch(()=>{});
+  const pl=P(st,me).place,won=pl===1,rk=pl||4,gain=[0,5,3,2,1][Math.min(4,rk)],cpuWin=!!P(st,st.rank[0])?.cpu;
+  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'大富豪！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&!st.wait&&cur?cur.id+':'+st.seq:'';
  if(ck!==seenTurn){const was=seenTurn;seenTurn=ck;if(!init&&ck&&cur.id===me&&!(was||'').startsWith(me+':'))fx({cap:'あなたの番！',cls:'turn',ms:700})}
@@ -637,7 +637,7 @@ function render(){
 }
 function renderLobby(){
  const ps=S?.players||[],joined=ps.some(p=>p.id===me);
- $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${esc(p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
+ $('#plist').innerHTML=ps.length?ps.map(p=>`<li class="${p.cpu||online.has(p.id)?'':'off'}"><i class="dot"></i>${Orige.avatar(p.av,30,p.name)}${Orige.plate(p.av,p.name)}${p.id===me?'（あなた）':''}${!p.cpu&&!online.has(p.id)?'（オフライン）':''}${p.cpu?'（CPU）':''}${p.id!==me?`<button class="rm" data-a="rmcpu" data-v="${esc(p.id)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</li>`).join(''):'<li style="border-style:dashed;font-weight:500">まだ誰もいません</li>';
  const jb=$('#joinBtn');jb.textContent=joined?'抜ける':'参加する';jb.dataset.a=joined?'leave':'join';
  jb.disabled=!loaded||(!joined&&ps.length>=MAXP);
  $('#startBtn').disabled=!(loaded&&joined&&ps.length>=MINP);
@@ -668,7 +668,7 @@ function renderGame(){
   const o=(st.out||[]).find(z=>z.id===p.id);
   const note=o?(o.t==='win'?`${(st.out.filter(z=>z.t==='win').findIndex(z=>z.id===p.id))+1}抜け`:o.t==='foul'?'反則':'都落ち'):passed?'パス':turn?'番':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'');
   const win=st.phase==='done'&&p.place===1;
-  return `<div class="st ${turn?'turn':''} ${passed?'pass':''} ${o?'gone':''} ${win?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc">${c}</span></span><b>${esc(p.name)}</b>${p.title?`<span class="ttlb ${tclass(st,p)}">${p.title}</span>`:''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
+  return `<div class="st ${turn?'turn':''} ${passed?'pass':''} ${o?'gone':''} ${win?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc">${c}</span></span><b>${Orige.plate(p.av,p.name)}</b>${p.title?`<span class="ttlb ${tclass(st,p)}">${p.title}</span>`:''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
  }).join(''));
  let tx='';const w=st.wait;
  if(st.phase==='done')tx=`第${st.game}ゲーム終了`;
@@ -703,7 +703,7 @@ function renderOv(){
    html=`<h2>カード交換</h2><p>${esc(nm(st,g.to))} にわたすカードを<b>${g.n}枚</b>選んでね（いらないカードを押しつけよう）。</p><div class="give">${my.hand.map(k=>`<button class="hc${giveSel.has(k)?' sel':''}" data-a="gsel" data-v="${k}">${tc(k)}</button>`).join('')}</div><button class="btn go" data-a="give" style="width:100%" ${giveSel.size===g.n?'':'disabled'}>この${g.n}枚をわたす</button>`}
   else if(st.phase==='done'&&overSeen!==st.gid){
    key='over'+st.gid;const wp=P(st,st.rank[0]),mp=P(st,me);
-   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">大富豪は ${esc(wp?.name)}！</h2><p style="text-align:center">${mp?(mp.place===1?'ゴブレットを2個ゲット！':mp.place===2?'ゴブレットを1個ゲット！':`あなたは${mp.title}…`):''}</p><table class="res">${st.rank.map((id,i)=>{const p=P(st,id),o=st.out.find(z=>z.id===id);return `<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${i===0?'w':''}">${esc(p.name)}</td><td style="text-align:end"><span class="ttlb ${tclass(st,p)}">${p.title}</span>${o&&o.t!=='win'?`<small>（${o.t==='foul'?'反則':'都落ち'}）</small>`:''}</td></tr>`}).join('')}</table><div class="list"><button class="btn go" data-a="next">次のゲームへ（カード交換あり）</button><button class="btn" data-a="closeOv">盤面を見る</button><button class="btn" data-a="again">ロビーに戻る</button></div>`;
+   html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">大富豪は ${esc(wp?.name)}！</h2><p style="text-align:center">${mp?(mp.place===1?'ゴブレットを5個ゲット！':mp.place===2?'ゴブレットを3個ゲット！':`あなたは${mp.title}…`):''}</p><table class="res">${st.rank.map((id,i)=>{const p=P(st,id),o=st.out.find(z=>z.id===id);return `<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${i===0?'w':''}">${esc(p.name)}</td><td style="text-align:end"><span class="ttlb ${tclass(st,p)}">${p.title}</span>${o&&o.t!=='win'?`<small>（${o.t==='foul'?'反則':'都落ち'}）</small>`:''}</td></tr>`}).join('')}</table><div class="list"><button class="btn go" data-a="next">次のゲームへ（カード交換あり）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a><button class="btn" data-a="again">ロビーに戻る</button></div>`;
   }
  }
  if(key==='busy')return;
@@ -946,7 +946,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='52')$('#dver').textContent='ver 52（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='55')$('#dver').textContent='ver 55（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('df_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
