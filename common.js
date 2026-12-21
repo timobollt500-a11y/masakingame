@@ -828,6 +828,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   ];
   // プレゼント：r の中身を受け取れる。legacy は前に自動で配った印（あれば受け取り済み）
   const GIFTS = [
+    { id: 'table-release', t: 'テーブル・コレクション リリース記念！', b: 'シーズン1.5「テーブル・コレクション」の開幕を記念して、みんなにガチャ券をプレゼント！', r: { tickets: 20 } },
     { id: 'sakuya-test', t: 'さくやテストプレイありがとう！', b: 'テストプレイへの感謝をこめて、みんなにガチャ券をプレゼント！', r: { tickets: 30 } },
     { id: 'welcome', t: 'はじめましてプレゼント', b: 'ようこそ、masakingameへ。ガチャを回してみよう', r: { tickets: 20 }, legacy: 'tk1' }
   ];
@@ -1624,7 +1625,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '64', openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '65', openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
