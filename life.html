@@ -104,7 +104,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜6人（4人がおすすめ、1回50分くらい）。最後の資産が一番多い人の勝ち。ゴブレットは1位20個・2位10個・3位5個・4位3個！CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 61</p>
+      <p class="hint" style="text-align:end" id="dver">ver 64</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -403,7 +403,7 @@ body.ingame{background:#7cc35a}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=61"></script><script src="common.js?v=61"></script>
+<script src="avatar3d.js?v=64"></script><script src="common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -453,7 +453,7 @@ const PCOL=['#e85a4a','#2a7ac0','#3a9a4a','#9a4ad0','#e8a52a','#2aa8a8'];
 const EDITV=new Set(['m','all','up','acc','duel']);
 const MAXP=6,MINP=2,WAITMS=40000;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,CUSTOM={},CUSTOM_H=[],custRef=null,lastScroll='';
+let awardP=null,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,CUSTOM={},CUSTOM_H=[],custRef=null,lastScroll='';
 let KEY='',winStop=null,heroImg=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -1013,13 +1013,13 @@ function detect(){
  }}
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const pl=st.rank.indexOf(me)+1,won=pl===1,gain=[0,20,10,5,3][pl]||0,cpuWin=!!P(st,st.rank[0])?.cpu;
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin,cap:20}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,`${pl}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
+  (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin,cap:20})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,`${pl}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.seq:'';
  if(ck!==seenTurn){const was=seenTurn;seenTurn=ck;if(!init&&ck&&cur.id===me&&!st.wait&&!(was||'').startsWith(me+':'))fx({run:async()=>{const b=document.querySelector('#yourTurn');b.hidden=false;b.classList.remove('go');void b.offsetWidth;b.classList.add('go');SE.card();await wait(1100);b.hidden=true}})}
 }
 function carSvgStandalone(p){return `<svg viewBox="-24 -30 48 46" width="120">${carSvg({...p,col:p?.col||'#e85a4a',name:'',married:false,kids:0},false).replace(/<g transform="translate\(0 -20\)">[\s\S]*<\/g>$/,'')}</svg>`}
-function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
@@ -1108,6 +1108,7 @@ function renderGame(){
 }
 function closeZoom(){}
 let info=null;
+function finRows(st){return (st.rank||[]).map((id,i)=>{const p=P(st,id),x=(st.final||{})[id]||{};return p&&{name:p.name,av:p.av,cpu:p.cpu,me:p.id===me,rank:i+1,gain:[0,20,10,5,3][i+1]||0,sub:`資産 ${x.total|0}万`}}).filter(Boolean)}
 function renderOv(){
  let key='',html='';const st=S;
  if(st&&st.phase!=='lobby'){
@@ -1128,6 +1129,7 @@ function renderOv(){
   else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;const wp=P(st,st.rank[0]),f=st.final;
    html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:26px;text-align:center">一番のお金持ちは ${esc(wp?.name)}！</h2><table class="res"><tr><td></td><td></td><td>お金</td><td>家</td><td>株</td><td>子</td><td>借金</td><td><b>資産</b></td></tr>${st.rank.map((id,i)=>{const p=P(st,id),x=f[id];return `<tr><td>${i+1}位</td><td class="${i===0?'w':''}">${esc(p.name)}</td><td>${x.cash}</td><td>${x.house}</td><td>${x.stock|0}</td><td>${x.kids}</td><td>${x.debt?'−'+x.debt:''}</td><td><b>${x.total}万</b></td></tr>`}).join('')}</table><p class="hint">家は買った値段×（0.7〜1.8倍）、株は1枚0〜40万円で売れて、子どもは1人10万円のボーナス。<br>ゴブレット：1位20個・2位10個・3位5個・4位3個</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
+   key='';fxQ=fxQ.filter(x=>!x||x.cls!=='turn');Orige.finale({gid:st.gid,html,rows:finRows(st),award:()=>awardP,ready:()=>!fxBusy&&!fxQ.length,alive:()=>S&&S.gid===st.gid&&S.phase==='over'});
   }
  }
  if(key==='busy')return;
@@ -1246,7 +1248,7 @@ function openHero(){
 }
 $('#hcam').addEventListener('click',openHero);
 
-{const cv=Orige.VERSION;if(cv&&cv!=='61')$('#dver').textContent='ver 61（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='64')$('#dver').textContent='ver 64（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lf_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

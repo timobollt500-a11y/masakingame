@@ -134,7 +134,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 61</p>
+      <p class="hint" style="text-align:end" id="dver">ver 64</p>
     </div>
     <div class="box" id="artBox" hidden>
       <h2 style="font-size:22px">カードの絵を撮って変える</h2>
@@ -312,7 +312,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=61"></script><script src="common.js?v=61"></script>
+<script src="avatar3d.js?v=64"></script><script src="common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -340,7 +340,7 @@ const AV=['#ffcf3f','#7fd1c7','#ff9ab8','#b6a3ff','#ffb067'];
 const POS={1:['T'],2:['TL','TR'],3:['L','T','R'],4:['L','TL','TR','R'],5:['L','TL','T','TR','R']};
 const WIN=4000;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,resolving='',shownPeek='',overSeen='',resetArm=0;
+let awardP=null,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,resolving='',shownPeek='',overSeen='',resetArm=0;
 let KEY='',ART={},artRef=null,ed=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -563,11 +563,11 @@ function detect(){
   // ゴブレット：1位5個・2位3個・3位2個・4位以下1個（あとに脱落した人ほど上の順位）
   const lastOut=st.players.filter(p=>p.out).sort((a,b)=>(b.outAt|0)-(a.outAt|0))[0];
   const myOut=(P(st,me).outAt|0),rk=won?1:1+st.players.filter(p=>p.id===st.winner||(p.out&&(p.outAt|0)>myOut)).length;const gain=[0,5,3,2,1][Math.min(4,rk)];
-  const mp=P(st,me),wp=P(st,st.winner);Orige.award(st.gid,won,gain,{def:mp.defN|0,nmax:mp.nMax|0,bomb:mp.bombN|0,cpuWin:!!(wp&&wp.cpu)}).then(r=>{if(!r.counted)return;if(gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`);r.unlocked.forEach(u=>fx({html:'',cap:`${u.k}「${u.n}」が解放！`,who:'着せかえで使えるよ',cls:'stamp',ms:1600}))}).catch(()=>{})}
+  const mp=P(st,me),wp=P(st,st.winner);(awardP=Orige.award(st.gid,won,gain,{def:mp.defN|0,nmax:mp.nMax|0,bomb:mp.bombN|0,cpuWin:!!(wp&&wp.cpu)})).then(r=>{if(!r.counted)return;if(gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`);r.unlocked.forEach(u=>fx({html:'',cap:`${u.k}「${u.n}」が解放！`,who:'着せかえで使えるよ',cls:'stamp',ms:1600}))}).catch(()=>{})}
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me)fx({cap:'あなたの番！',cls:'turn',ms:1000})}
 }
-function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;discHold=0;f.hidden=true;f.className='fx';if(S&&S.phase!=='lobby')renderDisc(false);return}
@@ -683,6 +683,7 @@ function zoomBtns(){
  const z=$('#zbtns');if(z)z.innerHTML=b.join('');
 }
 
+function finRows(st){const w=P(st,st.winner),outs=st.players.filter(p=>p.id!==st.winner).sort((a,b)=>(b.outAt|0)-(a.outAt|0));return [w,...outs].filter(Boolean).map((p,i)=>({name:p.name,av:p.av,cpu:p.cpu,me:p.id===me,rank:i+1,gain:[0,5,3,2,1][Math.min(4,i+1)],sub:i===0?'最後まで生き残った！':'ばくはつ…'}))}
 function renderOv(){
  let key='',html='';
  const st=S;
@@ -716,6 +717,7 @@ function renderOv(){
   }else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;
    const wp=P(st,st.winner);html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:32px;text-align:center">${esc(nm(st,st.winner))} の勝ち！</h2><p style="text-align:center">${st.winner===me?'おめでとう！ゴブレットを5個ゲット！':wp?.cpu?'CPUに負けた…（ゴブレットは人間の勝者だけ）':'こねこばくはつ…また挑戦しよう'}</p><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
+   key='';fxQ=fxQ.filter(x=>!x||x.cls!=='turn');Orige.finale({gid:st.gid,html,rows:finRows(st),award:()=>awardP,ready:()=>!fxBusy&&!fxQ.length,alive:()=>S&&S.gid===st.gid&&S.phase==='over'});
   }
  }
  if(key===ovKey)return;
@@ -1014,7 +1016,7 @@ function renderCards(){
  applyBack();
 }
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='61')$('#dver').textContent='ver 61（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='64')$('#dver').textContent='ver 64（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();

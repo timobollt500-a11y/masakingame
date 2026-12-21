@@ -116,7 +116,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">3〜8人。勝った人（犯人側なら、たくらみ仲間も）にゴブレット5個、ほかの人にも1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 61</p>
+      <p class="hint" style="text-align:end" id="dver">ver 64</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全32枚）</h2>
@@ -335,7 +335,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=61"></script><script src="common.js?v=61"></script>
+<script src="avatar3d.js?v=64"></script><script src="common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -359,7 +359,7 @@ const NEEDT=['det','trade','witness','dog'];
 const DIST={3:{det:1,alibi:1,plot:0,o:8},4:{det:1,alibi:1,plot:1,o:11},5:{det:1,alibi:2,plot:1,o:14},6:{det:2,alibi:2,plot:2,o:16},7:{det:2,alibi:3,plot:2,o:19}};
 const MAXP=8,MINP=3,WAITMS=30000;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',shownPeek='',resetArm=0,showRules=false;
+let awardP=null,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',shownPeek='',resetArm=0,showRules=false;
 let KEY='',ART={},artRef=null,ed=null,winStop=null,heroImg=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -523,12 +523,12 @@ function detect(){
  }}
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const won=st.winners.includes(me),rk=won?1:2,gain=won?5:1,cpuWin=st.winners.some(id=>P(st,id)?.cpu);
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'勝利！ ゴブレットを5個獲得しました':'参加賞 ゴブレットを1個獲得しました')}).catch(()=>{});
+  (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'勝利！ ゴブレットを5個獲得しました':'参加賞 ゴブレットを1個獲得しました')}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid+':'+st.discard.length:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:900})}
 }
-function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
@@ -619,6 +619,7 @@ function zoomBtns(){
  const z=$('#zbtns');if(z)z.innerHTML=b.join('');
 }
 function rulesHtml(){return `<div class="list">${ORDER.map(k=>`<div class="cl">${tc(k)}<p><b>${C[k].n} ×${C[k].k}</b><br>${C[k].d}</p></div>`).join('')}</div>`}
+function finRows(st){const W=st.winners||[];return st.players.map(p=>{const w=W.includes(p.id);return {name:p.name,av:p.av,cpu:p.cpu,me:p.id===me,rank:w?1:2,gain:w?5:1,sub:w?'勝ち':'負け'}})}
 function renderOv(){
  let key='',html='';const st=S;
  if(pick&&!canAct(st))pick=null;
@@ -642,6 +643,7 @@ function renderOv(){
    const wp=P(st,st.winners[0]),won=st.winners.includes(me);
    const head=st.reason==='culprit'?'犯人の逃げ切り！':st.reason==='det'?'探偵が事件を解決！':st.reason==='dog'?'いぬのお手柄！':'ゲーム終了';
    html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">${head}</h2><p style="text-align:center">勝ち：${esc(st.winners.map(id=>nm(st,id)).join('・')||'なし')}<br>${won?'ゴブレットを5個ゲット！':'またの事件で…'}</p><table class="res">${st.players.map(p=>`<tr><td>${avS(p.av,30,p.name)}</td><td class="${st.winners.includes(p.id)?'w':''}">${esc(p.name)}${p.plot?'（たくらみ）':''}</td><td>${p.hand.map(c=>tc(c,'')).length?`<small>${p.hand.map(c=>C[c].n).join('・')}</small>`:'<small>—</small>'}</td></tr>`).join('')}</table><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
+   key='';fxQ=fxQ.filter(x=>!x||x.cls!=='turn');Orige.finale({gid:st.gid,html,rows:finRows(st),award:()=>awardP,ready:()=>!fxBusy&&!fxQ.length,alive:()=>S&&S.gid===st.gid&&S.phase==='over'});
   }
  }
  if(key==='busy')return;
@@ -900,7 +902,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='61')$('#dver').textContent='ver 61（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='64')$('#dver').textContent='ver 64（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hn_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

@@ -105,7 +105,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <h2 style="font-size:20px;margin-top:14px">ルール設定</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 61</p>
+      <p class="hint" style="text-align:end" id="dver">ver 64</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（1〜104のカード）</h2>
@@ -344,7 +344,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=61"></script><script src="common.js?v=61"></script>
+<script src="avatar3d.js?v=64"></script><script src="common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -354,7 +354,7 @@ const ORDER=Object.keys(C);
 const DEFOPT={end:66,rounds:0};
 const MAXP=10,MINP=2,WAITMS=45000;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,sel=null;
+let awardP=null,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,sel=null;
 let KEY='',ART={},artRef=null,ed=null,winStop=null,heroImg=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -488,7 +488,7 @@ function detect(){
   const others=st.players.filter(p=>!st.winners.includes(p.id)),lo=Math.min(...others.map(p=>p.score)),los=others.filter(p=>p.score===lo);
   const rk=won?1:Math.max(2,pl||st.players.length),gain=[0,5,3,2,1][Math.min(4,rk)];
   const cpuWin=st.winners.some(id=>P(st,id)?.cpu);
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
+  (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
 }
 let lastFxId='',shownTook=0;
@@ -498,7 +498,7 @@ function showLast(st){const L=st.last;if(!L)return;
   fx({html:`<div class="rv">${ids.map(id=>`<div>${tn(L.plays[id])}<span>${esc(nm(st,id))}</span></div>`).join('')}</div>`,cap:'オープン！',cls:'turn',ms:1500})}
  for(;shownTook<L.took.length;shownTook++){const t=L.took[shownTook];fx({who:nm(st,t.id),cap:`${t.why==='six'?'6枚目！':'列を選んで'} ウシ ${t.n}頭`,cls:'boom',ms:1100});react(t.id,'r-boom',1200)}
 }
-function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
@@ -590,6 +590,7 @@ function renderGame(){
  if(st.phase==='over'&&overSeen===st.gid){$('#goBtn').hidden=false;$('#goBtn').textContent='ロビーに戻る';$('#goBtn').dataset.a='again'}
 }
 function closeZoom(){}
+function finRows(st){const W=st.winners||[];return st.players.map(p=>{const rk=W.includes(p.id)?1:Math.max(2,st.rank.indexOf(p.id)+1||st.players.length);return {name:p.name,av:p.av,cpu:p.cpu,me:p.id===me,rank:rk,gain:[0,5,3,2,1][Math.min(4,rk)],sub:`ウシ ${p.score|0}頭`}})}
 function renderOv(){
  let key='',html='';const st=S;
  if(st&&st.phase!=='lobby'){
@@ -598,6 +599,7 @@ function renderOv(){
   else if(st.phase==='over'&&overSeen!==st.gid){
    key='over'+st.gid;const wp=P(st,st.rank[0]),won=st.winners.includes(me);
    html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！</h2><p style="text-align:center">${won?'ゴブレットを5個ゲット！':'ウシが少ない順'}</p><table class="res">${st.rank.map((id,i)=>{const p=P(st,id);return `<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${st.winners.includes(id)?'w':''}">${esc(p.name)}</td><td style="text-align:end"><b>${p.score}</b>頭</td></tr>`}).join('')}</table><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
+   key='';fxQ=fxQ.filter(x=>!x||x.cls!=='turn');Orige.finale({gid:st.gid,html,rows:finRows(st),award:()=>awardP,ready:()=>!fxBusy&&!fxQ.length,alive:()=>S&&S.gid===st.gid&&S.phase==='over'});
   }
  }
  if(key==='busy')return;
@@ -817,7 +819,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='61')$('#dver').textContent='ver 61（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='64')$('#dver').textContent='ver 64（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('nm_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

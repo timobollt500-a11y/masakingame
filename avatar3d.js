@@ -895,6 +895,23 @@ float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); 
         ppart(U(wg('-'), wg('')), w);
         petEyes(.065, .07, .13, .03, H); break; }
     }
+    // ---- ペットのレベル（育成）：足元の輪がブロンズ→シルバー→ゴールド→光るゴールド ----
+    { const lv = Math.max(1, Math.min(5, a.plv | 0));
+      if (a.pet && a.pet !== 'none' && lv >= 2 && !BIGPET.includes(a.pet)) {
+        const FLY = ['ghost', 'bird', 'bat', 'angel'].includes(a.pet) ? -.15 : 0, G0 = `((p-vec3(${f4(TY.PX)},${f4(TY.GY)},${f4(TY.PZ)}))/1.4-vec3(${f4(FLY)},0.,0.))`, R = .27;
+        const ring = (r, t, y) => `(length(vec2(length(${G0}.xz)-${r},${G0}.y-${y}))-${t})`;
+        const col = lv === 2 ? '#c0773a' : lv === 3 ? '#d6dbe3' : '#f2c230';
+        ppart(ring(R, .016, .01), mat(col, 2, lv >= 5 ? 'em=.35;' : ''));
+        if (lv >= 4) { // 輪の上に宝石を4つ
+          const gem = [45, 135, 225, 315].map(q => `(length(${G0}-vec3(${f4(R * Math.cos(q * Math.PI / 180))},.035,${f4(R * Math.sin(q * Math.PI / 180))}))-.022)`);
+          ppart(U(...gem), mat(lv >= 5 ? '#7fe8ff' : '#ff5f7a', 2, 'em=.5;'));
+        }
+        if (lv >= 5) { // まわりをきらきら回る星
+          const sp = [0, 120, 240].map((q, i) => `(length(${G0}-vec3(${R + .05}*cos(uT*1.3+${f4(q * Math.PI / 180)}),${f4(.12 + i * .07)}+.03*sin(uT*2.0+${i}.0),${R + .05}*sin(uT*1.3+${f4(q * Math.PI / 180)})))-.014)`);
+          ppart(U(...sp), mat('#fff6c0', 0, 'em=1.4;'));
+        }
+      }
+    }
     const capeFn = RND ? `float capeD(vec3 p){ float u=clamp((.36-p.y)/1.56,0.,1.); float rc=.95+.06*u+.32*u*u+.03*sin(atan(p.x,-p.z)*7.0+uT*1.5)*u;
   float d=abs(plen8(vec2(p.x,p.z/.94))-rc)-.028; float ang=abs(atan(p.x,-p.z)); d=max(d,(ang-(1.25+.25*u))*rc); d=max(d,p.y-.36); d=max(d,-1.12-p.y); return d*.8; }\n` : `float capeD(vec3 p){ float u=clamp((.62-p.y)/2.1,0.,1.); float qy=clamp(p.y,-.9,.62)-${BC}; float rb=(qy>0.?${TOPX}:${BOTX})*sqrt(max(0.,1.-qy*qy/${(BRY * BRY).toFixed(4)}));
   float rc=rb+.08+.3*u*u+.03*sin(atan(p.x,-p.z)*7.0+uT*1.5)*u;
@@ -962,7 +979,7 @@ void main(){
     try { const c = document.createElement('canvas'); support = !!(c.getContext('webgl')) } catch (e) { support = false }
     return support;
   }
-  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.fx || 'none', a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : (a.color === 'gold' || a.color === 'silver' || a.color === 'bronze') ? 'm' : a.color === 'rainbow' ? 'r' : a.color === 'platinum' ? 'p' : a.color === 'aurora' ? 'au' : ''].join('|');
+  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.fx || 'none', a.pet || 'none', 'L' + (a.plv | 0), a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : (a.color === 'gold' || a.color === 'silver' || a.color === 'bronze') ? 'm' : a.color === 'rainbow' ? 'r' : a.color === 'platinum' ? 'p' : a.color === 'aurora' ? 'au' : ''].join('|');
   function colorsOf(a) {
     const hex = COLS[a.color] || COLS.white, base = hx(hex);
     const h = hex.replace('#', ''), lum = [0, 2, 4].reduce((t, i, j) => t + parseInt(h.substr(i, 2), 16) * [.3, .59, .11][j], 0);
@@ -1043,7 +1060,7 @@ void main(){
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
   const SK = 'av3:p35:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
   let sgl = null, sdraw = null, scv = null, busy = false;
-  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', a.cloth || 'none', a.back || 'none', a.cc || '', a.fx || 'none'].join('-');
+  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', 'L' + (a.plv | 0), a.cloth || 'none', a.back || 'none', a.cc || '', a.fx || 'none'].join('-');
   const snapKey = (a, view) => keyOf(a) + (view ? '@' + view : '');
   function snap(a, view = '') {
     const k = snapKey(a, view); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;

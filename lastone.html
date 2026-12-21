@@ -106,7 +106,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">2〜8人。最初に手札をなくした人の勝ち。同じ数字・同じ記号のカードは何枚でもまとめて出せます（＋2を2枚なら4枚、スキップ2枚なら2人お休み）。場の捨て札はいつでも見られます。ゴブレットは1位5個・2位3個・3位2個・4位以下1個。（2位以下は残り手札の点数が少ない順）CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 61</p>
+      <p class="hint" style="text-align:end" id="dver">ver 64</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（全108枚）</h2>
@@ -351,7 +351,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=61"></script><script src="common.js?v=61"></script>
+<script src="avatar3d.js?v=64"></script><script src="common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -363,7 +363,7 @@ C.W={n:'ワイルド',k:4};C.F={n:'ワイルド＋4',k:4};
 const ORDER=Object.keys(C);
 const MAXP=8,MINP=2;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let showPile=false,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,sel=[],wildPick=null,saidUno=false;
+let showPile=false,awardP=null,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,ovKey='',busy=false,overSeen='',resetArm=0,showRules=false,sel=[],wildPick=null,saidUno=false;
 let KEY='',ART={},artRef=null,ed=null,winStop=null,heroImg=null;
 const okImg=v=>typeof v==='string'&&v.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v);
 let online=new Set(),presAt=0,presRef=null,presList=null,cleanAt=0;
@@ -504,12 +504,12 @@ function detect(){
   const others=st.players.filter(p=>!st.winners.includes(p.id)),score=p=>p.hand.reduce((a,k)=>a+pts(k),0),lo=Math.min(...others.map(score)),los=others.filter(p=>score(p)===lo);
   const myS=score(P(st,me)),rk=won?1:1+st.players.filter(p=>st.winners.includes(p.id)||(!st.winners.includes(p.id)&&score(p)<myS)).length,gain=[0,5,3,2,1][Math.min(4,rk)];
   const cpuWin=st.winners.some(id=>P(st,id)?.cpu);
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin}).then(r=>{if(r.counted&&gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
+  (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.discard.length+':'+st.seq:'';
  if(cur&&ck!==seenTurn){const was=seenTurn;seenTurn=ck;if(!init&&cur.id===me&&!st.drew&&!(was||'').startsWith(me+':'))fx({cap:'あなたの番！',cls:'turn',ms:700})}
 }
-function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
@@ -595,6 +595,7 @@ function renderGame(){
  setHtml($('#acts'),acts.join(''));
 }
 function closeZoom(){}
+function finRows(st){const W=st.winners||[],sc=p=>p.hand.reduce((a,k)=>a+pts(k),0);return st.players.map(p=>{const w=W.includes(p.id),rk=w?1:1+st.players.filter(q=>W.includes(q.id)||(!W.includes(q.id)&&sc(q)<sc(p))).length;return {name:p.name,av:p.av,cpu:p.cpu,me:p.id===me,rank:rk,gain:[0,5,3,2,1][Math.min(4,rk)],sub:w?'あがり！':`残り ${sc(p)}点`}})}
 function renderOv(){
  let key='',html='';const st=S;
  if(st&&st.phase!=='lobby'){
@@ -608,6 +609,7 @@ function renderOv(){
    const score=p=>p.hand.reduce((a,k)=>a+pts(k),0);
    const rank=st.players.slice().sort((a,b)=>score(a)-score(b));
    html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:28px;text-align:center">${esc(nm(st,st.winners[0]))} の勝ち！</h2><p style="text-align:center">${won?'ゴブレットを5個ゲット！':'残った手札の点数（数字はそのまま、記号20、ワイルド50）'}</p><table class="res">${rank.map((p,i)=>`<tr><td>${i+1}位</td><td>${avS(p.av,30,p.name)}</td><td class="${st.winners.includes(p.id)?'w':''}">${esc(p.name)}</td><td style="text-align:end">${p.hand.length}枚 <b>${score(p)}</b>点</td></tr>`).join('')}</table><div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
+   key='';fxQ=fxQ.filter(x=>!x||x.cls!=='turn');Orige.finale({gid:st.gid,html,rows:finRows(st),award:()=>awardP,ready:()=>!fxBusy&&!fxQ.length,alive:()=>S&&S.gid===st.gid&&S.phase==='over'});
   }
  }
  if(key==='busy')return;
@@ -848,7 +850,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='61')$('#dver').textContent='ver 61（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='64')$('#dver').textContent='ver 64（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lo_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

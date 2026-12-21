@@ -113,7 +113,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜4人。好意のしるし（♥）を先に集めた人の勝ち。ラウンドに勝つたびにゴブレット、最後の順位で1位5個・2位3個・3位2個・4位1個。CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 61</p>
+      <p class="hint" style="text-align:end" id="dver">ver 64</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全16枚）</h2>
@@ -346,7 +346,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=61"></script><script src="common.js?v=61"></script>
+<script src="avatar3d.js?v=64"></script><script src="common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -367,7 +367,7 @@ const GOAL={2:7,3:5,4:4};
 const MAXP=4;
 const POS={1:['T'],2:['TL','TR'],3:['L','T','R'],4:['L','TL','TR','R'],5:['L','TL','T','TR','R']};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let resAt=0,botWait=0,fxEnd=0,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',resSeen='',shownPeek='',resetArm=0,showRules=false,showDisc=null;
+let resAt=0,botWait=0,fxEnd=0,awardP=null,fdb=null,db=null,me=null,ref=null,S=null,loaded=false,primed=false,pick=null,ovKey='',busy=false,overSeen='',resSeen='',shownPeek='',resetArm=0,showRules=false,showDisc=null;
 // 演出中・画面が開いている間は、ほかの操作をしない（あくまで一動作ずつ）
 const uiBusy=()=>fxBusy||!$('#ov').hidden||Date.now()-fxEnd<400;
 // 山札が引ける状態かどうか（光らせるのと、タップしたときの判定に使う）
@@ -558,12 +558,12 @@ function detect(){
   const others=st.players.filter(p=>!st.winners.includes(p.id)),sec=Math.max(-1,...others.map(p=>p.tokens)),secs=others.filter(p=>p.tokens===sec);
   const rk=won?1:1+st.players.filter(p=>st.winners.includes(p.id)||p.tokens>mp.tokens).length;const gain=[0,5,3,2,1][Math.min(4,rk)];
   const wp=P(st,st.winner);
-  Orige.award(st.gid,won,gain,{bomb:1,cpuWin:!!(wp&&wp.cpu)}).then(r=>{if(!r.counted)return;if(gain)Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
+  (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin:!!(wp&&wp.cpu)})).then(r=>{if(!r.counted)return;if(gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid+':'+st.round+':'+st.deck.length:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:1300})}
 }
-function fx(o){fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;fxEnd=Date.now();f.hidden=true;f.className='fx';renderOv();setTimeout(render,450);return}
@@ -656,6 +656,7 @@ function zoomBtns(){
  const z=$('#zbtns');if(z)z.innerHTML=b.join('');
 }
 function rulesHtml(){return `<div class="list">${ORDER.map(k=>`<div class="cl">${tc(k)}<p><b>${C[k].n}（${C[k].v}）×${C[k].k}</b><br>${C[k].d}</p></div>`).join('')}</div>`}
+function finRows(st){const W=st.winners||[];return st.players.map(p=>{const rk=W.includes(p.id)?1:1+st.players.filter(q=>W.includes(q.id)||q.tokens>p.tokens).length;return {name:p.name,av:p.av,cpu:p.cpu,me:p.id===me,rank:rk,gain:[0,5,3,2,1][Math.min(4,rk)],sub:`好意の証 ${p.tokens|0}個`}})}
 function renderOv(){
  let key='',html='';const st=S;
  if(pick&&!canAct(st))pick=null;
@@ -688,6 +689,7 @@ function renderOv(){
    key='over'+st.gid;
    const wp=P(st,st.winner),won=st.winners.includes(me);
    html=`<div id="winAv" style="display:flex;justify-content:center">${wp?Orige.avatar(wp.av,110,wp.name):''}</div><h2 style="font-size:30px;text-align:center">${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！</h2><p style="text-align:center">${won?'想いが姫に届いた！ ゴブレットを5個ゲット':'またの機会に…'}</p>${resultHtml(st)}<div class="list"><button class="btn go" data-a="again">もう一回（同じメンバーでロビーへ）</button><a class="btn" href="index.html" style="display:grid;place-items:center;text-decoration:none">ホームに戻る</a></div>`;
+   key='';fxQ=fxQ.filter(x=>!x||x.cls!=='turn');Orige.finale({gid:st.gid,html,rows:finRows(st),award:()=>awardP,ready:()=>!fxBusy&&!fxQ.length,alive:()=>S&&S.gid===st.gid&&S.phase==='over'});
   }
  }
  if(key==='busy'){return}
@@ -977,7 +979,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='61')$('#dver').textContent='ver 61（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='64')$('#dver').textContent='ver 64（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('ll_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

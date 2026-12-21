@@ -101,6 +101,27 @@ window.Orige = (() => {
     { id: 'm_climb', n: 'ボルダリングウォール', g: -2, gacha: 'SR' }, { id: 'm_gold', n: '黄金の盤', g: -2, gacha: 'SR' },
     { id: 'm_galaxy', n: '銀河', g: -2, gacha: 'SSR' }
   ];
+  // ---------- カードの裏面デザイン（ゲームごと・自分の画面だけ） ----------
+  const CBACKS = [
+    { id: 'none', n: '標準', g: 0 },
+    { id: 'cb_navy', n: '紺のチェック', g: -2, gacha: 'N' }, { id: 'cb_red', n: 'クラシックレッド', g: -2, gacha: 'N' }, { id: 'cb_green', n: '緑のダイヤ', g: -2, gacha: 'N' }, { id: 'cb_dot', n: '水玉', g: -2, gacha: 'N' },
+    { id: 'cb_wave', n: '青海波', g: -2, gacha: 'R' }, { id: 'cb_sakura', n: '夜桜', g: -2, gacha: 'R' }, { id: 'cb_stars', n: '月夜', g: -2, gacha: 'R' },
+    { id: 'cb_climb', n: 'ホールド柄', g: -2, gacha: 'SR' }, { id: 'cb_gold', n: '金箔', g: -2, gacha: 'SR' },
+    { id: 'cb_holo', n: 'ホログラム', g: -2, gacha: 'SSR' }
+  ];
+  const CB_CSS = `#game.cb-cb_navy .back,.cbpv.cb-cb_navy{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23d9b866' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23d9b866' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23d9b866'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23d9b866' stroke-width='0'/%3E%3C/svg%3E") center/50% no-repeat,repeating-linear-gradient(0deg,rgb(255 255 255/.07) 0 2px,transparent 2px 8px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 2px,transparent 2px 8px),#1a2a52!important;border-color:#0c1630!important;box-shadow:inset 0 0 0 2px #1a2a52,inset 0 0 0 3.5px #c9a45c,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_red .back,.cbpv.cb-cb_red{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23fff4ec' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23fff4ec' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23fff4ec'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23fff4ec' stroke-width='0'/%3E%3C/svg%3E") center/50% no-repeat,repeating-linear-gradient(45deg,rgb(0 0 0/.18) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgb(0 0 0/.18) 0 2px,transparent 2px 6px),#c2222e!important;border-color:#5a0a10!important;box-shadow:inset 0 0 0 3px #c2222e,inset 0 0 0 5px #fff4ec,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_green .back,.cbpv.cb-cb_green{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23f2d68a' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23f2d68a' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23f2d68a'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23f2d68a' stroke-width='0'/%3E%3C/svg%3E") center/50% no-repeat,conic-gradient(from 45deg,#237a50 25%,#185a3b 0 50%,#237a50 0 75%,#185a3b 0) 0 0/12px 12px,#1f6b45!important;border-color:#0d2a1c!important;box-shadow:inset 0 0 0 2px #1f6b45,inset 0 0 0 3.5px #f2d68a,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_dot .back,.cbpv.cb-cb_dot{background:radial-gradient(circle,#ffe3ea 0 2.2px,transparent 2.7px) 0 0/10px 10px,radial-gradient(circle,#ffe3ea 0 2.2px,transparent 2.7px) 5px 5px/10px 10px,#e0567a!important;border-color:#7a1a36!important;box-shadow:inset 0 0 0 3px #e0567a,inset 0 0 0 5px #fff,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_wave .back,.cbpv.cb-cb_wave{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23f2d68a' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23f2d68a' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23f2d68a'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23f2d68a' stroke-width='0'/%3E%3C/svg%3E") center/46% no-repeat,radial-gradient(circle,#1d4f8a 0 42%,transparent 43%) center/58% 42% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'%3E%3Crect width='40' height='20' fill='%231d4f8a'/%3E%3Cg transform='translate(0 20)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3Cg transform='translate(40 20)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3Cg transform='translate(20 10)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3Cg transform='translate(0 0)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3Cg transform='translate(40 0)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3Cg transform='translate(20 30)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3Cg transform='translate(0 40)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3Cg transform='translate(40 40)'%3E%3Ccircle r='20' fill='%231d4f8a'/%3E%3Ccircle r='17' fill='%23e9efe8'/%3E%3Ccircle r='14' fill='%231d4f8a'/%3E%3Ccircle r='11' fill='%23e9efe8'/%3E%3Ccircle r='8' fill='%231d4f8a'/%3E%3Ccircle r='5' fill='%23e9efe8'/%3E%3C/g%3E%3C/svg%3E") 0 0/20px 10px,#1d4f8a!important;border-color:#0a2440!important;box-shadow:inset 0 0 0 2px #1d4f8a,inset 0 0 0 3.5px #e9efe8,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_sakura .back,.cbpv.cb-cb_sakura{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath transform='rotate(0 50 50)' d='M50 50 C36 36 36 16 46 10 L50 16 L54 10 C64 16 64 36 50 50Z' fill='%23ffb7cf'/%3E%3Cpath transform='rotate(72 50 50)' d='M50 50 C36 36 36 16 46 10 L50 16 L54 10 C64 16 64 36 50 50Z' fill='%23ffb7cf'/%3E%3Cpath transform='rotate(144 50 50)' d='M50 50 C36 36 36 16 46 10 L50 16 L54 10 C64 16 64 36 50 50Z' fill='%23ffb7cf'/%3E%3Cpath transform='rotate(216 50 50)' d='M50 50 C36 36 36 16 46 10 L50 16 L54 10 C64 16 64 36 50 50Z' fill='%23ffb7cf'/%3E%3Cpath transform='rotate(288 50 50)' d='M50 50 C36 36 36 16 46 10 L50 16 L54 10 C64 16 64 36 50 50Z' fill='%23ffb7cf'/%3E%3Ccircle cx='50' cy='50' r='7' fill='%23ffe08a'/%3E%3C/svg%3E") center/56% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='12' cy='18' rx='3.2' ry='1.8' transform='rotate(30 12 18)' fill='%23ffb7cf' opacity='0.7'/%3E%3Cellipse cx='70' cy='10' rx='3.2' ry='1.8' transform='rotate(-20 70 10)' fill='%23ffb7cf' opacity='0.5'/%3E%3Cellipse cx='40' cy='52' rx='3.2' ry='1.8' transform='rotate(60 40 52)' fill='%23ffb7cf' opacity='0.6'/%3E%3Cellipse cx='86' cy='64' rx='3.2' ry='1.8' transform='rotate(10 86 64)' fill='%23ffb7cf' opacity='0.55'/%3E%3Cellipse cx='18' cy='82' rx='3.2' ry='1.8' transform='rotate(-40 18 82)' fill='%23ffb7cf' opacity='0.5'/%3E%3Cellipse cx='60' cy='90' rx='3.2' ry='1.8' transform='rotate(80 60 90)' fill='%23ffb7cf' opacity='0.6'/%3E%3C/svg%3E") 0 0/46px 46px,radial-gradient(circle at 50% 50%,#5a2040,#2a0c1e 80%)!important;border-color:#1a0612!important;box-shadow:inset 0 0 0 2px #3a1428,inset 0 0 0 3.5px #f28ab4,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_stars .back,.cbpv.cb-cb_stars{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23f6dc8a' stroke-width='2.5'/%3E%3Cpath d='M62 20 A32 32 0 1 0 62 80 A26 26 0 1 1 62 20Z' fill='%23f6dc8a'/%3E%3Ccircle cx='70' cy='36' r='3' fill='%23f6dc8a'/%3E%3Ccircle cx='76' cy='58' r='2' fill='%23f6dc8a'/%3E%3C/svg%3E") center/52% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='8' cy='12' r='1.2' fill='%23fff' opacity='0.9'/%3E%3Ccircle cx='30' cy='40' r='0.8' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='55' cy='8' r='1' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='78' cy='30' r='1.4' fill='%23fff' opacity='0.9'/%3E%3Ccircle cx='90' cy='70' r='0.8' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='20' cy='75' r='1' fill='%23fff' opacity='0.7'/%3E%3Ccircle cx='60' cy='60' r='0.7' fill='%23fff' opacity='0.5'/%3E%3Ccircle cx='45' cy='90' r='1.2' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='70' cy='95' r='0.6' fill='%23fff' opacity='0.5'/%3E%3C/svg%3E") 0 0/40px 40px,radial-gradient(circle at 50% 40%,#1e2a6a,#0a0f2e 80%)!important;border-color:#05071a!important;box-shadow:inset 0 0 0 2px #141c4a,inset 0 0 0 3.5px #8a9cff,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_climb .back,.cbpv.cb-cb_climb{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M28 60 C22 40 40 22 56 26 C74 30 80 48 72 62 C64 76 34 78 28 60Z' fill='%23fff'/%3E%3Ccircle cx='52' cy='50' r='6' fill='%2300000055'/%3E%3C/svg%3E") center/50% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' fill='%238f949b'/%3E%3Cpath d='M6 14 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23e8453c'/%3E%3Ccircle cx='10' cy='11' r='1' fill='%230006'/%3E%3Cpath d='M34 8 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%232f7fe0'/%3E%3Ccircle cx='38' cy='5' r='1' fill='%230006'/%3E%3Cpath d='M48 32 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23f2c230'/%3E%3Ccircle cx='52' cy='29' r='1' fill='%230006'/%3E%3Cpath d='M16 40 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%233cb371'/%3E%3Ccircle cx='20' cy='37' r='1' fill='%230006'/%3E%3Cpath d='M38 52 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23b05ad8'/%3E%3Ccircle cx='42' cy='49' r='1' fill='%230006'/%3E%3Cpath d='M4 58 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23ff8a3d'/%3E%3Ccircle cx='8' cy='55' r='1' fill='%230006'/%3E%3Ccircle cx='5' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='55' r='.9' fill='%23555'/%3E%3C/svg%3E") 0 0/30px 30px,#8f949b!important;border-color:#2a2e34!important;box-shadow:inset 0 0 0 3px #8f949b,inset 0 0 0 5px #ffcf3f,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_gold .back,.cbpv.cb-cb_gold{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%235a3c0c' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%235a3c0c' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%235a3c0c'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%235a3c0c' stroke-width='0'/%3E%3C/svg%3E") center/54% no-repeat,linear-gradient(120deg,transparent 30%,rgb(255 255 255/.55) 45%,transparent 60%) 0 0/300% 100%,linear-gradient(135deg,#8a6418,#f6dc8a 30%,#b8862a 50%,#fff1b8 70%,#9a7020)!important;border-color:#5a3c0c!important;box-shadow:inset 0 0 0 3px #f6dc8a,inset 0 0 0 4.5px #5a3c0c,0 3px 8px rgb(0 0 0/.35)!important;animation:cbShine 3s linear infinite!important}
+#game.cb-cb_holo .back,.cbpv.cb-cb_holo{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23fff' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23fff'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23fff' stroke-width='0'/%3E%3C/svg%3E") center/54% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='8' cy='12' r='1.2' fill='%23fff' opacity='0.9'/%3E%3Ccircle cx='30' cy='40' r='0.8' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='55' cy='8' r='1' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='78' cy='30' r='1.4' fill='%23fff' opacity='0.9'/%3E%3Ccircle cx='90' cy='70' r='0.8' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='20' cy='75' r='1' fill='%23fff' opacity='0.7'/%3E%3Ccircle cx='60' cy='60' r='0.7' fill='%23fff' opacity='0.5'/%3E%3Ccircle cx='45' cy='90' r='1.2' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='70' cy='95' r='0.6' fill='%23fff' opacity='0.5'/%3E%3C/svg%3E") 0 0/34px 34px,linear-gradient(115deg,#ff5f6d,#ffc371,#7cff9e,#5fd4ff,#b57cff,#ff5f6d) 0 0/300% 300%!important;border-color:#2a1a4a!important;box-shadow:inset 0 0 0 3px rgb(255 255 255/.55),inset 0 0 18px rgb(255 255 255/.45),0 3px 8px rgb(0 0 0/.35)!important;animation:cbHolo 5s linear infinite!important}
+#game[class*="cb-"] .back svg,#game[class*="cb-"] .back .cn{display:none!important}#game[class*="cb-"] .back::after{content:none!important}
+@keyframes cbShine{0%{background-position:center,150% 0,0 0}100%{background-position:center,-150% 0,0 0}}@keyframes cbHolo{0%{background-position:center,0 0,0% 50%}100%{background-position:center,0 0,300% 50%}}
+.cbpv{display:block;width:42px;height:60px;border-radius:7px;border:3px solid #120e2b;background:repeating-linear-gradient(45deg,#2b2272 0 6px,#221a5c 6px 12px)}`;
   const MAT_CSS = `#felt.mat-m_wood,.matpv.mat-m_wood{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/m_wood.webp) center/cover no-repeat,#222!important;border-color:#3a2412!important}
 #felt.mat-m_casino,.matpv.mat-m_casino{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/m_casino.webp) center/cover no-repeat,#222!important;border-color:#2a0608!important;box-shadow:0 0 0 3px #c9a45c,0 24px 50px rgb(0 0 0/.55),inset 0 10px 40px rgb(0 0 0/.4)!important}
 #felt.mat-m_tatami,.matpv.mat-m_tatami{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/m_tatami.webp) center/cover no-repeat,#222!important;border-color:#2a2a14!important;box-shadow:0 0 0 4px #1f2a3a,0 24px 50px rgb(0 0 0/.55)!important}
@@ -113,7 +134,19 @@ window.Orige = (() => {
 #felt.mat-m_galaxy,.matpv.mat-m_galaxy{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/m_galaxy.webp) center/170% 170% no-repeat,#222!important;border-color:#a080ff!important;box-shadow:0 0 0 3px rgb(160 128 255/.6),0 0 40px rgb(120 80 255/.5),0 24px 50px rgb(0 0 0/.55)!important;animation:matGal 60s ease-in-out infinite}
 @keyframes matGal{0%{background-position:center,center,0% 50%}50%{background-position:center,center,100% 50%}100%{background-position:center,center,0% 50%}}
 #felt.mat-m_casino::after{border:3px double rgb(216 176 74/.75)}#felt.mat-m_gold::after{border:2px solid rgb(255 241 184/.4)}
-.matpv{display:block;width:64px;height:40px;border-radius:50%;border:3px solid #120e2b;background:radial-gradient(ellipse at 50% 42%,#4a37a8,#221a5e)}`;
+.matpv{display:block;width:44px;height:60px;border-radius:7px;border:4px solid #120e2b;box-shadow:inset 0 0 0 1px rgb(255 255 255/.15);background:radial-gradient(ellipse at 50% 42%,#4a37a8,#221a5e)}`;
+  // 画面全体を覆う枠付きプレイマット：[枠の色, 枠のふちの色, ステッチの色]
+  const MAT_FRAME = { m_wood: ['#4a2c14', '#8a5a2c', 'rgb(255 230 190/.22)'], m_casino: ['#3a0a0e', '#c9a45c', 'rgb(216 176 74/.45)'], m_tatami: ['#1f2a3a', '#3d5270', 'rgb(255 255 255/.18)'],
+    m_denim: ['#1c2a44', '#c9a45c', 'rgb(232 196 120/.6)'], m_marble: ['#2a2622', '#c9a45c', 'rgb(201 164 92/.35)'], m_night: ['#141a3c', '#6a7cff', 'rgb(160 172 255/.35)'],
+    m_sakura: ['#4a2030', '#f28ab4', 'rgb(255 200 220/.4)'], m_climb: ['#2a2e34', '#ffcf3f', 'rgb(255 255 255/.2)'], m_gold: ['#5a3c0c', '#fff1b8', 'rgb(255 241 184/.45)'], m_galaxy: ['#1a1036', '#a080ff', 'rgb(190 170 255/.4)'] };
+  const MAT_FULL_CSS = Object.keys(MAT_FRAME).map(id => { const [f, r, st] = MAT_FRAME[id];
+    return `#game.matfull.gm-${id}{background:radial-gradient(ellipse 90% 70% at 45% 35%,rgb(255 255 255/.12),transparent 60%),radial-gradient(ellipse 120% 100% at 50% 50%,transparent 55%,rgb(0 0 0/.55) 100%),url(mats/${id}.webp) center/${id === 'm_galaxy' ? '170% 170%' : 'cover'} no-repeat,#16121c!important${id === 'm_galaxy' ? ';animation:matGal 60s ease-in-out infinite' : ''}}
+#game.matfull.gm-${id}::before{border-color:${f};box-shadow:inset 0 0 0 2px ${r},inset 0 6px 24px rgb(0 0 0/.55),0 0 0 2px ${r},0 0 0 60px #0a0810${id === 'm_gold' || id === 'm_galaxy' || id === 'm_night' ? `,inset 0 0 30px ${r}55` : ''}}
+#game.matfull.gm-${id}::after{border-color:${st}}` }).join('\n') + `
+#game.matfull::before{content:"";position:absolute;inset:4px;border-radius:22px;border:10px solid;pointer-events:none;z-index:-1}
+#game.matfull::after{content:"";position:absolute;inset:20px;border-radius:12px;border:2px dashed;pointer-events:none;z-index:-1}
+#game.matfull #felt{display:none!important}
+#game.matfull{isolation:isolate}`;
   const NP_CSS = `.np{display:inline-block;max-width:100%;padding:1px 9px;border-radius:5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-weight:800;position:relative}
 .np-gold{background:linear-gradient(180deg,#fff6cf 0%,#f0c85a 38%,#b07e22 52%,#f4d683 100%);color:#3a2208;border:1px solid #6b4a10;text-shadow:0 1px 0 rgb(255 246 214/.8);box-shadow:0 0 8px rgb(242 199 90/.55),inset 0 1px 0 #fff8dc}
 .np-sakura{background:radial-gradient(circle at 12% 30%,#fff 0 1.6px,transparent 2.4px),radial-gradient(circle at 78% 70%,#fff 0 1.4px,transparent 2.2px),radial-gradient(circle at 52% 20%,#ffe4ef 0 1.8px,transparent 2.6px),linear-gradient(100deg,#ffd9e8,#ff9cc3 60%,#f77fb0);color:#5a1230;border:1px solid #e05a90;text-shadow:0 1px 0 rgb(255 255 255/.7)}
@@ -192,6 +225,7 @@ window.Orige = (() => {
     { id: 'gachaholic', n: 'ガチャ中毒', g: -1, ach: 'gacha10' }, { id: 'collector', n: '収集家', g: -1, ach: 'own20' },
     { id: 'gachaluck', n: '引き強', g: -2, gacha: 'R' },
     { id: 'xmas_comp', n: '聖夜のコンプリーター', g: -1 },
+    { id: 'table_comp', n: 'テーブルの支配者', g: -1 },
     { id: 'jousho', n: '常勝の剣', g: -1, ach: 'wins10' }, { id: 'ikiden', n: '生ける伝説', g: -1, ach: 'wins30' }, { id: 'mukizu', n: '無傷の英雄', g: -1, ach: 'clean' }
   ];
   // ゴブレットで買えるのは「基本の色」と、ペットのまるた・ぽんた・ろんただけ。ほかはすべてガチャ（二つ名はガチャに入れない。基本レア、ミニドラゴンだけウルトラレア）
@@ -206,13 +240,17 @@ window.Orige = (() => {
   PETS.forEach(x => { if (/^mj_/.test(x.id)) RANK_SET['pet:' + x.id] = 'R' });
   [['hat', HATS_ALL], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS]].forEach(([c, list]) => list.forEach(x => { const r = RANK_SET[c + ':' + x.id]; if (r && x.g === -2) x.gacha = r }));
   const titleOf = id => find(TITLES, id).n;
+  // ---------- ペット育成：遊んだゲーム数でレベルアップ ----------
+  const PET_LV = [0, 5, 15, 30, 50], PET_LV_N = ['', '', 'ブロンズの輪', 'シルバーの輪', 'ゴールドの輪＋宝石', '光る輪＋きらきら'];
+  const petLv = xp => { let l = 1; PET_LV.forEach((t, i) => { if ((xp | 0) >= t) l = i + 1 }); return Math.min(5, l) };
+  const petXp = (pid, pr) => ((pr || profile || {}).petxp || {})[pid] | 0;
   const DEF_AV = { body: 'rock', color: 'white', hat: 'none', acc: 'none', face: 'red', pet: 'none', cloth: 'none', back: 'none', fx: 'none', cc: 'white', plate: 'none' };
   const find = (list, id) => list.find(x => x.id === id) || list[0];
   // ゴブレットで買った物だけ使える（0個の物は最初から持っている）
   const owns = (owned, cat, x) => x.g === 0 || !!(owned && owned[cat + ':' + x.id]);
   const clampAv = (a, owned) => { const o = okAv(a); for (const [l, k] of [[BODIES, 'body'], [COLORS, 'color'], [HATS, 'hat'], [ACCS, 'acc'], [FACES, 'face'], [PETS, 'pet'], [CLOTHES, 'cloth'], [BACKS, 'back'], [FXS, 'fx'], [PLATES, 'plate']]) if (!owns(owned, k, find(l, o[k]))) o[k] = (l.find(x => x.g === 0) || l[0]).id; return o };
   const ownTitle = (owned, id) => { const t = find(TITLES, id); return owns(owned, 'title', t) ? t.id : 'novice' };
-  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id, body: find(BODIES, a?.body).id, cloth: find(CLOTHES, a?.cloth).id, back: find(BACKS, a?.back).id, fx: find(FXS, a?.fx).id, cc: find(COLORS, a?.cc).id, plate: find(PLATES, a?.plate).id });
+  const okAv = a => ({ color: find(COLORS, a?.color).id, hat: find(HATS, a?.hat).id, acc: find(ACCS, a?.acc).id, face: find(FACES, a?.face).id, pet: find(PETS, a?.pet).id, body: find(BODIES, a?.body).id, cloth: find(CLOTHES, a?.cloth).id, back: find(BACKS, a?.back).id, fx: find(FXS, a?.fx).id, cc: find(COLORS, a?.cc).id, plate: find(PLATES, a?.plate).id, plv: Math.max(1, Math.min(5, a?.plv | 0)) });
 
   // ---------- アバター「まるほむ」（オリジナル・3Dソフビ風、360度回転） ----------
   // 体を楕円体として扱い、目や飾りを表面上の角度(φ)と高さ(y)で置く。yaw だけ回すと立体的に回り込む。
@@ -376,6 +414,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .og .achg{margin:0;font-weight:700;color:#e8d9b8}.og .achp{margin:0;font-size:12px;color:#8a7f6c}
 .og .achi{border:1px solid #4a3d26;padding:12px;display:grid;gap:4px}.og .achi b{font-size:20px;color:#f0dfb4}.og .achi small{color:#a99c86}.og .achi ul{margin:6px 0 0;padding:0;list-style:none;color:#e8d9b8}
 .og .items .oav{animation:none}
+.og .it .plv{position:absolute;top:3px;right:3px;padding:0 5px;border-radius:99px;background:linear-gradient(#f6dc8a,#b8862a);color:#2a1a06;font:800 10px/1.5 system-ui,sans-serif}.og .items .it{position:relative}
+.og .pgrow{margin-top:8px;padding:10px 12px;border:1px solid #4a3d26;border-radius:10px;background:rgb(255 255 255/.03)}.og .pgrow b{color:#f2d68a}.og .pbar{height:8px;margin:8px 0 2px;border-radius:99px;background:#2a2430;overflow:hidden}.og .pbar i{display:block;height:100%;background:linear-gradient(90deg,#c0773a,#f2c230,#fff1b8);border-radius:inherit}
 .og .it.secret .q{display:grid;place-items:center;width:56px;height:64px;font-size:34px;color:#7d725f;font-family:'Shippori Mincho B1',serif}
 .og .cct{margin:6px 0 0;font-size:13px;color:#a99c86}.og .ccrow{display:flex;flex-wrap:wrap;gap:8px}.og .ccb{width:36px;height:36px;border-radius:50%;border:2px solid #4a3d26;cursor:pointer;padding:0}.og .ccb[aria-pressed=true]{border-color:#f2d68a;box-shadow:0 0 0 2px #f2d68a}.og .items .oav .oeye{animation:none}
 @media (prefers-reduced-motion:reduce){.oav,.oav .oeye{animation:none!important}}`;
@@ -550,7 +590,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     // ガチャ券のプレゼントは「プレゼントボックス」から受け取る（前に自動で受け取った人は受け取り済み扱い）
     await new Promise(res => pref.on('value', s => {
       const v = s.val() || {};
-      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, mats: (v.mats && typeof v.mats === 'object') ? v.mats : {}, daily: (v.daily && typeof v.daily === 'object') ? v.daily : null, gifts: (v.gifts && typeof v.gifts === 'object') ? v.gifts : {}, tk1: !!v.tk1, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
+      const gb = Math.max(0, v.goblets | 0), ow = (v.owned && typeof v.owned === 'object') ? v.owned : {}; profile = { code: v.code || '', title: ownTitle(ow, v.title), name: String(v.name || 'ねこ').slice(0, 12), avatar: clampAv(v.avatar, ow), owned: ow, stat: (v.stat && typeof v.stat === 'object') ? v.stat : {}, ach: (v.ach && typeof v.ach === 'object') ? v.ach : {}, lossStreak: v.lossStreak | 0, mats: (v.mats && typeof v.mats === 'object') ? v.mats : {}, cbs: (v.cbs && typeof v.cbs === 'object') ? v.cbs : {}, petxp: (v.petxp && typeof v.petxp === 'object') ? v.petxp : {}, daily: (v.daily && typeof v.daily === 'object') ? v.daily : null, gifts: (v.gifts && typeof v.gifts === 'object') ? v.gifts : {}, tk1: !!v.tk1, goblets: gb, tickets: Math.max(0, v.tickets | 0), points: Math.max(0, v.points | 0), wins: v.wins | 0, games: v.games | 0, lastGame: v.lastGame || '' };
       subs.forEach(f => { try { f(profile) } catch (e) {} }); res();
     }));
     await approvalGate(user);
@@ -582,7 +622,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   async function award(gameId, won, gain = won ? 2 : 0, gs = {}) {
     gain = Math.max(0, Math.min(Math.min(20, gs.cap | 0) || 5, gain | 0));
     const before = profile ? profile.goblets : 0;
-    let after = before, counted = false, got = [];
+    let after = before, counted = false, got = [], lvUp = null;
     await db.ref('users/' + uid).transaction(p => {
       if (!p) return p;
       if (gs.bonus) { if (p.lastBonus === gameId) { after = p.goblets | 0; return } counted = true; p.lastBonus = gameId; p.goblets = (p.goblets | 0) + gain; dailyAdd(p, { gob: gain }); after = p.goblets; return p }
@@ -592,6 +632,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       if (won) p.wins = (p.wins | 0) + 1;
       p.goblets = (p.goblets | 0) + gain;
       dailyAdd(p, { play: 1, win: won ? 1 : 0, gob: gain, game: THIS_GAME });
+      { const pid = p.avatar && p.avatar.pet; lvUp = null;
+        if (pid && pid !== 'none') { p.petxp = p.petxp || {}; const b0 = petLv(p.petxp[pid]); p.petxp[pid] = (p.petxp[pid] | 0) + 1; const b1 = petLv(p.petxp[pid]); p.avatar.plv = b1; if (b1 > b0) lvUp = { pid, lv: b1 } } }
       p.lossStreak = won ? 0 : (p.lossStreak | 0) + 1;
       p.stat = p.stat || {};
       p.stat.def = (p.stat.def | 0) + Math.min(9, gs.def | 0);
@@ -600,13 +642,25 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       got = checkAch(p, { clean: won && !(gs.bomb | 0), nmax: gs.nmax });
       after = p.goblets | 0; return p;
     });
-    if (counted && got.length) setTimeout(() => showAch(got), 4400);
+    // 結果発表の演出中は待って、終わってから実績・ペットのレベルアップを出す
+    const later = (fn, ms) => setTimeout(() => { if (finBusy) finWait.push(fn); else fn() }, ms);
+    if (counted && got.length) later(() => showAch(got), 4400);
+    if (counted && lvUp) later(() => setTimeout(() => showPetLv(lvUp), got.length ? 900 : 0), 4400);
     return { counted, goblets: after, unlocked: [], achievements: got.map(a => a.id) };
   }
 
-  const rewardName = ([c, id]) => { const l = c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : c === 'plate' ? PLATES : c === 'mat' ? MATS : FACES_ALL; return { c: { mat: 'プレイマット', plate: 'ネームプレート', fx: '顔プラス', title: '二つ名', pet: 'ペット', body: '体', color: '色', hat: '帽子', acc: 'アクセ', face: '目', cloth: '服', back: '背中' }[c], n: find(l, id).n } };
+  const rewardName = ([c, id]) => { const l = c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : c === 'plate' ? PLATES : c === 'mat' ? MATS : c === 'cb' ? CBACKS : FACES_ALL; return { c: { cb: 'カード裏面', mat: 'プレイマット', plate: 'ネームプレート', fx: '顔プラス', title: '二つ名', pet: 'ペット', body: '体', color: '色', hat: '帽子', acc: 'アクセ', face: '目', cloth: '服', back: '背中' }[c], n: find(l, id).n } };
   // 実績で手に入れた物を、1個ずつポップアップで見せる
   const achQ = []; let achBusy = false;
+  function showPetLv({ pid, lv }) {
+    const av = { ...(profile ? profile.avatar : DEF_AV), pet: pid, plv: lv }, nm = (PETS.find(x => x.id === pid) || {}).n || 'ペット';
+    const o = document.createElement('div'); o.className = 'og ach';
+    o.innerHTML = CSS + `<div class="box2" role="dialog" aria-label="ペットのレベルアップ"><p class="achk">PET LEVEL UP</p><h2 class="ot">${esc(nm)}が Lv.${lv} になった！</h2><div class="achpet"><div class="achpin">${avatar(av, 180, nm)}</div></div><p class="achg">足元に「${PET_LV_N[lv]}」がついた！</p>${lv < 5 ? `<p class="achp">あと${PET_LV[lv] - PET_LV[lv - 1]}ゲームで Lv.${lv + 1}</p>` : '<p class="achp">最高レベル！</p>'}<button type="button" class="ob" id="plOk">やったね</button></div>`;
+    document.body.appendChild(o);
+    let stop3 = null; const pin = o.querySelector('.achpin');
+    if (pin && window.Avatar3D && Avatar3D.supported()) stop3 = Avatar3D.mount(pin, () => okAv(av), 180, { auto: false, yaw: .35, tapJump: false, focus: 'pet' });
+    o.querySelector('#plOk').onclick = () => { stop3 && stop3(); o.remove() };
+  }
   function showAch(list) {
     list.forEach(a => a.rewards.forEach(r => achQ.push({ a, r })));
     if (!achBusy) next();
@@ -762,6 +816,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n64', d: '2026/12/22', t: 'シーズン1.5「テーブル・コレクション」開幕！', b: 'プレイマット10種とカードの裏面10種だけが出る特別ガチャが登場（通常ガチャからは出なくなりました）。全20種類コンプで二つ名「テーブルの支配者」とガチャ券5枚！ゲームの終わりは「GAME SET!」→順位発表→ゴブレット配布の流れになりました。' },
+    { id: 'n63', d: '2026/12/21', t: 'ペット育成＆カード裏面デザイン', b: 'ペットを連れてゲームで遊ぶとレベルアップ！Lv.5まで、足元の輪がブロンズ→シルバー→ゴールド→きらきらに。カードの裏面もゲームごとに着せ替えられるようになりました。プレイマットは画面全体を覆う枠付きに。' },
     { id: 'n59', d: '2026/12/20', t: 'プレイマット登場！', b: 'ゲームの盤面を好きなマットに変えられるようになりました（自分の画面だけ）。木目・畳・ボルダリングウォール・レジェンドの「銀河」など全10種類、通常ガチャで出ます。ゲーム中の左上のボタンから切りかえてね。' },
     { id: 'n57', d: '2026/12/20', t: '🎄 クリスマス限定ガチャ開催！', b: '12/25 23:59まで。サンタ帽・ミニツリー・レジェンド「オーロラ」など全15種類。ぜんぶ集めると二つ名「聖夜のコンプリーター」とガチャ券5枚がもらえます！' },
     { id: 'n56', d: '2026/12/20', t: 'デイリーミッションとスタンプ登場！', b: '毎日3つのミッションをクリアするとガチャ券がもらえます（全部クリアでボーナスも）。ゲーム中は左上の吹き出しボタンからスタンプを送れます。' },
@@ -890,11 +946,15 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- プレイマットの切りかえ（自分の画面だけ） ----------
   function matInit() {
     const felt = document.getElementById('felt'); if (!felt || !GAME_NAMES[THIS_GAME] || THIS_GAME === 'life') return;
-    putCss('matCss', MAT_CSS + `.matbtn{position:fixed;z-index:40;left:58px;top:calc(58px + env(safe-area-inset-top));width:42px;height:42px;border-radius:50%;border:2px solid #ffcf3f;background:rgb(20 16 40/.75);color:#ffcf3f;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 3px 10px rgb(0 0 0/.5)}.matbtn svg{width:24px;height:24px}
-.matpal{position:fixed;z-index:41;left:8px;right:8px;top:calc(106px + env(safe-area-inset-top));max-width:420px;padding:10px;border-radius:14px;background:rgb(20 16 40/.95);border:1px solid rgb(255 207 63/.5);box-shadow:0 8px 24px rgb(0 0 0/.6);color:#f2dfae;font:700 13px "M PLUS Rounded 1c",system-ui,sans-serif}
+    putCss('cbCss', CB_CSS); putCss('matCss', MAT_CSS + MAT_FULL_CSS + `.matbtn{position:fixed;z-index:40;left:58px;top:calc(58px + env(safe-area-inset-top));width:42px;height:42px;border-radius:50%;border:2px solid #ffcf3f;background:rgb(20 16 40/.75);color:#ffcf3f;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 3px 10px rgb(0 0 0/.5)}.matbtn svg{width:24px;height:24px}
+.matpal{position:fixed;z-index:41;left:8px;right:8px;top:calc(106px + env(safe-area-inset-top));max-width:420px;max-height:calc(100vh - 130px);overflow-y:auto;padding:10px;border-radius:14px;background:rgb(20 16 40/.95);border:1px solid rgb(255 207 63/.5);box-shadow:0 8px 24px rgb(0 0 0/.6);color:#f2dfae;font:700 13px "M PLUS Rounded 1c",system-ui,sans-serif}
 .matpal .ml{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:8px}.matpal button{display:grid;justify-items:center;gap:4px;padding:6px 4px;border-radius:10px;border:2px solid transparent;background:rgb(255 255 255/.06);color:#f2dfae;font:700 11px "M PLUS Rounded 1c",system-ui,sans-serif;cursor:pointer}.matpal button[aria-pressed=true]{border-color:#ffcf3f}.matpal small{display:block;opacity:.7;font-weight:400;margin-top:6px}`);
     const apply = () => { const id = (profile && profile.mats && profile.mats[THIS_GAME]) || 'none'; const own = id === 'none' || (profile && profile.owned && profile.owned['mat:' + id]);
-      MATS.forEach(m => felt.classList.remove('mat-' + m.id)); if (own && id !== 'none') felt.classList.add('mat-' + id) };
+      const gm = document.getElementById('game') || felt.parentElement;
+      MATS.forEach(m => { felt.classList.remove('mat-' + m.id); gm.classList.remove('gm-' + m.id) });
+      const on = own && id !== 'none' && MAT_FRAME[id]; gm.classList.toggle('matfull', !!on); if (on) gm.classList.add('gm-' + id);
+      const cb = (profile && profile.cbs && profile.cbs[THIS_GAME]) || 'none', cbOwn = cb !== 'none' && profile && profile.owned && profile.owned['cb:' + cb];
+      CBACKS.forEach(x => gm.classList.remove('cb-' + x.id)); if (cbOwn) gm.classList.add('cb-' + cb) };
     subs.add(apply); apply();
     if (document.querySelector('.matbtn')) return;
     const b = document.createElement('button'); b.className = 'matbtn'; b.type = 'button'; b.setAttribute('aria-label', 'プレイマット');
@@ -902,11 +962,13 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     document.body.appendChild(b);
     b.onclick = () => { const o = document.querySelector('.matpal'); if (o) { o.remove(); return }
       const cur = (profile && profile.mats && profile.mats[THIS_GAME]) || 'none', own = profile && profile.owned || {};
-      const list = MATS.filter(m => m.id === 'none' || own['mat:' + m.id]);
+      const list = MATS.filter(m => m.id === 'none' || own['mat:' + m.id]), cbl = CBACKS.filter(m => m.id === 'none' || own['cb:' + m.id]), ccb = (profile && profile.cbs && profile.cbs[THIS_GAME]) || 'none';
       const p = document.createElement('div'); p.className = 'matpal';
-      p.innerHTML = `プレイマット（${esc(GAME_NAMES[THIS_GAME])}）<div class="ml">${list.map(m => `<button type="button" data-m="${m.id}" aria-pressed="${m.id === cur}"><span class="matpv ${m.id === 'none' ? '' : 'mat-' + m.id}"></span>${esc(m.n)}</button>`).join('')}</div><small>${list.length < 2 ? 'マットはガチャで手に入ります。' : '自分の画面だけ変わります。ゲームごとに選べます。'}</small>`;
+      p.innerHTML = `プレイマット（${esc(GAME_NAMES[THIS_GAME])}）<div class="ml">${list.map(m => `<button type="button" data-m="${m.id}" aria-pressed="${m.id === cur}"><span class="matpv ${m.id === 'none' ? '' : 'mat-' + m.id}"></span>${esc(m.n)}</button>`).join('')}</div>
+<p style="margin:12px 0 0">カードの裏面</p><div class="ml">${cbl.map(m => `<button type="button" data-cb="${m.id}" aria-pressed="${m.id === ccb}"><span class="cbpv ${m.id === 'none' ? '' : 'cb-' + m.id}"></span>${esc(m.n)}</button>`).join('')}</div><small>${list.length < 2 && cbl.length < 2 ? 'マットと裏面はガチャで手に入ります。' : '自分の画面だけ変わります。ゲームごとに選べます。'}</small>`;
       document.body.appendChild(p);
-      p.onclick = e => { const x = e.target.closest('[data-m]'); if (!x || !uid) return; db.ref('users/' + uid + '/mats/' + THIS_GAME).set(x.dataset.m).catch(() => { }); if (profile) { profile.mats = { ...(profile.mats || {}), [THIS_GAME]: x.dataset.m } } apply(); p.remove() } };
+      p.onclick = e => { const y = e.target.closest('[data-cb]'); if (y && uid) { db.ref('users/' + uid + '/cbs/' + THIS_GAME).set(y.dataset.cb).catch(() => { }); if (profile) profile.cbs = { ...(profile.cbs || {}), [THIS_GAME]: y.dataset.cb }; apply(); p.remove(); return }
+        const x = e.target.closest('[data-m]'); if (!x || !uid) return; db.ref('users/' + uid + '/mats/' + THIS_GAME).set(x.dataset.m).catch(() => { }); if (profile) { profile.mats = { ...(profile.mats || {}), [THIS_GAME]: x.dataset.m } } apply(); p.remove() } };
     document.addEventListener('click', e => { const p = document.querySelector('.matpal'); if (p && !e.target.closest('.matpal,.matbtn')) p.remove() });
   }
   // ---------- ゲーム中のスタンプ ----------
@@ -959,10 +1021,10 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   }
   function openWardrobe() {
     if (!profile) return;
-    let av = { ...profile.avatar }, tab = 'body', name = profile.name, title = profile.title;
+    let av = { ...profile.avatar, plv: petLv(petXp(profile.avatar.pet)) }, tab = 'body', name = profile.name, title = profile.title;
     const d = overlay(`<div class="box2"><div style="display:flex;justify-content:space-between;align-items:center"><h2>着せかえ</h2><span class="gb" id="wG"></span></div>
 <p class="ttl" id="wTitle"></p><div class="prev" id="wPrev" aria-label="スワイプで回せます"></div><p style="text-align:center;margin-top:-6px">← スワイプでくるっと回せます →</p><input id="wName" maxlength="12" placeholder="なまえ" value="${esc(name)}"><div class="wpl" id="wPl"></div>
-<div class="tabs"><button type="button" data-t="body" aria-pressed="true">体</button><button type="button" data-t="color" aria-pressed="false">色</button><button type="button" data-t="face" aria-pressed="false">顔</button><button type="button" data-t="fx" aria-pressed="false">顔＋</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="cloth" aria-pressed="false">服</button><button type="button" data-t="back" aria-pressed="false">背中</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button><button type="button" data-t="plate" aria-pressed="false">プレート</button><button type="button" data-t="mat" aria-pressed="false">マット</button></div>
+<div class="tabs"><button type="button" data-t="body" aria-pressed="true">体</button><button type="button" data-t="color" aria-pressed="false">色</button><button type="button" data-t="face" aria-pressed="false">顔</button><button type="button" data-t="fx" aria-pressed="false">顔＋</button><button type="button" data-t="hat" aria-pressed="false">帽子</button><button type="button" data-t="cloth" aria-pressed="false">服</button><button type="button" data-t="back" aria-pressed="false">背中</button><button type="button" data-t="pet" aria-pressed="false">ペット</button><button type="button" data-t="title" aria-pressed="false">二つ名</button><button type="button" data-t="plate" aria-pressed="false">プレート</button><button type="button" data-t="mat" aria-pressed="false">マット</button><button type="button" data-t="cb" aria-pressed="false">カード裏</button></div>
 <div class="items" id="wItems"></div><div id="wExtra"></div><p id="wMsg" style="min-height:1.4em;margin:0;color:#c9a45c"></p><p>ゲームで勝つとゴブレットがもらえます。ゴブレットを使って装飾品や二つ名を買えます（買った物はずっと使えます）。</p>
 <button class="ob" id="wSave">保存する</button><button class="ob sub" id="wClose">閉じる</button>
 <p style="text-align:center">${esc(email)}　<button type="button" class="ol" id="wOut">ログアウト</button></p></div>`);
@@ -972,13 +1034,13 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       $('#wG').innerHTML = GOBLET + ' ×' + profile.goblets;
       $('#wTitle').textContent = titleOf(title);
       { const nv = ($('#wName').value || '').trim() || 'なまえ'; $('#wPl').innerHTML = av.plate && av.plate !== 'none' ? 'プレート：' + plateHtml(av, nv) : '' }
-      if (tab === 'mat') {
-        const own = profile.owned || {}, mats = profile.mats || {}, cur = mats[matG] || 'none';
+      if (tab === 'mat' || tab === 'cb') {
+        const CB = tab === 'cb', own = profile.owned || {}, mats = (CB ? profile.cbs : profile.mats) || {}, cur = mats[matG] || 'none';
         const games = Object.keys(GAME_NAMES).filter(g => g !== 'life');
-        const list = MATS.filter(m => m.id === 'none' || own['mat:' + m.id]);
+        const list = (CB ? CBACKS : MATS).filter(m => m.id === 'none' || own[(CB ? 'cb:' : 'mat:') + m.id]);
         $('#wItems').innerHTML = `<div class="mgs" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px">${games.map(g => `<button type="button" class="mg" data-mg="${g}" aria-pressed="${g === matG}" style="padding:5px 10px;border-radius:99px;font:700 12px inherit;border:1.5px solid ${g === matG ? '#ffcf3f' : 'rgb(255 255 255/.25)'};background:${g === matG ? 'rgb(255 207 63/.18)' : 'none'};color:inherit;cursor:pointer">${esc(GAME_NAMES[g])}${mats[g] && mats[g] !== 'none' ? ' ●' : ''}</button>`).join('')}</div>`
-          + list.map(m => `<button type="button" class="it mt" data-mat="${m.id}" aria-pressed="${m.id === cur}"><span class="matpv ${m.id === 'none' ? '' : 'mat-' + m.id}"></span><span>${esc(m.n)}</span></button>`).join('');
-        $('#wExtra').innerHTML = `<p class="cct">${list.length < 2 ? 'プレイマットはガチャで手に入ります。' : 'ゲームを選んでからマットをタップ。自分の画面だけ変わります（すぐ反映）。'}</p>`;
+          + list.map(m => `<button type="button" class="it mt" data-mat="${m.id}" aria-pressed="${m.id === cur}"><span class="${CB ? 'cbpv' : 'matpv'} ${m.id === 'none' ? '' : (CB ? 'cb-' : 'mat-') + m.id}"></span><span>${esc(m.n)}</span></button>`).join('');
+        $('#wExtra').innerHTML = `<p class="cct">${list.length < 2 ? (CB ? 'カードの裏面' : 'プレイマット') + 'はガチャで手に入ります。' : 'ゲームを選んでからマットをタップ。自分の画面だけ変わります（すぐ反映）。'}</p>`;
         return;
       }
       if (tab === 'title') {
@@ -988,26 +1050,30 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       }
       const list = listOf(tab);
       $('#wItems').innerHTML = list.filter(x => !x.gacha || owns(profile.owned, tab, x)).map(x => {
-        const lock = !owns(profile.owned, tab, x), sample = { ...av, [tab]: x.id };
+        const lock = !owns(profile.owned, tab, x), sample = { ...av, [tab]: x.id, ...(tab === 'pet' ? { plv: lock ? 1 : petLv(petXp(x.id)) } : {}) };
         if (lock && x.ach) return `<button type="button" class="it lock secret" data-id="${x.id}" aria-pressed="false" aria-label="ひみつのアイテム"><b class="q">？</b><span>？？？</span><span class="lk">実績</span></button>`;
         if (lock && x.gacha === 'SSR') return `<button type="button" class="it lock secret" data-id="${x.id}" aria-pressed="false" aria-label="ひみつのレジェンド"><b class="q">？</b><span>？？？</span><span class="lk">ガチャ</span></button>`;
         if (tab === 'plate') return `<button type="button" class="it pl${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av.plate === x.id}"><span class="plv">${plateHtml({ plate: x.id }, profile.name)}</span><span>${esc(x.n)}</span>${lock ? `<span class="lk">ガチャ</span>` : ''}</button>`;
-        return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" >${avatar(sample, 56, x.n, 0, tab === 'back' ? 'back' : '')}<span>${esc(x.n)}</span>${lock ? `<span class="lk">${x.gacha ? 'ガチャ' : GOBLET + x.g}</span>` : ''}</button>`;
+        return `<button type="button" class="it${lock ? ' lock' : ''}" data-id="${x.id}" aria-pressed="${av[tab] === x.id}" >${avatar(sample, 56, x.n, 0, tab === 'back' ? 'back' : '')}<span>${esc(x.n)}</span>${tab === 'pet' && !lock && x.id !== 'none' ? `<span class="plv">Lv.${petLv(petXp(x.id))}</span>` : ''}${lock ? `<span class="lk">${x.gacha ? 'ガチャ' : GOBLET + x.g}</span>` : ''}</button>`;
       }).join('');
       $('#wExtra').innerHTML = tab === 'cloth' ? `<p class="cct">シンプルの色（無料）</p><div class="ccrow">${COLORS.filter(c => c.g >= 0).map(c => `<button type="button" class="ccb" data-cc="${c.id}" aria-label="${esc(c.n)}" aria-pressed="${av.cloth === 'simple' && av.cc === c.id}" style="background:${c.c}"></button>`).join('')}</div>` : '';
+      if (tab === 'pet') { const pid = av.pet, xp = petXp(pid), l = petLv(xp), lk = !owns(profile.owned, 'pet', find(PETS, pid));
+        $('#wExtra').innerHTML = pid === 'none' || lk ? '<p class="cct">ペットを連れてゲームで遊ぶと、ペットのレベルが上がります（最大Lv.5）。</p>'
+          : `<div class="pgrow"><b>${esc(find(PETS, pid).n)}　Lv.${l}</b><div class="pbar"><i style="width:${l >= 5 ? 100 : Math.round((xp - PET_LV[l - 1]) / (PET_LV[l] - PET_LV[l - 1]) * 100)}%"></i></div><p class="cct">${l >= 5 ? '最高レベル！' : `あと${PET_LV[l] - xp}ゲームで Lv.${l + 1}（${PET_LV_N[l + 1]}）`}　遊んだ回数 ${xp}</p></div>` }
     };
     draw();
     d.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; d.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() }));
     let arm = '', matG = GAME_NAMES[THIS_GAME] && THIS_GAME !== 'life' ? THIS_GAME : 'dokan';
-    putCss('matCssW', MAT_CSS);
-    const pick = id => { if (tab === 'title') title = id; else av[tab] = id };
+    putCss('matCssW', MAT_CSS); putCss('cbCssW', CB_CSS);
+    const pick = id => { if (tab === 'title') title = id; else { av[tab] = id; if (tab === 'pet') av.plv = petLv(petXp(id)) } };
     $('#wItems').addEventListener('click', async e => {
-      if (tab === 'mat') {
+      if (tab === 'mat' || tab === 'cb') {
         const g = e.target.closest("[data-mg]"); if (g) { matG = g.dataset.mg; draw(); return }
         const m = e.target.closest('[data-mat]'); if (!m) return;
-        profile.mats = { ...(profile.mats || {}), [matG]: m.dataset.mat }; draw();
-        db.ref('users/' + uid + '/mats/' + matG).set(m.dataset.mat).catch(() => { });
-        const nm = (MATS.find(x => x.id === m.dataset.mat) || {}).n || ''; $('#wMsg').textContent = `${GAME_NAMES[matG]}のマットを「${nm}」にしました`; return
+        const CB = tab === 'cb', fk = CB ? 'cbs' : 'mats';
+        profile[fk] = { ...(profile[fk] || {}), [matG]: m.dataset.mat }; draw();
+        db.ref('users/' + uid + '/' + fk + '/' + matG).set(m.dataset.mat).catch(() => { });
+        const nm = ((CB ? CBACKS : MATS).find(x => x.id === m.dataset.mat) || {}).n || ''; $('#wMsg').textContent = `${GAME_NAMES[matG]}の${CB ? 'カード裏面' : 'マット'}を「${nm}」にしました`; return
       }
       const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id, x = find(listOf(tab), id);
       if (!b.classList.contains('lock')) { arm = ''; $('#wMsg').textContent = ''; pick(id); draw(); return }
@@ -1027,7 +1093,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const stop = spin3d($('#wPrev'), () => av, 200, 'アバター');
     $('#wSave').addEventListener('click', async () => {
       if (!name) { $('#wName').focus(); return }
-      const ok = clampAv(av, profile.owned), tt = ownTitle(profile.owned, title);
+      const ok = clampAv(av, profile.owned); ok.plv = petLv(petXp(ok.pet)); const tt = ownTitle(profile.owned, title);
       await db.ref('users/' + uid).transaction(p => { if (!p) return p; p.name = name; p.avatar = ok; p.title = tt; return p });
       stop(); d.remove();
     });
@@ -1104,10 +1170,10 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     ['color', 'galaxy', 1], ['color', 'platinum', 1],
     ...AUTO_GACHA.map(g => [g[0], g[1], 1]),
     ...PLATES.filter(x => x.gacha && !x.xmas).map(x => ['plate', x.id, 1]),
-    ...MATS.filter(x => x.gacha).map(x => ['mat', x.id, 1])
+
   ];
   // 出やすさ：レア70%・激レア18%・ウルトラレア10%・レジェンド2%を、同じランクの中で山分け
-  { const SHARE = { N: 70, R: 18, SR: 10, SSR: 2 }, cnt = {}; const L2 = { cloth: CLOTHES, back: BACKS, title: TITLES, pet: PETS, color: COLORS, hat: HATS_ALL, acc: ACCS_ALL, face: FACES_ALL, fx: FXS, plate: PLATES, mat: MATS }, rk = g => find(L2[g[0]], g[1]).gacha;
+  { const SHARE = { N: 70, R: 18, SR: 10, SSR: 2 }, cnt = {}; const L2 = { cloth: CLOTHES, back: BACKS, title: TITLES, pet: PETS, color: COLORS, hat: HATS_ALL, acc: ACCS_ALL, face: FACES_ALL, fx: FXS, plate: PLATES, mat: MATS, cb: CBACKS }, rk = g => find(L2[g[0]], g[1]).gacha;
     GACHA.forEach(g => { cnt[rk(g)] = (cnt[rk(g)] || 0) + 1 }); GACHA.forEach(g => { g[2] = SHARE[rk(g)] / cnt[rk(g)] }) }
   // ダブったときにもどるポイント（使い道は近日公開）
   const DUP_PT = { N: 1, R: 10, SR: 20, SSR: 50 };
@@ -1153,8 +1219,13 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     ['pet', 'xtree', 1], ['pet', 'gingerbread', 1], ['pet', 'present', 1], ['plate', 'jingle', 1], ['plate', 'candy', 1], ['plate', 'snowy', 1], ['plate', 'wreath', 1], ['plate', 'xtreep', 1]];
   { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, L = { color: COLORS, hat: HATS_ALL, pet: PETS, plate: PLATES }, rk = g => find(L[g[0]], g[1]).gacha, c = {};
     XMAS.forEach(g => c[rk(g)] = (c[rk(g)] || 0) + 1); XMAS.forEach(g => g[2] = SH[rk(g)] / c[rk(g)]) }
+  // シーズン1.5：プレイマットとカード裏面だけの特別ガチャ
+  const TABLE = [...MATS.filter(x => x.gacha).map(x => ['mat', x.id, 1]), ...CBACKS.filter(x => x.gacha).map(x => ['cb', x.id, 1])];
+  { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, L = { mat: MATS, cb: CBACKS }, rk = g => find(L[g[0]], g[1]).gacha, c = {};
+    TABLE.forEach(g => c[rk(g)] = (c[rk(g)] || 0) + 1); TABLE.forEach(g => g[2] = SH[rk(g)] / c[rk(g)]) }
   const BANNERS = [
     { id: 'xmas', until: XMAS_END, no: 'クリスマス限定', title: '聖夜の贈りもの', sub: 'HOLY NIGHT', lead: '雪の夜にだけ届く15種類のおくりもの。ぜんぶ集めてコンプリート！', pick: [['hat', 'santa'], ['color', 'aurora'], ['pet', 'xtree']], pu: 'サンタ帽・オーロラ・ミニツリー', pool: XMAS, comp: { title: 'xmas_comp', tickets: 5 } },
+    { id: 'table', no: 'シーズン1.5', title: 'テーブル・コレクション', sub: 'TABLE COLLECTION', lead: 'プレイマットとカードの裏面だけが出る特別ガチャ。全20種類、ぜんぶ集めてコンプリート！', pick: [['mat', 'm_gold'], ['cb', 'cb_holo'], ['mat', 'm_galaxy']], pu: '銀河・ホログラム・黄金の盤', pool: TABLE, comp: { title: 'table_comp', tickets: 5 } },
     { id: 'normal', no: 'シーズン' + BANNER.no, title: BANNER.title, sub: BANNER.sub, lead: BANNER.lead, pick: BANNER.pick, pu: '金のホールド・きん・にじ', pool: GACHA }
   ];
   const liveBanners = () => BANNERS.filter(b => !b.until || Date.now() < b.until);
@@ -1252,10 +1323,10 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     for (const g of pool) { if ((r -= g[2]) < 0) return g } return pool[pool.length - 1];
   };
   function openGacha() {
-    putCss('gaCss', GA_CSS); putCss('bnCss', BN_CSS); putCss('matCss0', MAT_CSS);
+    putCss('gaCss', GA_CSS); putCss('bnCss', BN_CSS); putCss('matCss0', MAT_CSS); putCss('cbCss0', CB_CSS);
     const o = document.createElement('div'); o.className = 'gacha'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'ガチャ');
     const pityLeft = () => PITY - ((profile && profile.stat && profile.stat.pity) | 0);
-    const star = (g, sz, cls) => { const x = rewardName(g); const av = { ...DEF_AV, [g[0]]: g[1] }; return `<span class="m ${cls}">${avatar(av, sz, x.n, 0)}</span>` };
+    const star = (g, sz, cls) => { const x = rewardName(g); if (g[0] === 'mat' || g[0] === 'cb') return `<span class="m ${cls}" style="display:grid;place-items:center;width:${sz}px;height:${sz}px"><span class="${g[0] === 'cb' ? 'cbpv cb-' : 'matpv mat-'}${g[1]}" style="width:${Math.round(sz * .55)}px;height:${Math.round(sz * .78)}px"></span></span>`; const av = { ...DEF_AV, [g[0]]: g[1] }; return `<span class="m ${cls}">${avatar(av, sz, x.n, 0)}</span>` };
     o.innerHTML = `<div class="gw"><div class="top"><span style="display:flex;align-items:center;gap:8px"><button type="button" id="gaBack" aria-label="もどる" style="width:34px;height:34px;border-radius:50%;background:#16121a;border:1px solid #6b5530;color:#f2dfae;font-size:18px;cursor:pointer">←</button><b>GACHA</b></span><span class="tops"><span class="chip tk" id="gaT" title="ガチャ券：1枚で1回"></span><span class="chip pt" id="gaP" title="ポイント：使い道は近日公開"></span><span class="chip" id="gaG"></span></span></div>
       <div class="bntabs" id="gaTabs"></div><div id="gaBn"></div>
       <div class="info"><span></span><button type="button" id="gaRate">提供割合</button></div>
@@ -1321,7 +1392,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const showPulls = (res, done) => {
       const sh = document.createElement('div'); sh.className = 'show';
       const best = res.reduce((m, x) => ['N', 'R', 'SR', 'SSR'].indexOf(x.r) > ['N', 'R', 'SR', 'SSR'].indexOf(m) ? x.r : m, 'N');
-      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'mat' ? `<span class="tx"><span class="matpv mat-${x.g[1]}" style="width:${sz > 100 ? 150 : 56}px;height:${sz > 100 ? 92 : 36}px"></span></span>` : x.g[0] === 'plate' ? `<span class="tx plt" style="font-size:${sz > 100 ? 22 : 12}px">${plateHtml({ plate: x.g[1] }, profile ? profile.name : 'なまえ')}</span>` : x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
+      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'cb' ? `<span class="tx"><span class="cbpv cb-${x.g[1]}" style="width:${sz > 100 ? 84 : 30}px;height:${sz > 100 ? 120 : 43}px"></span></span>` : x.g[0] === 'mat' ? `<span class="tx"><span class="matpv mat-${x.g[1]}" style="width:${sz > 100 ? 90 : 32}px;height:${sz > 100 ? 124 : 44}px"></span></span>` : x.g[0] === 'plate' ? `<span class="tx plt" style="font-size:${sz > 100 ? 22 : 12}px">${plateHtml({ plate: x.g[1] }, profile ? profile.name : 'なまえ')}</span>` : x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
       let skip = false; const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
       sh.innerHTML = `<button type="button" class="shx" aria-label="結果をとじる">×</button><button type="button" class="skip">スキップ</button><div id="shBody" style="width:min(420px,100%)"></div><p class="sum" id="shSum"></p><button type="button" class="ok" hidden>OK</button>`;
       o.appendChild(sh);
@@ -1364,7 +1435,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       })();
     };
   }
-  const listOf2 = c => c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : c === 'plate' ? PLATES : c === 'mat' ? MATS : FACES_ALL;
+  const listOf2 = c => c === 'cloth' ? CLOTHES : c === 'back' ? BACKS : c === 'title' ? TITLES : c === 'pet' ? PETS : c === 'body' ? BODIES : c === 'color' ? COLORS : c === 'hat' ? HATS_ALL : c === 'acc' ? ACCS_ALL : c === 'fx' ? FXS : c === 'plate' ? PLATES : c === 'mat' ? MATS : c === 'cb' ? CBACKS : FACES_ALL;
 
   // ---- ゴブレット獲得：右上に出る通知（回る3Dのゴブレット → 所持数が増えて光る → キンッ） ----
   const GOB_FS = `precision highp float;
@@ -1456,6 +1527,89 @@ void main(){
 @keyframes gnUp{0%{transform:scale(1)}18%{transform:scale(1.55);color:#fff6d0;text-shadow:0 0 10px #ffd76a,0 0 22px #c9a45c}100%{transform:scale(1);color:#e8d4a2;text-shadow:0 0 6px rgb(255 215 106/.4)}}
 .gtoast::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:0 0 0 1px #ffd76a,0 0 24px rgb(255 215 106/.55);opacity:0;transition:opacity .4s}
 .gtoast.flash::after{opacity:1}`;
+  // ---------- ゲームセット → 順位発表 → ゴブレット配布（全ゲーム共通） ----------
+  const FIN_CSS = `
+.fin{position:fixed;inset:0;z-index:96;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));
+ background:repeating-linear-gradient(115deg,rgb(255 255 255/.025) 0 26px,transparent 26px 52px),radial-gradient(ellipse at 50% 0%,#24203a,#0b0a12 72%);color:#f4ecd8;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;opacity:0;transition:opacity .35s;-webkit-tap-highlight-color:transparent}
+.fin.on{opacity:1}.fin *{box-sizing:border-box}
+.fin .gs{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}
+.fin .gs b{font:italic 900 clamp(52px,17vw,96px)/1 system-ui,sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#fff 0%,#fff1b8 40%,#f2c230 60%,#b8862a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 4px 0 #5a3c0c) drop-shadow(0 10px 24px rgb(0 0 0/.6));transform:scale(2.6);opacity:0;white-space:nowrap}
+.fin .gs i{position:absolute;left:0;right:0;top:50%;height:6px;background:linear-gradient(90deg,transparent,#fff1b8,transparent);transform:scaleX(0)}
+.fin.p1 .gs b{animation:finSlam .5s cubic-bezier(.2,1.6,.4,1) forwards}.fin.p1 .gs i{animation:finLine .6s .15s ease-out forwards}
+.fin.p2 .gs{animation:finOut .45s ease-in forwards}
+@keyframes finSlam{0%{transform:scale(2.6);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes finLine{0%{transform:scaleX(0);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@keyframes finOut{to{transform:translateY(-40vh) scale(.5);opacity:0}}
+.fin .hd{margin:6px 0 2px;font:italic 900 15px system-ui,sans-serif;letter-spacing:.34em;color:#f2c230;opacity:0;transition:opacity .3s}.fin .gn{font-size:13px;color:#b8ad98;margin-bottom:12px;opacity:0;transition:opacity .3s}
+.fin.p2 .hd,.fin.p2 .gn{opacity:1}
+.fin .rows{width:100%;max-width:440px;display:flex;flex-direction:column;gap:7px}
+.fin .row{display:grid;grid-template-columns:52px 46px 1fr auto;align-items:center;gap:8px;height:58px;padding:0 14px 0 6px;transform:translateX(110vw) skewX(-12deg);
+ background:linear-gradient(90deg,#2b2740,#1b1828);border-left:5px solid #555;border-radius:6px;box-shadow:0 4px 0 rgb(0 0 0/.35)}
+.fin .row>*{transform:skewX(12deg)}
+.fin .row.in{transition:transform .42s cubic-bezier(.2,1.3,.4,1);transform:translateX(0) skewX(-12deg)}
+.fin .row .rk{font:italic 900 34px/1 system-ui,sans-serif;text-align:center;color:#cfc8ff}.fin .row .rk small{font-size:14px;margin-left:1px}
+.fin .row.r1{border-left-color:#f2c230;background:linear-gradient(90deg,#5a430f,#2a2010)}.fin .row.r1 .rk{background:linear-gradient(#fff1b8,#f2c230 55%,#b8862a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fin .row.r2{border-left-color:#d6dbe3;background:linear-gradient(90deg,#3f4450,#22252d)}.fin .row.r2 .rk{color:#e8edf5}
+.fin .row.r3{border-left-color:#c0773a;background:linear-gradient(90deg,#4a2d18,#241710)}.fin .row.r3 .rk{color:#e9a066}
+.fin .row.me{outline:3px solid #ffe14d;outline-offset:2px;animation:finMe 1.2s ease-in-out infinite}.fin .row.me .nm::after{content:"YOU";margin-left:6px;padding:1px 6px;border-radius:4px;background:#ffe14d;color:#2a1a06;font:900 10px/1.5 system-ui,sans-serif;vertical-align:2px}
+@keyframes finMe{50%{outline-color:#fff6b0;box-shadow:0 4px 0 rgb(0 0 0/.35),0 0 22px rgb(255 225 77/.45)}}
+.fin .row .av{width:46px;height:46px;display:grid;place-items:center;overflow:hidden}.fin .row .av>*{transform:scale(.9)}
+.fin .row .nm{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fin .row .sb{display:block;font-size:11px;font-weight:600;color:#b8ad98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fin .row .gb{font:900 15px system-ui,sans-serif;color:#f2d68a;opacity:0;transform:scale(.4) skewX(12deg);transition:.3s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}.fin .row .gb.on{opacity:1;transform:scale(1) skewX(12deg)}
+.fin .gob{margin-top:16px;width:100%;max-width:440px;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:14px;border:1px solid #6b5530;background:linear-gradient(180deg,#2a2232,#17131e);opacity:0;transform:translateY(16px);transition:.4s}
+.fin .gob.on{opacity:1;transform:none}.fin .gob canvas{width:70px;height:70px;flex:none}.fin .gob b{display:block;font-size:13px;color:#d8cfbf}.fin .gob .ct{font:900 30px/1.1 system-ui,sans-serif;color:#f2c230}.fin .gob .ct small{font-size:13px;color:#b8ad98;margin-left:6px}
+.fin .gob.flash{box-shadow:0 0 0 2px #f2c230,0 0 30px rgb(242 194 48/.5)}
+.fin .acts{margin-top:16px;width:100%;max-width:440px;display:grid;gap:10px;opacity:0;transform:translateY(12px);transition:.4s;pointer-events:none}.fin .acts.on{opacity:1;transform:none;pointer-events:auto}
+.fin .acts .btn{width:100%}.fin details{margin-top:12px;width:100%;max-width:440px;font-size:13px;color:#d8cfbf}.fin details summary{cursor:pointer;color:#f2d68a}.fin details table{width:100%;border-collapse:collapse;margin-top:6px}.fin details td{padding:4px;border-bottom:1px solid #332c3c}
+.fin .skip{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));font-size:11px;color:#8a8070}`;
+  let finGid = '', finEl = null, finBusy = false, finWait = [];
+  const finFlush = () => { finBusy = false; const w = finWait.splice(0); w.forEach((f, i) => setTimeout(f, 500 + i * 300)) };
+  function finaleEnd() { if (finEl) { const e = finEl; finEl = null; e.classList.remove('on'); setTimeout(() => e.remove(), 350) } }
+  function finale(o) {
+    if (!o || !o.gid || finGid === o.gid) return; finGid = o.gid; finaleEnd(); finBusy = true; setTimeout(() => { if (finBusy && !finEl) finFlush() }, 15000);
+    putCss('finCss', FIN_CSS);
+    const tmp = document.createElement('div'); tmp.innerHTML = o.html || '';
+    const list = tmp.querySelector('.list'), tbl = tmp.querySelector('table.res'), hint = tmp.querySelector('.hint');
+    const rows = (o.rows || []).slice().sort((a, b) => a.rank - b.rank);
+    const el = document.createElement('div'); el.className = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '結果発表');
+    el.innerHTML = `<div class="gs"><b>GAME SET!</b><i></i></div><p class="hd">RESULTS</p><p class="gn">${esc(o.game || GAME_NAMES[THIS_GAME] || '')}</p>
+<div class="rows">${rows.map(r => `<div class="row r${r.rank}${r.me ? ' me' : ''}"><span class="rk">${r.rank}<small>${['', 'st', 'nd', 'rd'][r.rank] || 'th'}</small></span><span class="av">${avatar(r.av || DEF_AV, 44, r.name)}</span><span style="min-width:0"><span class="nm">${esc(r.name || '')}</span>${r.sub ? `<span class="sb">${esc(r.sub)}</span>` : ''}</span><span class="gb">${r.cpu || r.gain == null ? '' : GOBLET + ' +' + r.gain}</span></div>`).join('')}</div>
+<div class="gob" hidden><canvas width="140" height="140"></canvas><div><b>ゴブレット獲得</b><div class="ct"><span>+0</span><small></small></div></div></div>
+<div class="acts">${list ? list.innerHTML : '<a class="btn" href="index.html">ホームに戻る</a>'}</div>
+${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${hint ? hint.outerHTML : ''}</details>` : ''}<span class="skip">タップでスキップ</span>`;
+    el.querySelectorAll('.acts a.btn').forEach(a => { a.style.display = 'grid'; a.style.placeItems = 'center'; a.style.textDecoration = 'none' });
+    let skip = false, done = false, stopG = null; const T = [];
+    const wait = ms => new Promise(r => { if (skip) return r(); const t = setTimeout(r, ms); T.push([t, r]) });
+    const doSkip = () => { if (done) return; skip = true; T.splice(0).forEach(([t, r]) => { clearTimeout(t); r() }) };
+    el.addEventListener('click', e => { if (e.target.closest('.acts') && e.target.closest('button,a')) { setTimeout(finaleEnd, 50); return } if (!e.target.closest('details')) doSkip() });
+    const start = async () => {
+      document.body.appendChild(el); finEl = el;
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on', 'p1')));
+      try { kin() } catch (e) { }
+      await wait(1500); el.classList.add('p2'); await wait(350);
+      const rs = [...el.querySelectorAll('.row')];
+      for (const r of rs) { r.classList.add('in'); await wait(170) }
+      await wait(350); rs.forEach(r => r.querySelector('.gb').classList.add('on'));
+      // ゴブレット
+      const me = rows.find(r => r.me); let res = null;
+      if (me && !me.cpu && o.award) { try { res = await Promise.race([Promise.resolve(typeof o.award === 'function' ? o.award() : o.award), new Promise(r => setTimeout(() => r(null), 5000))]) } catch (e) { } }
+      const gob = el.querySelector('.gob');
+      if (res && res.counted) {
+        const gain = me.gain | 0, to = res.goblets | 0, from = Math.max(0, to - gain);
+        gob.hidden = false; await wait(30); gob.classList.add('on'); try { stopG = gob3d(gob.querySelector('canvas')) } catch (e) { }
+        const sp = gob.querySelector('.ct span'), sm = gob.querySelector('.ct small'); sm.textContent = `所持 ${from}`;
+        await wait(450);
+        for (let i = 1; i <= gain; i++) { sp.textContent = '+' + i; sm.textContent = `所持 ${from + i}`; try { kin() } catch (e) { } await wait(gain > 8 ? 60 : 160) }
+        sp.textContent = '+' + gain; sm.textContent = `所持 ${to}`; gob.classList.add('flash'); setTimeout(() => gob.classList.remove('flash'), 600);
+        await wait(500);
+      }
+      done = true; el.querySelector('.skip').remove(); el.querySelector('.acts').classList.add('on'); const dt = el.querySelector('details'); if (dt) dt.hidden = false; finFlush();
+    };
+    // 最後の演出（カード・爆発など）が終わるのを待ってから始める
+    const t0 = Date.now(), poll = () => { if (finGid !== o.gid) return; if (!o.ready || o.ready() || Date.now() - t0 > 7000) setTimeout(start, 400); else setTimeout(poll, 200) }; poll();
+    if (o.alive) { const iv = setInterval(() => { if (!finEl && done) { clearInterval(iv); return } if (!o.alive()) { clearInterval(iv); if (finEl === el) finaleEnd() } }, 800) }
+    const ob = setInterval(() => { if (done && !document.body.contains(el)) { stopG && stopG(); stopG = null; clearInterval(ob) } }, 2000);
+  }
   function gobToast(from, to, title = 'ゴブレットを獲得しました！') {
     return new Promise(res => {
       if (!document.getElementById('gtCss')) { const st = document.createElement('style'); st.id = 'gtCss'; st.textContent = GT_CSS; document.head.appendChild(st) }
@@ -1470,7 +1624,7 @@ void main(){
   }
 
   return {
-    VERSION: '61', openMissions, stampRoom, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '64', openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
