@@ -116,7 +116,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <h2 style="font-size:20px;margin-top:14px">ローカルルール</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 67</p>
+      <p class="hint" style="text-align:end" id="dver">ver 68</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（トランプ52枚＋ジョーカー）</h2>
@@ -364,7 +364,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=67"></script><script src="common.js?v=67"></script>
+<script src="avatar3d.js?v=68"></script><script src="common.js?v=68"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -603,6 +603,7 @@ function detect(){
    if(e.fall){fx({who:nm(st,e.fall),cap:'都落ち…',cls:'boom',ms:1300});react(e.fall,'r-boom',1400)}
   }
  }}
+ if(!(st.phase==='done')&&st.phase!=='lobby'&&st.gid&&P(st,me))Orige.live(st.gid);
  if(st.phase==='done'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const pl=P(st,me).place,won=pl===1,rk=pl||4,gain=[0,5,3,2,1][Math.min(4,rk)],cpuWin=!!P(st,st.rank[0])?.cpu;
   (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'大富豪！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
@@ -956,7 +957,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='67')$('#dver').textContent='ver 67（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='68')$('#dver').textContent='ver 68（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('df_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

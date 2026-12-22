@@ -621,15 +621,26 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   }
   // 試合結果を自分のプロフィールに記録（同じ試合は1回だけ）。1位はゴブレット+2、2位は+1
   // gs = この試合の自分の記録 { def:爆弾処理の回数, nmax:1ターンで出したダメの最大数, bomb:爆弾を引いた回数, cpuWin:CPUが勝ったか }
+  // 終わった部屋はデータが残るので、開き直しても二重に付与しないように
+  // ・遊んでいる途中を見た試合だけ付与する（途中で切れて戻ってきた人はもらえる）
+  // ・付与済みの試合は、プロフィールに新しい順で40件おぼえておく
+  const gidList = k => { try { const v = JSON.parse(store.get(k, '[]')); return Array.isArray(v) ? v : [] } catch (e) { return [] } };
+  const gidAdd = (k, g) => { const l = gidList(k); if (l[0] !== g) store.set(k, JSON.stringify([g, ...l.filter(x => x !== g)].slice(0, 40))) };
+  let liveNow = '';
+  function live(gid) { if (!gid || liveNow === gid) return; liveNow = gid; gidAdd('mk_live', gid) }
   async function award(gameId, won, gain = won ? 2 : 0, gs = {}) {
     gain = Math.max(0, Math.min(Math.min(20, gs.cap | 0) || 5, gain | 0));
     const before = profile ? profile.goblets : 0;
     let after = before, counted = false, got = [], lvUp = null;
+    if (!gs.bonus && liveNow !== gameId && !gidList('mk_live').includes(gameId)) return { counted, goblets: after, unlocked: [], achievements: [] };
     await db.ref('users/' + uid).transaction(p => {
       if (!p) return p;
       if (gs.bonus) { if (p.lastBonus === gameId) { after = p.goblets | 0; return } counted = true; p.lastBonus = gameId; p.goblets = (p.goblets | 0) + gain; dailyAdd(p, { gob: gain }); after = p.goblets; return p }
-      if (p.lastGame === gameId) { after = p.goblets | 0; return }
+      counted = false;
+      if (p.lastGame === gameId || (p.paid && p.paid[gameId])) { after = p.goblets | 0; return }
       counted = true;
+      p.paid = { ...(p.paid || {}), [gameId]: Date.now() };
+      Object.keys(p.paid).sort((a, b) => p.paid[b] - p.paid[a]).slice(40).forEach(k => { delete p.paid[k] });
       p.games = (p.games | 0) + 1; p.lastGame = gameId;
       if (won) p.wins = (p.wins | 0) + 1;
       p.goblets = (p.goblets | 0) + gain;
@@ -818,6 +829,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n68', d: '2026/12/22', t: 'ゴブレットの二重獲得を修正', b: '終わった部屋を開き直すと、前の試合の結果発表がもう一度流れて、ゴブレットを二重にもらえてしまうことがある不具合を直しました。開き直したときは「前回の結果」とだけ表示されます。' },
     { id: 'n67', d: '2026/12/22', t: 'ホーム画面に追加できるようになりました', b: 'トップページの「アプリみたいに使う」から、masakingameをスマホのホーム画面に追加できます。アイコンから全画面で起動できて、新しいバージョンが出たときは画面の下でお知らせします。最初に開いたときは、もう一度ログインが必要なことがあります。' },
     { id: 'n66', d: '2026/12/22', t: 'ペット育成リニューアル：オーラと色違い', b: 'ペットのレベルアップで、Lv.3「オーラ」・Lv.5「色違い」が解放されるようになりました（足元の輪はなくなりました）。着せかえのペット画面で、オーラのON/OFFと、原色・色違いの切り替えができます。Lv.2でガチャ券10枚、Lv.4でガチャ券20枚のごほうび！' },
     { id: 'n64', d: '2026/12/22', t: 'シーズン1.5「テーブル・コレクション」開幕！', b: 'プレイマット10種とカードの裏面10種だけが出る特別ガチャが登場（通常ガチャからは出なくなりました）。全20種類コンプで二つ名「テーブルの支配者」とガチャ券5枚！ゲームの終わりは「GAME SET!」→順位発表→ゴブレット配布の流れになりました。' },
@@ -1575,24 +1587,24 @@ void main(){
   const finFlush = () => { finBusy = false; const w = finWait.splice(0); w.forEach((f, i) => setTimeout(f, 500 + i * 300)) };
   function finaleEnd() { if (finEl) { const e = finEl; finEl = null; e.classList.remove('on'); setTimeout(() => e.remove(), 350) } }
   function finale(o) {
-    if (!o || !o.gid || finGid === o.gid) return; finGid = o.gid; finaleEnd(); finBusy = true; setTimeout(() => { if (finBusy && !finEl) finFlush() }, 15000);
+    if (!o || !o.gid || finGid === o.gid) return; finGid = o.gid; const again = gidList('mk_fin').includes(o.gid) || ((o.rows || []).some(r => r.me) && liveNow !== o.gid && !gidList('mk_live').includes(o.gid)); finaleEnd(); finBusy = true; setTimeout(() => { if (finBusy && !finEl) finFlush() }, 15000);
     putCss('finCss', FIN_CSS);
     const tmp = document.createElement('div'); tmp.innerHTML = o.html || '';
     const list = tmp.querySelector('.list'), tbl = tmp.querySelector('table.res'), hint = tmp.querySelector('.hint');
     const rows = (o.rows || []).slice().sort((a, b) => a.rank - b.rank);
     const el = document.createElement('div'); el.className = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '結果発表');
-    el.innerHTML = `<div class="gs"><b>GAME SET!</b><i></i></div><p class="hd">RESULTS</p><p class="gn">${esc(o.game || GAME_NAMES[THIS_GAME] || '')}</p>
-<div class="rows">${rows.map(r => `<div class="row r${r.rank}${r.me ? ' me' : ''}"><span class="rk">${r.rank}<small>${['', 'st', 'nd', 'rd'][r.rank] || 'th'}</small></span><span class="av">${avatar(r.av || DEF_AV, 44, r.name)}</span><span style="min-width:0"><span class="nm">${esc(r.name || '')}</span>${r.sub ? `<span class="sb">${esc(r.sub)}</span>` : ''}</span><span class="gb">${r.cpu || r.gain == null ? '' : GOBLET + ' +' + r.gain}</span></div>`).join('')}</div>
+    el.innerHTML = `<div class="gs"><b>GAME SET!</b><i></i></div><p class="hd">${again ? '前回の結果' : 'RESULTS'}</p><p class="gn">${esc(o.game || GAME_NAMES[THIS_GAME] || '')}</p>
+<div class="rows">${rows.map(r => `<div class="row r${r.rank}${r.me ? ' me' : ''}"><span class="rk">${r.rank}<small>${['', 'st', 'nd', 'rd'][r.rank] || 'th'}</small></span><span class="av">${avatar(r.av || DEF_AV, 44, r.name)}</span><span style="min-width:0"><span class="nm">${esc(r.name || '')}</span>${r.sub ? `<span class="sb">${esc(r.sub)}</span>` : ''}</span><span class="gb">${again || r.cpu || r.gain == null ? '' : GOBLET + ' +' + r.gain}</span></div>`).join('')}</div>
 <div class="gob" hidden><canvas width="140" height="140"></canvas><div><b>ゴブレット獲得</b><div class="ct"><span>+0</span><small></small></div></div></div>
 <div class="acts">${list ? list.innerHTML : '<a class="btn" href="index.html">ホームに戻る</a>'}</div>
 ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${hint ? hint.outerHTML : ''}</details>` : ''}<span class="skip">タップでスキップ</span>`;
     el.querySelectorAll('.acts a.btn').forEach(a => { a.style.display = 'grid'; a.style.placeItems = 'center'; a.style.textDecoration = 'none' });
-    let skip = false, done = false, stopG = null; const T = [];
+    let skip = again, done = false, stopG = null; const T = []; // 一度見た結果は演出なしで出す
     const wait = ms => new Promise(r => { if (skip) return r(); const t = setTimeout(r, ms); T.push([t, r]) });
     const doSkip = () => { if (done) return; skip = true; T.splice(0).forEach(([t, r]) => { clearTimeout(t); r() }) };
     el.addEventListener('click', e => { if (e.target.closest('.acts') && e.target.closest('button,a')) { setTimeout(finaleEnd, 50); return } if (!e.target.closest('details')) doSkip() });
     const start = async () => {
-      document.body.appendChild(el); finEl = el;
+      document.body.appendChild(el); finEl = el; gidAdd('mk_fin', o.gid);
       requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on', 'p1')));
       try { kin() } catch (e) { }
       await wait(1500); el.classList.add('p2'); await wait(350);
@@ -1633,7 +1645,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '67', boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '68', live, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

@@ -124,7 +124,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">3〜8人。勝った人（犯人側なら、たくらみ仲間も）にゴブレット5個、ほかの人にも1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 67</p>
+      <p class="hint" style="text-align:end" id="dver">ver 68</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全32枚）</h2>
@@ -343,7 +343,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=67"></script><script src="common.js?v=67"></script>
+<script src="avatar3d.js?v=68"></script><script src="common.js?v=68"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -529,6 +529,7 @@ function detect(){
    if(e.card==='dog'&&e.target&&e.show){fx({who:`${nm(st,e.target)} の手札から`,card:e.show,cap:e.show==='culprit'?'犯人をくわえてきた！':'ちがった…',cls:e.show==='culprit'?'boom':'stamp',sparks:e.show==='culprit',ms:1700})}
   }
  }}
+ if(!(st.phase==='over')&&st.phase!=='lobby'&&st.gid&&P(st,me))Orige.live(st.gid);
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const won=st.winners.includes(me),rk=won?1:2,gain=won?5:1,cpuWin=st.winners.some(id=>P(st,id)?.cpu);
   (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'勝利！ ゴブレットを5個獲得しました':'参加賞 ゴブレットを1個獲得しました')}).catch(()=>{});
@@ -910,7 +911,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='67')$('#dver').textContent='ver 67（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='68')$('#dver').textContent='ver 68（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hn_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

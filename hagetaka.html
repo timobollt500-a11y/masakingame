@@ -113,7 +113,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">2〜6人。15回勝負して、得点がいちばん多い人の勝ち。ゴブレットは1位5個・2位3個・3位2個・4位以下1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 67</p>
+      <p class="hint" style="text-align:end" id="dver">ver 68</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -348,7 +348,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=67"></script><script src="common.js?v=67"></script>
+<script src="avatar3d.js?v=68"></script><script src="common.js?v=68"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -467,6 +467,7 @@ function detect(){
    sel=null;
   }
  }}
+ if(!(st.phase==='over')&&st.phase!=='lobby'&&st.gid&&P(st,me))Orige.live(st.gid);
  if(st.phase==='over'&&st.gid&&awardedGid!==st.gid&&P(st,me)&&!P(st,me).cpu){awardedGid=st.gid;
   const won=st.winners.includes(me);
   const others=st.players.filter(p=>!st.winners.includes(p.id)),sec=Math.max(-99,...others.map(p=>p.score)),secs=others.filter(p=>p.score===sec);
@@ -773,7 +774,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='67')$('#dver').textContent='ver 67（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='68')$('#dver').textContent='ver 68（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hg_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
