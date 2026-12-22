@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>UNO｜masakingame</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="masakingame">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&family=Cinzel:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -106,7 +114,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">2〜8人。最初に手札をなくした人の勝ち。同じ数字・同じ記号のカードは何枚でもまとめて出せます（＋2を2枚なら4枚、スキップ2枚なら2人お休み）。場の捨て札はいつでも見られます。ゴブレットは1位5個・2位3個・3位2個・4位以下1個。（2位以下は残り手札の点数が少ない順）CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 66</p>
+      <p class="hint" style="text-align:end" id="dver">ver 67</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（全108枚）</h2>
@@ -351,7 +359,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=66"></script><script src="common.js?v=66"></script>
+<script src="avatar3d.js?v=67"></script><script src="common.js?v=67"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -850,7 +858,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='66')$('#dver').textContent='ver 66（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='67')$('#dver').textContent='ver 67（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lo_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

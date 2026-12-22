@@ -818,6 +818,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n67', d: '2026/12/22', t: 'ホーム画面に追加できるようになりました', b: 'トップページの「アプリみたいに使う」から、masakingameをスマホのホーム画面に追加できます。アイコンから全画面で起動できて、新しいバージョンが出たときは画面の下でお知らせします。最初に開いたときは、もう一度ログインが必要なことがあります。' },
     { id: 'n66', d: '2026/12/22', t: 'ペット育成リニューアル：オーラと色違い', b: 'ペットのレベルアップで、Lv.3「オーラ」・Lv.5「色違い」が解放されるようになりました（足元の輪はなくなりました）。着せかえのペット画面で、オーラのON/OFFと、原色・色違いの切り替えができます。Lv.2でガチャ券10枚、Lv.4でガチャ券20枚のごほうび！' },
     { id: 'n64', d: '2026/12/22', t: 'シーズン1.5「テーブル・コレクション」開幕！', b: 'プレイマット10種とカードの裏面10種だけが出る特別ガチャが登場（通常ガチャからは出なくなりました）。全20種類コンプで二つ名「テーブルの支配者」とガチャ券5枚！ゲームの終わりは「GAME SET!」→順位発表→ゴブレット配布の流れになりました。' },
     { id: 'n63', d: '2026/12/21', t: 'ペット育成＆カード裏面デザイン', b: 'ペットを連れてゲームで遊ぶとレベルアップ！Lv.5まで、足元の輪がブロンズ→シルバー→ゴールド→きらきらに。カードの裏面もゲームごとに着せ替えられるようになりました。プレイマットは画面全体を覆う枠付きに。' },
@@ -1632,7 +1633,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '66', openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '67', boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

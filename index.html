@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>masakingame</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="masakingame">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -111,6 +119,12 @@ body.pf .sidebtns{display:none}
 .achrow>div{flex:1;display:grid;gap:2px}.achrow b{color:#e8d9b8}.achrow small{color:var(--mute);font-size:13px}.achrow .rw{color:#a99c86}
 .achm{font-size:22px;color:#5a5040}.achrow.done .achm{color:var(--gold)}.achs{font-size:12px;color:var(--mute);border:1px solid #3a3226;padding:2px 8px}.achrow.done .achs{color:var(--gold);border-color:#c9a45c}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
+.appbar{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:10px 6px 10px 12px;background:linear-gradient(180deg,var(--stone2),var(--stone));border:1px solid #6b5530;border-radius:12px}.appbar[hidden],.updbar[hidden]{display:none}.appbar img{border-radius:11px;flex:none}
+.apgo{flex:1;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;line-height:1.45}.apgo b{display:block;color:#f2dfae}.apgo small{display:block;font-size:13px;color:#a99c86}
+.apx{flex:none;width:44px;height:44px;border:0;background:none;color:#a99c86;font-size:22px;line-height:1;cursor:pointer}
+.updbar{position:fixed;z-index:130;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;background:linear-gradient(180deg,#2a2530,#17151b);border:1px solid var(--gold);border-radius:12px;box-shadow:0 14px 36px rgb(0 0 0/.7);color:#f2dfae;font-weight:700}.updbar span{flex:1}
+.updbar button{min-height:44px;padding:0 18px;border:1px solid var(--gold);border-radius:8px;background:linear-gradient(#7d2222,var(--blood));color:#f2e6cf;font:inherit;cursor:pointer}
+.a2h{margin:0;padding:4px 6px 8px 28px;line-height:1.7;font-size:15px}.a2h li{padding:6px 0}.a2h b{color:#f2dfae}.a2n{margin:0;padding:4px 6px 12px;font-size:13px;line-height:1.7;color:#a99c86}
 footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4a3d26;background:none;color:var(--mute);font:inherit;cursor:pointer}
 </style>
 <button class="pfbtn" id="pfBtn" aria-label="プロフィールを開く"><span id="pfIcon"><span class="picon" style="width:48px;height:48px"></span></span><i class="badge" id="pfBadge" hidden></i></button>
@@ -120,6 +134,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
   <button class="rbtn" id="misBtn" aria-label="デイリーミッション"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4.5" width="18" height="24" rx="2" fill="url(#rbG)" stroke="#5a3a0a" stroke-width="1"/><rect x="12" y="2.5" width="8" height="4.5" rx="1.2" fill="#c0392b" stroke="#6a1410" stroke-width=".8"/><path d="M10.5 12.5l1.6 1.6 3-3M10.5 18.5l1.6 1.6 3-3M10.5 24.5l1.6 1.6 3-3" stroke="#3a2208" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 13h5M17 19h5M17 25h5" stroke="#5a3a0a" stroke-width="1.4" stroke-linecap="round"/></svg><i class="badge" id="misBadge" hidden></i></button>
 </div>
 <main id="home">
+  <div class="appbar" id="appBar" hidden><img src="icons/icon-180.png" width="48" height="48" alt=""><button type="button" class="apgo" id="appGo"><b>アプリみたいに使う</b><small>ホーム画面に追加すると、全画面で遊べます</small></button><button type="button" class="apx" id="appX" aria-label="この案内を閉じる">×</button></div>
   <div class="sec">遊戯一覧</div>
   <section class="games" id="games"></section>
 </main>
@@ -132,7 +147,8 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
   <div class="panel fr" id="friends"><p class="hint2">読み込み中…</p></div>
   <div id="adminBox" hidden><div class="sec">管理（参加の承認）</div><div class="panel fr" id="admin"></div></div>
 </section>
-<footer>masakingame・身内用。ゲームはルーム名を合わせた人どうしで遊べます。<br><span id="ver" style="font-family:Cinzel,serif;letter-spacing:.15em;color:#c9a45c"></span></footer>
+<footer>masakingame・身内用。ゲームはルーム名を合わせた人どうしで遊べます。<br><span id="ver" style="font-family:Cinzel,serif;letter-spacing:.15em;color:#c9a45c"></span><br><button type="button" id="appBtn" hidden>ホーム画面に追加する</button></footer>
+<div class="updbar" id="updBar" hidden><span>新しいバージョンがあります</span><button type="button" id="updGo">更新する</button></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="cat" viewBox="0 0 64 64"><path d="M10 27 8 5l17 11h14l17-11-2 22q4 5 4 12c0 14-12 20-26 20S6 53 6 39q0-7 4-12z" fill="#e9dfc8" stroke="#1d1a2e" stroke-width="3" stroke-linejoin="round"/><g fill="#1d1a2e"><circle cx="23" cy="37" r="3.5"/><circle cx="41" cy="37" r="3.5"/><path d="M29 44h6l-3 3z"/></g></symbol>
@@ -142,7 +158,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=66"></script><script src="common.js?v=66"></script><script src="bgm.js?v=44"></script>
+<script src="avatar3d.js?v=67"></script><script src="common.js?v=67"></script><script src="bgm.js?v=44"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -167,8 +183,30 @@ const GAMES=[
  {id:'life',path:'life.html',title:'人生ゲーム',players:'2〜6人（4人おすすめ）・CPU対戦OK',time:'50分',c:'#2a7ac0',desc:'ルーレットを回して、就職・結婚・マイホーム・転職・株・対決…。3つの分かれ道で人生が変わる！ マスやハプニングカードは管理者が自由に作れるので、身内ネタも仕込めます。',
   art:'<svg viewBox="0 0 160 110"><path d="M14 96 Q60 30 96 66 T150 24" fill="none" stroke="#fff3d6" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 14"/><g transform="translate(56 34)"><path d="M4 22q0-5 5-6l4-8h14l5 8q5 1 5 6v4H4z" fill="#e85a4a" stroke="#1d1a2e" stroke-width="2"/><circle cx="12" cy="27" r="4" fill="#1d1a2e"/><circle cx="30" cy="27" r="4" fill="#1d1a2e"/></g><circle cx="134" cy="22" r="12" fill="#ffcf3f"/></svg>'}
 ];
-const PAGE_VER='66';
+const PAGE_VER='67';
 {const el=document.getElementById('ver');const cv=window.Orige?.VERSION;el.textContent='ver '+PAGE_VER+(cv&&cv!==PAGE_VER?'（共通部品 ver '+cv+'：再読み込みしてね）':'')}
+// ---------- ホーム画面アプリ ----------
+{const ua=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),INAPP=/\bLine\/|Instagram|FBAN|FBAV/i.test(ua);
+ const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+ let prompt=null;
+ const show=()=>{const app=isApp();$('#appBtn').hidden=app;$('#appBar').hidden=app||!!get('mk_app_hide')};
+ const guide=()=>{const q=document.createElement('div');q.className='mbox';
+  const steps=INAPP?['今はLINEなどのアプリの中で開いています。右下や右上のメニューから<b>「ブラウザで開く」</b>（Safariなど）を選ぶ','開いたページで、もう一度この案内を開く']
+   :IOS?['<b>共有ボタン</b>（四角から↑が出ているマーク）を押す。見当たらないときは<b>「…」</b>を押すと出てきます','下のほうにある<b>「ホーム画面に追加」</b>を選ぶ','右上の<b>「追加」</b>を押す']
+   :['ブラウザの<b>メニュー（︙）</b>を開く','<b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>を選ぶ'];
+  q.innerHTML='<div class="bx" role="dialog" aria-modal="true" aria-label="ホーム画面に追加する方法"><h3>ホーム画面に追加</h3><div class="ls"><ol class="a2h">'+steps.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(INAPP?'':'<p class="a2n">アプリで最初に開いたときは、もう一度ログインが必要なことがあります。アバターやゴブレットはそのまま引き継がれます。</p>')+'</div><div class="ft"><button type="button" class="x">とじる</button></div></div>';
+  const x=q.querySelector('.x');x.onclick=()=>q.remove();q.onclick=e=>{if(e.target===q)q.remove()};q.onkeydown=e=>{if(e.key==='Escape')q.remove()};document.body.appendChild(q);x.focus()};
+ const add=async()=>{if(!prompt){window.Orige&&Orige.boxCss&&Orige.boxCss();guide();return}const p=prompt;prompt=null;p.prompt();try{await p.userChoice}catch(e){}show()};
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;show()});window.addEventListener('appinstalled',()=>{$('#appBar').hidden=true;$('#appBtn').hidden=true});
+ $('#appGo').onclick=add;$('#appBtn').onclick=add;$('#appX').onclick=()=>{put('mk_app_hide','1');show()};show();
+ // アプリには再読み込みボタンがないので、新しい版が出たら知らせる
+ let last=0;const check=async()=>{if(document.hidden||Date.now()-last<60000)return;last=Date.now();
+  try{const r=await fetch('index.html?t='+last,{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const PAGE_VER='(\d+)'/);if(m&&+m[1]>+PAGE_VER)$('#updBar').hidden=false}catch(e){}};
+ $('#updGo').onclick=async()=>{const b=$('#updGo');b.disabled=true;b.textContent='更新中…';
+  try{await Promise.all([location.pathname,'index.html',...GAMES.map(g=>g.path)].map(u=>fetch(u,{cache:'reload'})))}catch(e){}location.reload()};
+ document.addEventListener('visibilitychange',check);window.addEventListener('pageshow',check);
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map((g,i)=>`<a class="game" href="${g.path}"><span class="num">${['I','II','III','IV','V'][i]||''}</span><div class="art" data-g="${g.id}">${g.art}<button class="cam" data-cam="${g.id}" hidden aria-label="写真を変える">📷</button></div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">挑む</span></div></a>`).join('')
  +'<div class="game soon"><span class="num">?</span><div class="art"><span>封印中</span></div><div class="txt"><h2>まだ見ぬ遊戯</h2><p>次のゲームは準備中。</p></div></div>';
