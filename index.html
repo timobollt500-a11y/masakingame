@@ -142,7 +142,7 @@ footer button{margin-top:10px;min-height:44px;padding:0 16px;border:1px solid #4
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=65"></script><script src="common.js?v=65"></script><script src="bgm.js?v=44"></script>
+<script src="avatar3d.js?v=66"></script><script src="common.js?v=66"></script><script src="bgm.js?v=44"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -167,7 +167,7 @@ const GAMES=[
  {id:'life',path:'life.html',title:'人生ゲーム',players:'2〜6人（4人おすすめ）・CPU対戦OK',time:'50分',c:'#2a7ac0',desc:'ルーレットを回して、就職・結婚・マイホーム・転職・株・対決…。3つの分かれ道で人生が変わる！ マスやハプニングカードは管理者が自由に作れるので、身内ネタも仕込めます。',
   art:'<svg viewBox="0 0 160 110"><path d="M14 96 Q60 30 96 66 T150 24" fill="none" stroke="#fff3d6" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 14"/><g transform="translate(56 34)"><path d="M4 22q0-5 5-6l4-8h14l5 8q5 1 5 6v4H4z" fill="#e85a4a" stroke="#1d1a2e" stroke-width="2"/><circle cx="12" cy="27" r="4" fill="#1d1a2e"/><circle cx="30" cy="27" r="4" fill="#1d1a2e"/></g><circle cx="134" cy="22" r="12" fill="#ffcf3f"/></svg>'}
 ];
-const PAGE_VER='65';
+const PAGE_VER='66';
 {const el=document.getElementById('ver');const cv=window.Orige?.VERSION;el.textContent='ver '+PAGE_VER+(cv&&cv!==PAGE_VER?'（共通部品 ver '+cv+'：再読み込みしてね）':'')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#games').innerHTML=GAMES.map((g,i)=>`<a class="game" href="${g.path}"><span class="num">${['I','II','III','IV','V'][i]||''}</span><div class="art" data-g="${g.id}">${g.art}<button class="cam" data-cam="${g.id}" hidden aria-label="写真を変える">📷</button></div><div class="txt"><h2>${esc(g.title)}</h2><div class="meta"><span>${g.players}</span><span>${g.time}</span></div><p>${esc(g.desc)}</p><span class="go">挑む</span></div></a>`).join('')

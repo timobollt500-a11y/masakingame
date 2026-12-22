@@ -9,6 +9,15 @@
     purple: '#8a63c6', pink: '#eb93b3', brown: '#8b5d40', grey: '#9d98a8', black: '#3e3a45',
     cream: '#e8d6b0', mint: '#9fd8c2', shadow: '#2d3560', gold: '#f2c230', galaxy: '#5a3ab0', silver: '#d6dae2', rainbow: '#e06090', bronze: '#c07a45', platinum: '#e9edf3', santared: '#c9232f', firgreen: '#2f7a46', ginger: '#b8743a', aurora: '#3fb8a0'
   };
+  // 色違い用：色相を回して少し鮮やかに。白っぽい色はその色味でうっすら染める、黒は据え置き
+  const shinyHex = (h, deg) => { h = h.replace('#', ''); let [r, g, b] = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let l = (mx + mn) / 2; if (l < .14) return '#' + h;
+    let s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, hu = 0;
+    if (d) hu = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hu = (hu * 60 + 360) % 360;
+    if (s < .12 || d < .09) { hu = deg % 360; s = .55; l = Math.min(l, .76) } else { hu = (hu + deg) % 360; s = Math.min(1, s * 1.15) }
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hu / 60) % 2 - 1)), m = l - c / 2;
+    const [R, G, B] = hu < 60 ? [c, x, 0] : hu < 120 ? [x, c, 0] : hu < 180 ? [0, c, x] : hu < 240 ? [0, x, c] : hu < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + [R, G, B].map(v => Math.round(Math.max(0, Math.min(1, v + m)) * 255).toString(16).padStart(2, '0')).join('') };
   const hx = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2)) };
   const f4 = x => (Math.abs(x) < 1e-6 ? 0 : x).toFixed(4);
   const v3 = a => `vec3(${a.map(x => '(' + f4(x) + ')').join(',')})`;
@@ -98,9 +107,9 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
 `;
 
   // 見た目から形と色のシェーダーを組み立てる（色そのものは uBase などで後から渡す）
-  let TEX = {}, AURA = false; const BIGPET = ['reaper', 'bigrock', 'ryudai'];
+  let TEX = {}, AURA = false, PSH = 0, PAU = false, AUC = null, AUK = 1, AUP = [1, 1, 2.6, 1.4], AUW = '(.25+1.1*fl*fl)'; const BIGPET = ['reaper', 'bigrock', 'ryudai'];
   function build(a) {
-    TEX = {}; AURA = false;
+    TEX = {}; AURA = false; AUC = null; PSH = 0; PAU = false; AUK = 1; AUP = [1, 1, 2.6, 1.4]; AUW = '(.25+1.1*fl*fl)';
     if (a.fx === 'fx_mustache' && (!a.acc || a.acc === 'none')) a = { ...a, acc: 'mustache' };
     CUR = a.body === 'round' ? 'round' : 'rock'; TY = TYPES[CUR]; HOFF = TY.HOFF; HSC = TY.HSC;
     // 死神はアバターの2倍の大きさで後ろに浮かぶので、カメラを引いて全身が入るようにする
@@ -108,7 +117,7 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
     const RND = CUR === 'round';
     const parts = [], fns = [];
     const mats = [];
-    const mat = (c, k = 0, code = '', hat = false) => { mats.push({ c: c === null ? null : (typeof c === 'string' ? hx(c) : c), k, code, hat }); return mats.length - 1 };
+    const mat = (c, k = 0, code = '', hat = false) => { if (PSH && typeof c === 'string') c = shinyHex(c, PSH); if (PAU && !/em=1\.6/.test(code) && !(typeof c === 'string' && (([0, 2, 4].map(i => parseInt(c.replace('#', '').substr(i, 2), 16)).reduce((x, y) => x + y, 0)) / 765 < .3))) code += `{ float rim=pow(1.0-clamp(n.z*.75+.1,0.,1.),1.5); col=col*(1.0-rim*.35)+vec3(1.,.74,.22)*rim*.95; em=max(em,rim*1.3); }`; mats.push({ c: c === null ? null : (typeof c === 'string' ? hx(c) : c), k, code, hat }); return mats.length - 1 };
     const part = (d, id) => parts.push({ d, id });
     const hpart = (d, id) => { fns.push(`float hp${fns.length}(vec3 p){ return ${d}; }`); parts.push({ d: `hp${fns.length - 1}((p-vec3(0.,${f4(HOFF)},0.))/${f4(HSC)})*${f4(HSC)}`, id }) };
     const gal = a.color === 'galaxy', rbw = a.color === 'rainbow', plat = a.color === 'platinum', aur = a.color === 'aurora', metalB = ['gold', 'silver', 'bronze', 'rainbow', 'platinum'].includes(a.color);
@@ -495,6 +504,9 @@ float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); 
       ppart(U(E(`${-x},${y},${z + r * .35}`, `${d},${d * 1.1},${d * .7}`, o), E(`${x},${y},${z + r * .35}`, `${d},${d * 1.1},${d * .7}`, o)), ink);
     };
     const cheeks = (x, y, z, o = Q) => ppart(U(E(`${-x},${y},${z}`, '.03,.018,.01', o), E(`${x},${y},${z}`, '.03,.018,.01', o)), mat('#ff8fa3', 0, 'em=.3;'));
+    // 色違い（Lv.5で解放）：ペットの色相をずらす
+    PSH = a.pshiny && a.pet && a.pet !== 'none' ? 70 + ([...a.pet].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7) % 200) : 0;
+    PAU = !!(a.paura && a.pet && a.pet !== 'none' && !BIGPET.includes(a.pet));
     switch (a.pet) {
       case 'pebble': { // 川原のまるい小石
         const b = mat('#a9a4ae', 0, `col*=.86+.24*vn(lp*38.0); col=mix(col,vec3(.95),.25*smoothstep(.82,.9,vn(lp*55.0)));`);
@@ -895,22 +907,14 @@ float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); 
         ppart(U(wg('-'), wg('')), w);
         petEyes(.065, .07, .13, .03, H); break; }
     }
-    // ---- ペットのレベル（育成）：足元の輪がブロンズ→シルバー→ゴールド→光るゴールド ----
-    { const lv = Math.max(1, Math.min(5, a.plv | 0));
-      if (a.pet && a.pet !== 'none' && lv >= 2 && !BIGPET.includes(a.pet)) {
-        const FLY = ['ghost', 'bird', 'bat', 'angel'].includes(a.pet) ? -.15 : 0, G0 = `((p-vec3(${f4(TY.PX)},${f4(TY.GY)},${f4(TY.PZ)}))/1.4-vec3(${f4(FLY)},0.,0.))`, R = .27;
-        const ring = (r, t, y) => `(length(vec2(length(${G0}.xz)-${r},${G0}.y-${y}))-${t})`;
-        const col = lv === 2 ? '#c0773a' : lv === 3 ? '#d6dbe3' : '#f2c230';
-        ppart(ring(R, .016, .01), mat(col, 2, lv >= 5 ? 'em=.35;' : ''));
-        if (lv >= 4) { // 輪の上に宝石を4つ
-          const gem = [45, 135, 225, 315].map(q => `(length(${G0}-vec3(${f4(R * Math.cos(q * Math.PI / 180))},.035,${f4(R * Math.sin(q * Math.PI / 180))}))-.022)`);
-          ppart(U(...gem), mat(lv >= 5 ? '#7fe8ff' : '#ff5f7a', 2, 'em=.5;'));
-        }
-        if (lv >= 5) { // まわりをきらきら回る星
-          const sp = [0, 120, 240].map((q, i) => `(length(${G0}-vec3(${R + .05}*cos(uT*1.3+${f4(q * Math.PI / 180)}),${f4(.12 + i * .07)}+.03*sin(uT*2.0+${i}.0),${R + .05}*sin(uT*1.3+${f4(q * Math.PI / 180)})))-.014)`);
-          ppart(U(...sp), mat('#fff6c0', 0, 'em=1.4;'));
-        }
-      }
+    PSH = 0; PAU = false;
+    // ---- ペットのオーラ（Lv.3で解放）：ふちが金色に光り、金色の炎がゆらゆら立ちのぼる ----
+    if (a.paura && a.pet && a.pet !== 'none' && !AURA && !BIGPET.includes(a.pet)) {
+      const fly = ['ghost', 'bird', 'bat', 'angel'].includes(a.pet), RK = .5;
+      const RP = `vec3(${f4(TY.PX + (fly ? -.15 * 1.4 : 0))},${f4(TY.GY + (fly ? .9 * 1.4 : -.02))},${f4(TY.PZ)})`;
+      AURA = true; AUC = ['vec3(.55,.22,.02)', 'vec3(1.0,.86,.35)']; AUK = 2.6; AUP = [4.6, .28, 11.0, 3.2]; AUW = '(.03+2.6*fl*fl*fl)*auraF(al)';
+      fns.push(`float auraD(vec3 p){ vec3 g=(p-${RP})/${f4(RK)}; float r=.6*(1.0-.6*clamp(g.y/2.3,0.,1.))+.06; return max(length(vec2(g.x,g.z*1.15))-r, max(g.y-2.3, -g.y+.02))*${f4(RK)}; }
+float auraF(vec3 p){ vec3 g=(p-${RP})/${f4(RK)}; return smoothstep(2.3,.6,g.y)*smoothstep(-.02,.12,g.y)*(.6+.5*smoothstep(.2,1.,g.y)); }`);
     }
     const capeFn = RND ? `float capeD(vec3 p){ float u=clamp((.36-p.y)/1.56,0.,1.); float rc=.95+.06*u+.32*u*u+.03*sin(atan(p.x,-p.z)*7.0+uT*1.5)*u;
   float d=abs(plen8(vec2(p.x,p.z/.94))-rc)-.028; float ang=abs(atan(p.x,-p.z)); d=max(d,(ang-(1.25+.25*u))*rc); d=max(d,p.y-.36); d=max(d,-1.12-p.y); return d*.8; }\n` : `float capeD(vec3 p){ float u=clamp((.62-p.y)/2.1,0.,1.); float qy=clamp(p.y,-.9,.62)-${BC}; float rb=(qy>0.?${TOPX}:${BOTX})*sqrt(max(0.,1.-qy*qy/${(BRY * BRY).toFixed(4)}));
@@ -934,9 +938,9 @@ void main(){
   vec3 ww=normalize(ta-ro), uu=normalize(cross(ww,vec3(0,1,0))), vv=cross(uu,ww);
   vec3 rd=normalize(uv.x*uu+uv.y*vv+${f4(TY.F)}*uZoom*ww);
   float t=4.2; vec2 h=vec2(1.0,-1.0); bool hit=false;
-  float gw=0.0;
-  for(int i=0;i<130;i++){ h=sceneW(ro+rd*t); ${AURA ? `{ vec3 al=toLocal(ro+rd*t); float fl=vn(al*vec3(1.6,.9,1.6)+vec3(0.,-uT*1.4,uT*.2))+.5*vn(al*4.0+vec3(uT*.3,-uT*2.6,0.)); float ad=max(auraD(al)-.55*fl+.25,0.); gw+=exp(-ad*2.6)*clamp(h.x,.02,.3)*(.25+1.1*fl*fl); }` : ''} if(h.x<.0012*t){hit=true;break;} t+=h.x; if(t>10.5) break; }
-  vec3 AC=mix(vec3(.22,.02,.4), vec3(.55,.1,.75), clamp(gw*.25,0.,1.)); float ga=clamp(gw*.55,0.,.85);
+  float gw=0.0, adv=1e3;
+  for(int i=0;i<130;i++){ h=sceneW(ro+rd*t); ${AURA ? `{ vec3 al=toLocal(ro+rd*t); vec3 an=al*${f4(AUP[0])}; float fl=vn(an*vec3(1.6,.9,1.6)+vec3(0.,-uT*${f4(AUP[3])},uT*.2))+.5*vn(an*4.0+vec3(uT*.3,-uT*${f4(AUP[3] * 1.9)},0.)); float ad=max(auraD(al)-(.55*fl-.25)*${f4(AUP[1])},0.); adv=max(${f4(.04 * AUP[1])},auraD(al)*.6); gw+=exp(-ad*${f4(AUP[2])})*clamp(min(h.x,adv),.02,.3)*${AUW}; }` : ''} if(h.x<.0012*t){hit=true;break;} t+=${AURA ? 'min(h.x,adv)' : 'h.x'}; if(t>10.5) break; }
+  vec3 AC=mix(${AUC ? AUC[0] : 'vec3(.22,.02,.4)'}, ${AUC ? AUC[1] : 'vec3(.55,.1,.75)'}, clamp(gw*${f4(.25 * AUK)},0.,1.)); float ga=clamp(gw*${f4(.55 * AUK)},0.,.9);
   vec3 L=normalize(vec3(-.55,.78,.62));
   if(!hit){
     float tp=((${f4(TY.GY)})-.005-ro.y)/rd.y; if(tp>0.){ vec3 gp=ro+rd*tp; float r=length(gp.xz);
@@ -979,7 +983,7 @@ void main(){
     try { const c = document.createElement('canvas'); support = !!(c.getContext('webgl')) } catch (e) { support = false }
     return support;
   }
-  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.fx || 'none', a.pet || 'none', 'L' + (a.plv | 0), a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : (a.color === 'gold' || a.color === 'silver' || a.color === 'bronze') ? 'm' : a.color === 'rainbow' ? 'r' : a.color === 'platinum' ? 'p' : a.color === 'aurora' ? 'au' : ''].join('|');
+  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.fx || 'none', a.pet || 'none', 'S' + (a.pshiny ? 1 : 0) + (a.paura ? 1 : 0), a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : (a.color === 'gold' || a.color === 'silver' || a.color === 'bronze') ? 'm' : a.color === 'rainbow' ? 'r' : a.color === 'platinum' ? 'p' : a.color === 'aurora' ? 'au' : ''].join('|');
   function colorsOf(a) {
     const hex = COLS[a.color] || COLS.white, base = hx(hex);
     const h = hex.replace('#', ''), lum = [0, 2, 4].reduce((t, i, j) => t + parseInt(h.substr(i, 2), 16) * [.3, .59, .11][j], 0);
@@ -1060,7 +1064,7 @@ void main(){
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
   const SK = 'av3:p35:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
   let sgl = null, sdraw = null, scv = null, busy = false;
-  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', 'L' + (a.plv | 0), a.cloth || 'none', a.back || 'none', a.cc || '', a.fx || 'none'].join('-');
+  const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', 'S' + (a.pshiny ? 1 : 0) + (a.paura ? 1 : 0), a.cloth || 'none', a.back || 'none', a.cc || '', a.fx || 'none'].join('-');
   const snapKey = (a, view) => keyOf(a) + (view ? '@' + view : '');
   function snap(a, view = '') {
     const k = snapKey(a, view); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;
