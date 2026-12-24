@@ -116,7 +116,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <h2 style="font-size:20px;margin-top:14px">ルール設定</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -363,7 +363,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -582,11 +582,19 @@ function connect(code){
 
 
 // ---- effects ----
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
+ const skipped=!!st.skip&&st.skip!==seenSkip;
+ if(st.skip&&st.skip!==seenSkip){seenSkip=st.skip;if(!init)fx({who:'CPUだけになったので',cap:'結果までスキップ！',cls:'stamp',ms:1400})}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
+  const newHand=!pv||pv.handNo!==st.handNo||pv.gid!==st.gid,had=newHand?0:pv.board.length;
+  if(newHand&&!skipped)fx({run:()=>{const L=st.players.filter(p=>p.hand.length);for(let k=0;k<2;k++)L.forEach((p,i)=>CF.move({card:BACK,from:'#board2',to:seatOf(p.id),delay:(k*L.length+i)*90,s0:.9,s1:.6}));CF.label('カードを配ります',innerHeight*.34,1000);return 640+L.length*180}});
+  if(!skipped&&!newHand)st.players.forEach(p=>{const q=P(pv,p.id);if(q&&p.folded&&!q.folded&&!p.out)fx({run:()=>{CF.move({card:BACK,from:seatOf(p.id),to:'#board2',delay:70});return CF.move({card:BACK,from:seatOf(p.id),to:'#board2',text:`${who1(st,p.id)}が降りた（フォールド）`})}})});
+  if(!skipped&&st.board.length>had)fx({run:()=>{let t=0;const ch=[...document.querySelectorAll('#board2>*')];st.board.slice(had).forEach((k,i)=>{t=CF.into({card:tc(k),from:{cx:innerWidth/2,cy:-60,w:50,h:70},slot:ch[had+i],delay:i*220})||t});CF.label(st.board.length===3?'フロップ':st.board.length===4?'ターン':'場のカード オープン',CF.at('#board2').cy-70,t+300);return t+150}});
   if(e.t==='deal'&&e.hand===1)fx({cap:'ゲーム開始！',who:`チップ ${st.opts.stack} ずつ`,cls:'turn',ms:1100});
   else if(e.t==='act'&&(e.type==='オールイン'))fx({who:nm(st,e.by),cap:'オールイン！',cls:'boom',sparks:true,ms:1200});
   else if(e.t==='act'&&(e.type==='レイズ'||e.type==='ベット'))react(e.by,'r-hop',700);
@@ -600,11 +608,11 @@ function detect(){
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.handNo+':'+st.street+':'+st.curBet:'';
  if(ck!==seenTurn){seenTurn=ck;raiseOpen=false;if(!init&&ck&&cur.id===me)fx({cap:'あなたの番！',cls:'turn',ms:600})}
 }
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
- fxBusy=true;f.className='fx '+(o.cls||'');
+ fxBusy=true;if(o.run){f.hidden=true;let t=0;try{t=o.run()}catch(e){console.error(e)}setTimeout(nextFx,typeof t==='number'?t:(o.ms||0));return}f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#ffcf3f','#c0303a','#fff','#2a6ad0'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
  f.querySelector('.fxwho').textContent=o.who||'';f.querySelector('.fxcap').textContent=o.cap||'';
@@ -671,7 +679,7 @@ function renderGame(){
   const [x,y]=seatXY(k,others.length),turn=live&&p.id===cur?.id,i=st.players.indexOf(p);
   const note=p.out?'退場':turn?'考え中…':p.last;
   const hole=show&&!p.folded&&!p.out?`<span class="hole">${p.hand.map(c=>tc(c)).join('')}</span>`:(!p.out&&!p.folded&&p.hand.length&&st.phase!=='lobby'?`<span class="hole">${p.hand.map(()=>'<div class="pc back"></div>').join('')}</span>`:'');
-  return `<div class="st ${turn?'turn':''} ${p.folded&&!p.out?'fold':''} ${p.out?'out':''} ${winIds.has(p.id)?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${winIds.has(p.id)?' r-win':''}">${avS(p.av,42,p.name)}${i===st.dealer&&!p.out?'<span class="dbtn">D</span>':''}</span><b>${Orige.plate(p.av,p.name)}</b><span class="chips">${p.chips}</span><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${hole}${p.bet?`<span class="bet">${CHIP}${p.bet}</span>`:''}</div>`;
+  return `<div class="st ${turn?'turn':''} ${p.folded&&!p.out?'fold':''} ${p.out?'out':''} ${winIds.has(p.id)?'win':''}" data-pid="${esc(p.id)}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${winIds.has(p.id)?' r-win':''}">${avS(p.av,42,p.name)}${i===st.dealer&&!p.out?'<span class="dbtn">D</span>':''}</span><b>${Orige.plate(p.av,p.name)}</b><span class="chips">${p.chips}</span><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${hole}${p.bet?`<span class="bet">${CHIP}${p.bet}</span>`:''}</div>`;
  }).join(''));
  let tx='';
  if(st.over)tx=`ゲーム終了：${esc(nm(st,st.rank[0]))} の勝ち！`;
@@ -762,7 +770,7 @@ document.addEventListener('click',e=>{
 $('#room').addEventListener('keydown',e=>{if(e.key==='Enter'&&db)connect(e.target.value)});
 
 // ---- CPU brain, run by the first human's phone ----
-function equity(st,p,sims=160){
+function equity(st,p,sims=eqSims){
  const opp=inHand(st).length-1;if(opp<1)return 1;
  const known=new Set([...p.hand,...st.board]),rest=ORDER.filter(k=>!known.has(k));
  let win=0;
@@ -785,10 +793,22 @@ function botAct(st,p){
  if(eq>odds*1.05||(good&&need<=st.bb*2)||r<.05)return{t:'call'};
  return{t:'fold'};
 }
+// 人間が全員チップ切れ→ゲームの結果まで。全員が降りただけなら、そのハンドの結果まで
+let eqSims=160,ffFrom=0;
+const allBust=st=>st.players.some(p=>!p.cpu)&&alive(st).length>1&&alive(st).every(p=>p.cpu);
+const onlyCpu=st=>!st.over&&(allBust(st)||(st.phase==='play'&&st.players.some(p=>!p.cpu)&&inHand(st).every(p=>p.cpu)));
+function ffStep(st){
+ if(st.phase==='show'){if(st.handNo-ffFrom>120){endGame(st);return st}return nextHand(st)}
+ const cur=st.players[st.turn];if(!cur||!cur.cpu)return null;const m=botAct(st,cur);
+ return actFor(st,cur.id,m.t,m.to)||actFor(st,cur.id,st.curBet>P(st,cur.id).bet?'call':'check');
+}
+const goSkip=st=>{const seq=st.seq|0,all=allBust(st);ffFrom=st.handNo;eqSims=all?16:60;const r=Orige.skipAhead(st,{norm,step:ffStep,done:s=>all?!!s.over:s.phase!=='play'});eqSims=160;if(!r)return false;act(s=>s&&s.gid===st.gid&&(s.seq|0)===seq?r:null);return true};
 setInterval(()=>{
  const st=S;if(!st||busy||driverId(st)!==me||pace.pending()||fxBusy)return;
+ if(st.phase==='show'&&!st.over&&allBust(st)&&Date.now()-lastChange>3000&&goSkip(st))return;
  if(st.phase==='show'&&!st.over){if(Date.now()-lastChange>(st.players.some(p=>!p.cpu&&!p.out&&p.id!==me&&online.has(p.id))?9000:5000))act(s=>nextHand(s));return}
  if(st.phase!=='play'||Date.now()-lastChange<900)return;
+ if(onlyCpu(st)&&goSkip(st))return;
  const cur=st.players[st.turn];if(!cur)return;
  if(!cur.cpu){if(now()>st.deadline)act(s=>canActFor(s,cur.id)?actFor(s,cur.id,s.curBet>P(s,cur.id).bet?'fold':'check'):null);return}
  const m=botAct(st,cur);const id=cur.id;
@@ -948,7 +968,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('pk_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

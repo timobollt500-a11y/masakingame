@@ -112,7 +112,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜6人（4人がおすすめ、1回50分くらい）。最後の資産が一番多い人の勝ち。ゴブレットは1位20個・2位10個・3位5個・4位3個！CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -411,7 +411,7 @@ body.ingame{background:#7cc35a}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1009,9 +1009,13 @@ function moveSeq(e,st){return async()=>{
 
 function evCard(m){return cardHtml(m)}
 function tagMsgs(e){return(e.msgs||[]).map(m=>{const t=m.t||'m';const k=t==='m'?((m.v||0)<0?'minus':'plus'):t;return{...m,k,title:t==='pay'?'給料日！':t==='card'&&m.draw?'ハプニングカード！':(m.hapc?'ハプニング':undefined)}})}
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
+ const skipped=!!st.skip&&st.skip!==seenSkip;
+ if(st.skip&&st.skip!==seenSkip){seenSkip=st.skip;if(!init)fx({who:'CPUだけになったので',cap:'結果までスキップ！',cls:'stamp',ms:1400})}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
   if(e.t==='start')fx({run:async()=>{const o=document.querySelector('#cardOv');o.innerHTML=`<div class="titlecard"><div class="tcroad"></div><div class="tccar">${carSvgStandalone(st.players[0])}</div><h2>人生ゲーム</h2><p>${st.players.length}人の人生が、いまはじまる</p></div>`;o.hidden=false;SE.fan();await wait(2200);o.hidden=true;o.innerHTML=''}});
@@ -1030,7 +1034,7 @@ function detect(){
  if(ck!==seenTurn){const was=seenTurn;seenTurn=ck;if(!init&&ck&&cur.id===me&&!st.wait&&!(was||'').startsWith(me+':'))fx({run:async()=>{const b=document.querySelector('#yourTurn');b.hidden=false;b.classList.remove('go');void b.offsetWidth;b.classList.add('go');SE.card();await wait(1100);b.hidden=true}})}
 }
 function carSvgStandalone(p){return `<svg viewBox="-24 -30 48 46" width="120">${carSvg({...p,col:p?.col||'#e85a4a',name:'',married:false,kids:0},false).replace(/<g transform="translate\(0 -20\)">[\s\S]*<\/g>$/,'')}</svg>`}
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
@@ -1221,8 +1225,15 @@ function botChoice(st,p,w){
  if(w.type==='ins')return p.cash>=15&&Math.random()<.6?'buy':'skip';
  if(w.type==='stock')return p.cash>=20&&Math.random()<.5?'buy':'skip';
 }
+const onlyCpu=st=>st.phase==='play'&&st.players.some(p=>!p.cpu)&&st.players.some(p=>!p.done)&&st.players.every(p=>p.cpu||p.done);
+function ffStep(st){
+ const w=st.wait;if(w){const p=P(st,w.id);return choose(st,p.id,botChoice(st,p,w))||choose(st,p.id,'skip')}
+ return roll(st,st.players[st.turn].id);
+}
+const goSkip=st=>{const seq=st.seq|0,r=Orige.skipAhead(st,{norm,step:ffStep,done:s=>s.phase!=='play'});if(!r)return false;act(s=>s&&s.gid===st.gid&&(s.seq|0)===seq?r:null);return true};
 setInterval(()=>{
  const st=S;if(!st||busy||driverId(st)!==me||pace.pending()||fxBusy||Date.now()-lastChange<900||st.phase!=='play')return;
+ if(onlyCpu(st)&&goSkip(st))return;
  const w=st.wait;
  if(w){const p=P(st,w.id);if(p.cpu||now()>(w.deadline||Infinity)){const k=p.cpu?botChoice(st,p,w):(w.type==='fork'?'a':w.type==='job'?'0':w.type==='duel'?st.players.find(q=>q.id!==p.id).id:'skip');act(s=>choose(s,p.id,k))}return}
  const cur=st.players[st.turn];if(!cur?.cpu||cur.done)return;
@@ -1259,7 +1270,7 @@ function openHero(){
 }
 $('#hcam').addEventListener('click',openHero);
 
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lf_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

@@ -116,7 +116,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <h2 style="font-size:20px;margin-top:14px">ローカルルール</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（トランプ52枚＋ジョーカー）</h2>
@@ -364,7 +364,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -583,16 +583,23 @@ function connect(code){
 
 
 // ---- effects ----
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
+ const skipped=!!st.skip&&st.skip!==seenSkip;
+ if(st.skip&&st.skip!==seenSkip){seenSkip=st.skip;if(!init)fx({who:'CPUだけになったので',cap:'結果までスキップ！',cls:'stamp',ms:1400})}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
   if(e.t==='deal')fx({cap:`第${e.game}ゲーム`,who:e.game>1?'まずはカード交換から':'♦3を持っている人から',cls:'turn',ms:1200});
-  else if(e.t==='swap')fx({cap:'カード交換 完了',cls:'stamp',ms:900});
   else if(e.t==='end')fx({cap:`大富豪は ${nm(st,st.rank[0])}！`,cls:'boom',sparks:true,ms:1600});
+  else if(e.t==='swap'){if(pv&&pv.wait&&pv.wait.gives)fx({run:()=>{pv.wait.gives.forEach(g=>CF.move({card:BACK,from:seatOf(g.from),to:seatOf(g.to)}));return 700}});fx({cap:'カード交換 完了',cls:'stamp',ms:900})}
+  else if(e.t==='pass'){if(pv&&pv.field&&!st.field)fx({run:()=>CF.sweep({cards:pv.field.cards.map(k=>tc(k,'md')),at:'#field',text:'場が流れた'})})}
   else if(e.t==='play'){
    react(e.by,'r-hop',600);
+   {const from=CF.at(e.by===me&&document.querySelector(`#myHand .hc[data-v="${e.cards[0]}"]`)||seatOf(e.by)),stay=!!st.field;
+    fx({run:()=>CF.play({cards:e.cards.map(k=>tc(k,'md')),from,to:'#field',hide:stay?'#field':null,sweep:!stay,text:`${who1(st,e.by)}が${e.cards.length>1?e.cards.length+'枚':''}出した`})})}
    const F=e.fx||[];
    if(F.includes('rev'))fx({who:nm(st,e.by),html:`<div style="display:flex">${e.cards.map(k=>tc(k,'md')).join('')}</div>`,cap:'革命！',cls:'boom',sparks:true,ms:1600});
    if(F.includes('unrev'))fx({who:nm(st,e.by),cap:'革命返し！',cls:'boom',sparks:true,ms:1400});
@@ -613,11 +620,11 @@ function detect(){
  const cur=st.players[st.turn],ck=st.phase==='play'&&!st.wait&&cur?cur.id+':'+st.seq:'';
  if(ck!==seenTurn){const was=seenTurn;seenTurn=ck;if(!init&&ck&&cur.id===me&&!(was||'').startsWith(me+':'))fx({cap:'あなたの番！',cls:'turn',ms:700})}
 }
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
- fxBusy=true;f.className='fx '+(o.cls||'');
+ fxBusy=true;if(o.run){f.hidden=true;let t=0;try{t=o.run()}catch(e){console.error(e)}setTimeout(nextFx,typeof t==='number'?t:(o.ms||0));return}f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#ffcf3f','#c0303a','#fff','#9a6ad0'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
  f.querySelector('.fxwho').textContent=o.who||'';f.querySelector('.fxcap').textContent=o.cap||'';
@@ -679,7 +686,7 @@ function renderGame(){
   const o=(st.out||[]).find(z=>z.id===p.id);
   const note=o?(o.t==='win'?`${(st.out.filter(z=>z.t==='win').findIndex(z=>z.id===p.id))+1}抜け`:o.t==='foul'?'反則':'都落ち'):passed?'パス':turn?'番':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'');
   const win=st.phase==='done'&&p.place===1;
-  return `<div class="st ${turn?'turn':''} ${passed?'pass':''} ${o?'gone':''} ${win?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc">${c}</span></span><b>${Orige.plate(p.av,p.name)}</b>${p.title?`<span class="ttlb ${tclass(st,p)}">${p.title}</span>`:''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
+  return `<div class="st ${turn?'turn':''} ${passed?'pass':''} ${o?'gone':''} ${win?'win':''}" data-pid="${esc(p.id)}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="nc">${c}</span></span><b>${Orige.plate(p.av,p.name)}</b>${p.title?`<span class="ttlb ${tclass(st,p)}">${p.title}</span>`:''}<small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small></div>`;
  }).join(''));
  let tx='';const w=st.wait;
  if(st.phase==='done')tx=`第${st.game}ゲーム終了`;
@@ -795,10 +802,18 @@ function botMove(st,bot){
  return best.c;
 }
 function botGive(st,bot,n){const s=bot.hand.slice().sort((a,b)=>key(st,rk(a))-key(st,rk(b)));const nj=s.filter(k=>!isJ(k));return (nj.length>=n?nj:s).slice(0,n)}
+const onlyCpu=st=>st.phase==='play'&&!st.wait&&st.players.some(p=>!p.cpu)&&active(st).length>1&&active(st).every(p=>p.cpu);
+function ffStep(st){
+ const cur=st.players[st.turn];if(!cur||!cur.hand.length)return null;
+ const c=botMove(st,cur)||(st.field?null:[cur.hand.slice().sort((a,b)=>key(st,rk(a))-key(st,rk(b)))[0]]);
+ return c?playCards(st,cur.id,c):passFor(st,cur.id);
+}
+const goSkip=st=>{const seq=st.seq|0,r=Orige.skipAhead(st,{norm,step:ffStep,done:s=>s.phase!=='play'});if(!r)return false;act(s=>s&&s.gid===st.gid&&(s.seq|0)===seq?r:null);return true};
 setInterval(()=>{
  const st=S;if(!st||busy||driverId(st)!==me||pace.pending()||fxBusy||Date.now()-lastChange<900)return;
  if(st.phase==='done'){if(Date.now()-lastChange>25000&&!st.players.some(p=>!p.cpu&&online.has(p.id)&&p.id!==me))act(s=>s&&s.phase==='done'?(nextGame(s),s):null);return}
  if(st.phase!=='play')return;
+ if(onlyCpu(st)&&goSkip(st))return;
  const w=st.wait;
  if(w){const g=w.gives.find(x=>!w.picks[x.from]&&(P(st,x.from)?.cpu||now()>w.deadline));if(g){const p=P(st,g.from);const c=botGive(st,p,g.n);act(s=>giveFor(s,p.id,c))}return}
  const cur=st.players[st.turn];if(!cur?.cpu||cur.done||!cur.hand.length)return;
@@ -959,7 +974,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('df_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

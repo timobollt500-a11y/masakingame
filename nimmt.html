@@ -113,7 +113,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <h2 style="font-size:20px;margin-top:14px">ルール設定</h2>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた（1〜104のカード）</h2>
@@ -352,7 +352,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -484,9 +484,15 @@ function connect(code){
 
 
 // ---- effects ----
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
+ // 手札から1枚出した（ほかの人の数字は、めくるまで裏のまま）
+ if(pv&&pv.gid===st.gid&&pv.phase==='play'){const rv=st.last&&st.last.id!==(pv.last&&pv.last.id),src=rv?st.last.plays:st.picks,L=st.players.filter(p=>src[p.id]!==undefined&&pv.picks[p.id]===undefined);
+  if(L.length){const F=L.map(p=>[p.id,CF.at(p.id===me&&document.querySelector(`#myHand .hc[data-v="${src[me]}"]`)||seatOf(p.id))]),go=()=>{F.forEach(([id,from],i)=>CF.move({card:id===me?tn(src[me]):BACK,from,to:'#rows',delay:i*90,s1:.8}));CF.label(F.some(x=>x[0]===me)?'カードを出した！':`${nm(st,F[0][0])}${F.length>1?'たち':''}がカードを出した`,CF.at('#rows').cy-70,950);return 680+F.length*90};
+   if(rv)fx({run:go});else if(!fxBusy)go()}}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
   if(e.t==='deal')fx({cap:`ラウンド ${e.round}`,who:'手札は10枚',cls:'turn',ms:1100});
@@ -506,14 +512,18 @@ let lastFxId='',shownTook=0;
 function showLast(st){const L=st.last;if(!L)return;
  if(L.id!==lastFxId){lastFxId=L.id;shownTook=0;sel=null;
   const ids=Object.keys(L.plays).sort((a,b)=>L.plays[a]-L.plays[b]);
-  fx({html:`<div class="rv">${ids.map(id=>`<div>${tn(L.plays[id])}<span>${esc(nm(st,id))}</span></div>`).join('')}</div>`,cap:'オープン！',cls:'',ms:2000})}
+  fx({html:`<div class="rv">${ids.map(id=>`<div>${tn(L.plays[id])}<span>${esc(nm(st,id))}</span></div>`).join('')}</div>`,cap:'オープン！',cls:'',ms:2000});lastPlaced=new Set()}
+ // 出したカードが、小さい順に列へ飛んでいく
+ {const took=L.took.slice(shownTook),wt=st.wait&&st.wait.v,left=new Set(st.queue.map(q=>q.v));
+  const ids=Object.keys(L.plays).filter(id=>!lastPlaced.has(id)&&!left.has(L.plays[id])&&L.plays[id]!==wt).sort((a,b)=>L.plays[a]-L.plays[b]);ids.forEach(id=>lastPlaced.add(id));
+  if(ids.length)fx({run:()=>{renderGame();let t=0,i=0;ids.forEach(id=>{const c=document.querySelector(`#rows [data-n="${L.plays[id]}"]`);if(c)t=CF.into({card:tn(L.plays[id]),from:seatOf(id),slot:c,delay:i++*260})||t});return t+120}})}
  for(;shownTook<L.took.length;shownTook++){const t=L.took[shownTook];fx({who:nm(st,t.id),cap:`${t.why==='six'?'6枚目！':'列を選んで'} ウシ ${t.n}頭`,cls:'boom',ms:1100});react(t.id,'r-boom',1200)}
 }
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';render();return}
- fxBusy=true;f.className='fx '+(o.cls||'');
+ fxBusy=true;if(o.run){f.hidden=true;let t=0;try{t=o.run()}catch(e){console.error(e)}setTimeout(nextFx,typeof t==='number'?t:(o.ms||0));return}f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#ffe27a','#c0402a','#fff','#8aa84a'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
  f.querySelector('.fxwho').textContent=o.who||'';f.querySelector('.fxcap').textContent=o.cap||'';
@@ -579,7 +589,7 @@ function renderGame(){
   const choosing=w&&w.id===p.id;
   const note=live?(choosing?'列を選び中':st.queue.length?'':done?'出した':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'考え中')):'';
   const lv=L?L.plays[p.id]:undefined;
-  return `<div class="st ${win?'win':''}"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,38,p.name)}<span class="sc">${BULL}${p.score+p.got}</span></span><b>${Orige.plate(p.av,p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk">${lv}</span>`:''}</div>`;
+  return `<div class="st ${win?'win':''}" data-pid="${esc(p.id)}"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,38,p.name)}<span class="sc">${BULL}${p.score+p.got}</span></span><b>${Orige.plate(p.av,p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk">${lv}</span>`:''}</div>`;
  }).join(''));
  let tx='';
  if(st.phase==='over')tx=`${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！`;
@@ -590,7 +600,7 @@ function renderGame(){
  $('#turn').innerHTML=tx;$('#turn').classList.toggle('mine',live&&!!my&&((w&&w.id===me)||(!w&&st.picks[me]===undefined)));
  const pickRows=live&&w&&w.id===me;
  const placed=new Set(L?Object.values(L.plays):[]);
- setHtml($('#rows'),(st.rows||[]).map((r,i)=>`<div class="row6${pickRows?' pickable':''}" ${pickRows?`data-a="row" data-v="${i}"`:''}>${[0,1,2,3,4,5].map(j=>r[j]!==undefined?tc('n'+r[j]).replace('class="nc6',`class="nc6${placed.has(r[j])?' new':''}`):`<div class="slot${j===5?' six':''}"></div>`).join('')}<span class="rh">${BULL}${sumH(r)}</span></div>`).join(''));
+ setHtml($('#rows'),(st.rows||[]).map((r,i)=>`<div class="row6${pickRows?' pickable':''}" ${pickRows?`data-a="row" data-v="${i}"`:''}>${[0,1,2,3,4,5].map(j=>r[j]!==undefined?tc('n'+r[j]).replace('class="nc6',`data-n="${r[j]}" class="nc6${placed.has(r[j])?' new':''}`):`<div class="slot${j===5?' six':''}"></div>`).join('')}<span class="rh">${BULL}${sumH(r)}</span></div>`).join(''));
  $('#log').innerHTML=st.log.slice(-2).reverse().map(l=>`<li>${esc(l)}</li>`).join('');
  setHtml($('#myName'),my?`<i class="avs${rcls(my.id)}" style="display:inline-flex;font-style:normal">${avS(my.av,30,my.name)}</i><span>${esc(my.name)}</span><em style="font-style:normal;color:#ffe27a;margin-left:4px">ウシ ${my.score+my.got}頭${my.got?`（今回 +${my.got}）`:''}</em>`:'観戦中');
  const picked=my?st.picks[me]:undefined,can=live&&my&&!w&&!st.queue.length&&picked===undefined;
@@ -833,7 +843,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('nm_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

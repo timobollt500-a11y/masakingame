@@ -670,6 +670,96 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     document.addEventListener('visibilitychange', () => { if (!document.hidden) while (q.length > 2) put(q.shift(), true) });
     return { push(v) { q.push(v); pump() }, clear() { q.length = 0; was = ''; last = 0; idleAt = 0 }, pending: () => q.length > 0 };
   }
+  // ---- カードが動く演出（全ゲーム共通）と、CPUだけになったときの早送り ----
+  const cardFx = (() => {
+    const calmQ = matchMedia('(prefers-reduced-motion: reduce)');
+    const css = () => putCss('cfCss', `.cfly{position:fixed;left:0;top:0;z-index:24;pointer-events:none;will-change:transform;filter:drop-shadow(0 10px 12px rgb(0 0 0/.5))}
+.cflab{position:fixed;z-index:25;left:50%;pointer-events:none;translate:-50% -50%;padding:8px 18px;border-radius:99px;background:rgb(18 12 34/.92);border:2px solid #ffcf3f;color:#fff3d6;font-weight:800;font-size:16px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgb(0 0 0/.45)}
+.cfring{position:fixed;z-index:23;pointer-events:none;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:5px solid #ffcf3f;box-shadow:0 0 24px #ffcf3f,inset 0 0 18px rgb(255 207 63/.6)}`);
+    const el = x => typeof x === 'string' ? document.querySelector(x) : x && x.getBoundingClientRect ? x : null;
+    const at = x => { const e = el(x), r = e ? e.getBoundingClientRect() : x; if (r && r.cx !== undefined) return r; return r && (r.width || r.height) ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height } : { cx: innerWidth / 2, cy: innerHeight * .4, w: 60, h: 84 } };
+    const live = () => { const g = document.querySelector('#game'); return g && !g.hidden && !document.hidden };
+    const label = (text, y, ms) => {
+      if (!text) return; document.querySelectorAll('.cflab').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'cflab'; d.textContent = text; d.style.top = Math.max(96, Math.min(innerHeight - 60, y)) + 'px'; document.body.appendChild(d);
+      d.animate([{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1', offset: .15 }, { opacity: 1, scale: '1', offset: .82 }, { opacity: 0, scale: '1' }], { duration: ms, fill: 'both' }); setTimeout(() => d.remove(), ms + 30);
+    };
+    const ring = p => { if (calmQ.matches) return; const d = document.createElement('div'); d.className = 'cfring'; d.style.left = p.cx + 'px'; d.style.top = p.cy + 'px'; document.body.appendChild(d); d.animate([{ transform: 'scale(.45)', opacity: .95 }, { transform: 'scale(1.7)', opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'both' }); setTimeout(() => d.remove(), 450) };
+    const pulse = x => { const e = el(x); if (e && !calmQ.matches) e.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7) drop-shadow(0 0 14px #ffcf3f)', offset: .35 }, { filter: 'brightness(1)' }], { duration: 520 }) };
+    // 1枚を動かす。keys は {p:{cx,cy}, s:大きさ, r:傾き, o:濃さ, t:0〜1, x:横のつぶれ}
+    const run = (html, keys, dur, delay, end) => {
+      const d = document.createElement('div'); d.className = 'cfly'; d.innerHTML = html; document.body.appendChild(d);
+      const w = d.offsetWidth, h = d.offsetHeight;
+      const L = keys[keys.length - 1], ks = calmQ.matches ? [{ ...L, o: 0, t: 0 }, { ...L, o: 1, t: .3 }, { ...L, o: L.o ?? 1, t: 1 }] : keys;
+      d.animate(ks.map(k => ({ offset: k.t, opacity: k.o ?? 1, transform: `translate(${k.p.cx - w / 2}px,${k.p.cy - h / 2}px) scale(${(k.s ?? 1) * (k.x ?? 1)},${k.s ?? 1}) rotate(${k.r || 0}deg)`, easing: k.e || 'ease-in-out' })), { duration: dur, delay, fill: 'both' });
+      setTimeout(() => { d.remove(); end && end() }, dur + delay);
+      return d;
+    };
+    const mid = (a, b, up = 40) => ({ cx: (a.cx + b.cx) / 2, cy: Math.min(a.cy, b.cy, (a.cy + b.cy) / 2) - up });
+    // 山札から引く。back=裏面, face=自分が引いたカード（自分だけに見せる）
+    function draw({ deck = '#deck', to, back, face, n = 1, mine, text, hide }) {
+      if (!live() || n < 1) return 0; css();
+      if (hide) { const H = [...document.querySelectorAll(hide)]; H.forEach(e => e.style.visibility = 'hidden'); setTimeout(() => H.forEach(e => e.style.visibility = ''), mine && n === 1 ? 1300 : 760) }
+      const a = at(deck), b = at(to), k = Math.min(n, 4), faces = [].concat(face || []);
+      pulse(deck);
+      if (mine && k === 1) {
+        const c = { cx: innerWidth / 2, cy: innerHeight * .44 }, big = 1.75;
+        label(text, c.cy - 122, 1300);
+        run(back, [{ p: a, t: 0, o: 1 }, { p: c, s: big, t: .82 }, { p: c, s: big, x: faces[0] ? .02 : 1, t: 1 }], 560, 0);
+        run(faces[0] || back, [{ p: c, s: big, x: faces[0] ? .02 : 1, t: 0 }, { p: c, s: big, t: .16 }, { p: c, s: big, t: .62 }, { p: b, s: .9, t: 1, o: .5 }], 800, 555);
+        return 1360;
+      }
+      label(text, a.cy - a.h / 2 - 26, 950 + k * 110);
+      for (let i = 0; i < k; i++) run(mine && faces[i] || back, [{ p: a, t: 0, o: 1 }, { p: { cx: a.cx, cy: a.cy - 34 }, s: 1.2, t: .28 }, { p: b, s: mine ? .95 : .45, r: mine ? 0 : 14, t: .92 }, { p: b, s: mine ? .95 : .3, r: 14, o: 0, t: 1 }], 760, i * 130, i === k - 1 ? null : null);
+      return 820 + (k - 1) * 130;
+    }
+    // 手札から出す・捨てる。hide=着地するまで隠しておく要素, keep=着地後に場から流す
+    function play({ cards, from, to, text, hide, land, sweep }) {
+      if (!live()) { land && land(); return 0 } css();
+      const a = at(from), b = at(to), list = [].concat(cards), n = list.length, hid = el(hide);
+      if (hid) hid.style.visibility = 'hidden';
+      label(text, b.cy - Math.max(50, b.h / 2) - 28, 1050);
+      const step = Math.min(34, 130 / n);
+      list.forEach((h, i) => {
+        const o = (i - (n - 1) / 2) * step, p = { cx: b.cx + o, cy: b.cy }, m = mid(a, p, 24);
+        run(h, [{ p: a, s: .55, r: -10, t: 0, o: .6 }, { p: { cx: m.cx + o * .5, cy: m.cy }, s: 1.45, r: 4, t: .5, e: 'cubic-bezier(.5,0,.9,.5)' }, { p, s: .94, r: 0, t: .9 }, { p, s: 1, t: 1 }], 620, 0, () => {
+          if (i === n - 1) { if (hid) hid.style.visibility = ''; ring(b); land && land() }
+          if (sweep) run(h, [{ p, t: 0 }, { p, t: .55 }, { p: { cx: innerWidth + 90, cy: p.cy - 20 }, r: 25, o: 0, t: 1 }], 720, 0);
+        });
+      });
+      return sweep ? 1300 : 760;
+    }
+    // ふせたまま（または表で）人から人・場へ動かす
+    function move({ card, from, to, text, delay = 0, s0 = .7, s1 = .7, fade = true }) {
+      if (!live()) return 0; css(); const a = at(from), b = at(to), m = mid(a, b, 30);
+      if (text) label(text, m.cy - 60, 1000);
+      run(card, [{ p: a, s: s0, t: 0, o: .4 }, { p: m, s: 1.1, r: 6, t: .5 }, { p: b, s: s1, t: .93 }, { p: b, s: s1, o: fade ? 0 : 1, t: 1 }], 640, delay);
+      return 680 + delay;
+    }
+    // もう盤面に出ているカードへ飛ばして着地させる
+    function into({ card, from, slot, delay = 0 }) {
+      const e = el(slot); if (!live() || !e) return 0; css(); const a = at(from), b = at(e); e.style.visibility = 'hidden';
+      run(card, [{ p: a, s: .45, r: -8, t: 0, o: .5 }, { p: mid(a, b, 20), s: 1.3, t: .5 }, { p: b, s: 1, t: 1 }], 520, delay, () => { e.style.visibility = ''; ring(b) });
+      return 560 + delay;
+    }
+    // 場のカードをまとめて流す
+    function sweep({ cards, at: w, text }) {
+      if (!live()) return 0; css(); const b = at(w), n = cards.length, st = Math.min(34, 130 / n); label(text, b.cy - 70, 900);
+      cards.forEach((h, i) => { const p = { cx: b.cx + (i - (n - 1) / 2) * st, cy: b.cy }; run(h, [{ p, t: 0 }, { p, t: .3 }, { p: { cx: innerWidth + 90, cy: p.cy - 20 }, r: 25, o: 0, t: 1 }], 700, i * 40) }); return 740;
+    }
+    const seat = (pid, me, hand = '#myHand') => pid === me ? el(hand) : (() => { const s = document.querySelector(`[data-pid="${window.CSS.escape(pid || '')}"]`); return s && (s.querySelector('.av') || s) })();
+    return { draw, play, move, into, sweep, seat, at, label };
+  })();
+  // 人間が全員抜けて CPU だけが残ったら、その先を一気に計算して結果まで進める
+  let skipBad = '';
+  function skipAhead(st, { norm, step, done, limit = 3000 }) {
+    const tag = st.gid + ':' + (st.seq | 0); if (skipBad === tag) return null;
+    try {
+      const s = norm(JSON.parse(JSON.stringify(st))); let n = 0;
+      while (!done(s) && n++ < limit) if (!step(s)) break;
+      if (done(s)) { s.skip = Math.random().toString(36).slice(2, 10); return s }
+    } catch (e) { console.error(e) }
+    skipBad = tag; return null;
+  }
   let liveNow = '';
   function live(gid) { if (!gid || liveNow === gid) return; liveNow = gid; gidAdd('mk_live', gid) }
   async function award(gameId, won, gain = won ? 2 : 0, gs = {}) {
@@ -898,6 +988,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n73', d: '2026/12/24', t: 'カードの動きがわかりやすくなりました', b: '山札から引くとき、カードを出す・捨てるときに、カードが飛ぶ演出が全ゲームに入りました。だれが何をしたかも表示されます。人間が全員抜けてCPUだけになったら、結果まで自動でスキップします。ラブレターの「あなたの番！」が2回出るのも直しました。' },
     { id: 'n71', d: '2026/12/24', t: 'シーズン2「常闇の城」開幕！', b: 'ダークな新ガチャが登場。全30種類、レジェンドは2種類！帽子・服・背中・ペット・プレート・プレイマット・カードの裏面まで入っています。ぜんぶ集めると二つ名「深淵歩き」とガチャ券5枚。開幕記念のガチャ券30枚をプレゼントボックスに届けました。' },
     { id: 'n70', d: '2026/12/24', t: 'フレンドのアバターが見られるようになりました', b: 'プロフィールの「盟友（フレンド）」で名前を押すと、フレンドのアバターを大きく表示して、指で回して見られます。二つ名・ゴブレット・戦績・いまの着せかえも確認できます。' },
     { id: 'n69', d: '2026/12/24', t: '演出の順番とテンポを改善', b: '1手ずつ、2秒くらいの間をあけて進むようになりました。カードの勝負結果を見せてから、盤面と結果発表が変わります。ラブレターでは、最後のラウンドの勝利ボーナスと1位のごほうびが重なってもらえていたので、最後は順位のごほうびだけになりました。' },
@@ -1725,7 +1816,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '72', openFriend, live, pacer, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '73', openFriend, live, pacer, cardFx, skipAhead, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

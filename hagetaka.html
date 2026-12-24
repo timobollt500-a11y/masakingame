@@ -33,6 +33,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .st small{white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
+#pot .tc{animation:potflip .55s ease-out}@keyframes potflip{0%{transform:translateY(-60px) scale(1.2,1.2) rotateY(90deg);opacity:.3}100%{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#pot .tc{animation:none}}
 </style>
 </head>
 
@@ -113,7 +114,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">2〜6人。15回勝負して、得点がいちばん多い人の勝ち。ゴブレットは1位5個・2位3個・3位2個・4位以下1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -348,7 +349,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -456,15 +457,22 @@ function connect(code){
 
 
 // ---- effects ----
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
+ // 手札から1枚出した（ほかの人の数字は、めくるまで裏のまま）
+ if(pv&&pv.gid===st.gid&&pv.phase==='play'){const rv=st.last&&st.last.id!==(pv.last&&pv.last.id),src=rv?st.last.plays:st.picks,L=st.players.filter(p=>src[p.id]!==undefined&&pv.picks[p.id]===undefined);
+  if(L.length){const F=L.map(p=>[p.id,CF.at(p.id===me&&document.querySelector(`#myHand .hc[data-v="${src[me]}"]`)||seatOf(p.id))]),go=()=>{F.forEach(([id,from],i)=>CF.move({card:id===me?tc('n'+src[me],'',colOf(st,me)):BACK,from,to:'#pot',delay:i*90,s1:.8}));CF.label(F.some(x=>x[0]===me)?'カードを出した！':`${nm(st,F[0][0])}${F.length>1?'たち':''}がカードを出した`,CF.at('#pot').cy-70,950);return 680+F.length*90};
+   if(rv)fx({run:go});else if(!fxBusy)go()}}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
   if(e.t==='deal')fx({cap:'15回勝負！',who:'手札は1〜15',cls:'turn',ms:1200});
   else if(e.t==='reveal'&&st.last){const L=st.last,cnt={};Object.values(L.plays).forEach(v=>cnt[v]=(cnt[v]||0)+1);
    const html=`<div class="rv">${st.players.map(p=>{const v=L.plays[p.id];return `<div class="${p.id===L.winner?'w':cnt[v]>1?'x':''}">${tc('n'+v,'',colOf(st,p.id))}<span>${esc(p.name)}</span></div>`}).join('')}</div>`;
    fx({html,who:`${C[pkey(L.top)].n}${L.pot.length>1?`（合計 ${sgn(L.sum)}）`:''}`,cap:L.winner?`${nm(st,L.winner)} ${L.sum>0?'ゲット！':'が引き取った…'}`:'打ち消し合い！ 持ち越し',cls:L.winner?(L.sum>0?'boom':'stamp'):'stamp',sparks:!!L.winner&&L.sum>0,ms:2300});
+   if(L.winner)fx({run:()=>{const h=document.querySelector('#pot');if(h)[...h.children].forEach(x=>x.style.visibility='hidden');let t=0;L.pot.forEach((v,i)=>{t=CF.move({card:tc(pkey(v)),from:'#pot',to:seatOf(L.winner),delay:i*120,s0:1,s1:.5})});return t}});
    if(L.winner)react(L.winner,L.sum>0?'r-hop':'r-boom',1200);
    sel=null;
   }
@@ -478,11 +486,11 @@ function detect(){
   (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
 }
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';render();return}
- fxBusy=true;f.className='fx '+(o.cls||'');
+ fxBusy=true;if(o.run){f.hidden=true;let t=0;try{t=o.run()}catch(e){console.error(e)}setTimeout(nextFx,typeof t==='number'?t:(o.ms||0));return}f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#ffd98a','#c0602a','#fff6e2','#7a9a4a'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
  f.querySelector('.fxwho').textContent=o.who||'';f.querySelector('.fxcap').textContent=o.cap||'';
@@ -534,7 +542,7 @@ function renderGame(){
   const [x,y]=seatXY(k,others.length),done=st.picks[p.id]!==undefined,win=st.phase==='over'&&st.winners.includes(p.id);
   const lv=L?L.plays[p.id]:undefined;
   const note=live?(done?'出した':(!p.cpu&&presAt&&!online.has(p.id)?'オフライン':'考え中')):'';
-  return `<div class="st ${win?'win':''}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="sc${p.score<0?' neg':''}">${p.score}</span></span><b style="color:${colOf(st,p.id)};filter:brightness(1.6)">${Orige.plate(p.av,p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk ${L.winner===p.id?'w':cnt[lv]>1?'x':''}" title="前の回に出した数字">${lv}</span>`:''}</div>`;
+  return `<div class="st ${win?'win':''}" data-pid="${esc(p.id)}" style="left:clamp(44px,${x}%,calc(100% - 44px));top:${y}%"><span class="av avs${rcls(p.id)}${win?' r-win':''}">${avS(p.av,42,p.name)}<span class="sc${p.score<0?' neg':''}">${p.score}</span></span><b style="color:${colOf(st,p.id)};filter:brightness(1.6)">${Orige.plate(p.av,p.name)}</b><small>${p.cpu?'<em>CPU</em> ':''}${esc(note)}</small>${live&&done?'<span class="pk hid"></span>':lv!==undefined?`<span class="pk ${L.winner===p.id?'w':cnt[lv]>1?'x':''}" title="前の回に出した数字">${lv}</span>`:''}</div>`;
  }).join(''));
  let tx='';
  if(st.phase==='over')tx=`${esc(st.winners.map(id=>nm(st,id)).join('・'))} の勝ち！`;
@@ -779,7 +787,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hg_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

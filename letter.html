@@ -121,7 +121,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜4人。好意のしるし（♥）を先に集めた人の勝ち。ラウンドに勝つたびにゴブレット、最後の順位で1位5個・2位3個・3位2個・4位1個。CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全16枚）</h2>
@@ -354,7 +354,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -442,7 +442,7 @@ function beginTurn(st){const p=st.players[st.turn];p.prot=false;st.drawn=false;i
 function drawCard(st,who){
  if(!st||st.phase!=='play'||st.wait||st.drawn)return null;const p=st.players[st.turn];if(p&&!p.cpu&&holding(st))return null;if(!p||p.id!==who||p.out)return null;
  st.drawn=true;if(st.deck.length)p.hand.push(st.deck.shift());
- if(minBust(p.hand)){const sum=p.hand.reduce((a,k)=>a+C[k].v,0);eliminate(st,p);log(st,`${p.name} は大臣と合わせて${sum}…脱落！`);ev(st,{t:'bust',by:p.id,sum});finish(st)}
+ if(minBust(p.hand)){const sum=p.hand.reduce((a,k)=>a+C[k].v,0);eliminate(st,p);log(st,`${p.name} は大臣と合わせて${sum}…脱落！`);{const q=st.ev;ev(st,{t:'bust',by:p.id,sum,prev:q?{...q,prev:q.prev?{...q.prev,prev:null}:null}:null})};finish(st)}
  return st}
 function eliminate(st,p){p.out=true;p.played.push(...p.hand);p.hand=[];p.prot=false}
 function finish(st){
@@ -503,7 +503,7 @@ function norm(v){
  for(const k of ['players','deck','faceUp','log','winners'])st[k]=A(st[k]);
  st.players.forEach(p=>{p.hand=A(p.hand);p.played=A(p.played);p.out=!!p.out;p.prot=!!p.prot;p.cpu=!!p.cpu;p.tokens=p.tokens|0});
  if(st.result){st.result.winners=A(st.result.winners);st.result.hands=A(st.result.hands).map(A)}
- if(st.ev&&st.ev.cards)st.ev.cards=A(st.ev.cards);
+ for(let e=st.ev;e;e=e.prev)if(e.cards)e.cards=A(e.cards);
  for(const k of ['ev','peek','wait','result','winner','aside'])if(st[k]===undefined)st[k]=null;
  return st;
 }
@@ -546,21 +546,35 @@ function capOf(st,e){
  }
 }
 const whenIdle=f=>{if(fxBusy||fxQ.length)setTimeout(()=>whenIdle(f),200);else f()};
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
- const e=st.ev;
- if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
+ const skipped=!!st.skip&&st.skip!==seenSkip;
+ if(st.skip&&st.skip!==seenSkip){seenSkip=st.skip;if(!init)fx({who:'CPUだけになったので',cap:'結果までスキップ！',cls:'stamp',ms:1400})}
+ // 1回の更新に、出す→次の人が引いて脱落、が重なることがあるので、順番に見せる
+ const evs=[];for(let e=st.ev;e&&e.id!==seenEv;e=e.prev)evs.unshift(e);
+ const same=pv&&pv.gid===st.gid&&pv.round===st.round;
+ if(evs.length)seenEv=st.ev.id;
+ if(!init)for(const e of evs){
   if(e.t==='deal')fx({cap:`ラウンド ${e.round}`,who:'カードを配ります',cls:'turn',ms:2200});
-  else if(e.t==='bust'){fx({who:nm(st,e.by),card:'minister',cap:`合計${e.sum}…大臣で脱落！`,cls:'boom',ms:2300});react(e.by,'r-boom',1400)}
+  else if(e.t==='bust'){if(!(same&&pv.turn===st.players.findIndex(p=>p.id===e.by)&&pv.drawn))fx({run:()=>CF.draw({to:seatOf(e.by),back:BACK,mine:e.by===me,face:e.by===me?tc('minister'):'',text:`${who1(st,e.by)}が1枚引いた`})});fx({who:nm(st,e.by),card:'minister',cap:`合計${e.sum}…大臣で脱落！`,cls:'boom',ms:2300});react(e.by,'r-boom',1400)}
   else if(e.t==='play'){
+   {const pm=same&&P(pv,e.by),ix=e.by===me&&pm?pm.hand.indexOf(e.card):-1,from=CF.at(ix>=0&&document.querySelectorAll('#myHand .hc')[ix]||seatOf(e.by));fx({run:()=>CF.play({cards:tc(e.card),from,to:'#table .discbtn',text:`${who1(st,e.by)}が「${C[e.card].n}」を出した`})})}
    fx({who:nm(st,e.by),card:e.card,cap:capOf(st,e),ms:2100});react(e.by,'r-hop',900);
    if(e.card==='soldier'&&!e.none){fx({cap:e.hit?`当たり！ ${nm(st,e.target)} 脱落`:'はずれ…',cls:e.hit?'boom':'stamp',sparks:e.hit,ms:1800});if(e.hit)react(e.target,'r-boom',1400)}
    if(e.card==='knight'&&!e.none){const mine=e.by===me||e.target===me;
     fx({html:mine?`<div class="vs">${tc(e.cards[0],'lg')}${tc(e.cards[1],'lg')}</div>`:'',who:mine?`${nm(st,e.by)}　vs　${nm(st,e.target)}`:'',cap:e.lose?`${nm(st,e.lose)} 脱落`:'引き分け',cls:e.lose?'boom':'stamp',ms:mine?2900:2200});if(e.lose)react(e.lose,'r-boom',1400)}
    if(e.card==='general'&&!e.none&&(e.by===me||e.target===me))fx({cap:'手札が入れかわった！',cls:'stamp',ms:1500});
+   if(e.card==='general'&&!e.none)fx({run:()=>{CF.move({card:BACK,from:seatOf(e.by),to:seatOf(e.target)});return CF.move({card:BACK,from:seatOf(e.target),to:seatOf(e.by)})}});
+   if(e.card==='wizard'&&e.disc&&e.target){fx({run:()=>CF.play({cards:tc(e.disc),from:seatOf(e.target),to:'#table .discbtn',text:`${who1(st,e.target)}が「${C[e.disc].n}」を捨てた`})});
+    if(e.disc!=='princess')fx({run:()=>CF.draw({to:seatOf(e.target),back:BACK,mine:e.target===me,face:e.target===me&&P(st,me).hand[0]?tc(P(st,me).hand[0]):'',text:`${who1(st,e.target)}が1枚引き直した`})})}
+   if(e.card==='chan'&&!skipped)fx({run:()=>CF.draw({to:seatOf(e.by),back:BACK,n:2,mine:e.by===me,face:e.by===me?P(st,me).hand.slice(-2).map(k=>tc(k)):'',text:`${who1(st,e.by)}が山札から引いた`})});
   }
- }}
+ }
+ // 山札から1枚引いた（手番のはじめ）
+ {const c=st.players[st.turn];if(!init&&!skipped&&st.phase==='play'&&st.drawn&&c&&!c.out&&!st.wait&&!(same&&pv.turn===st.turn&&pv.drawn)&&c.hand.length>1)fx({run:()=>CF.draw({to:seatOf(c.id),back:BACK,mine:c.id===me,face:c.id===me?tc(c.hand[c.hand.length-1]):'',text:`${who1(st,c.id)}が1枚引いた`})})}
  const r=st.result;
  if(r&&r.id!==seenRes){seenRes=r.id;if(!init){fx({cap:`ラウンド${r.round} 終了`,who:r.winners.map(id=>nm(st,id)).join('・')+' の勝ち',cls:st.phase==='over'?'stamp':'turn',ms:2600});resAt=Date.now();setTimeout(render,3200);
   const g=Math.max(1,Math.min(3,(st.opts&&st.opts.gob)|0||1));if(st.phase!=='over'&&r.winners.includes(me)&&P(st,me)&&!P(st,me).cpu)Orige.award(st.gid+'r'+r.round,false,g,{bonus:1,cap:3}).then(x=>{if(x.counted)whenIdle(()=>Orige.gobToast(Math.max(0,x.goblets-g),x.goblets,`ラウンド勝利！ ゴブレット+${g}`))}).catch(()=>{})}}
@@ -572,14 +586,14 @@ function detect(){
   const wp=P(st,st.winner);
   (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin:!!(wp&&wp.cpu)})).then(r=>{if(!r.counted)return;if(gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'1位！ ゴブレットを獲得しました':`${rk}位！ ゴブレットを${gain}個獲得しました`)}).catch(()=>{});
  }
- const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid+':'+st.round+':'+st.deck.length:'';
+ const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid+':'+st.round:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&ck&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:1300})}
 }
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;fxEnd=Date.now();f.hidden=true;f.className='fx';render();setTimeout(render,450);return}
- fxBusy=true;f.className='fx '+(o.cls||'');
+ fxBusy=true;if(o.run){f.hidden=true;let t=0;try{t=o.run()}catch(e){console.error(e)}setTimeout(nextFx,typeof t==='number'?t:(o.ms||0));return}f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#ff9ab0','#c4304f','#fff3e6','#f3d9a4'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
  f.querySelector('.fxwho').textContent=o.who||'';f.querySelector('.fxcap').textContent=o.cap||'';
@@ -637,7 +651,7 @@ function renderGame(){
  else if(st.phase==='round')tx=`ラウンド${st.round} 終了`;
  else if(holding(st))tx=st.peek.pid===me?'確認したら「わかった」を押してね':`${esc(nm(st,st.peek.pid))} が手札を確認中…`;
  else if(st.wait?.type==='chan')tx=st.wait.from===me?'残す1枚を選んでね':`${esc(nm(st,st.wait.from))} が宰相で選び中…`;
- else if(cur?.id===me)tx=st.drawn===false?'あなたの番！ 山札をタップして引いてね':'あなたの番！ 1枚出してね';
+ else if(cur?.id===me)tx=st.drawn===false?'あなたの番！ 山札をタップして引いてね':'出すカードを1枚えらんでね';
  else tx=`${esc(cur?.name)} の番`;
  const te=$('#turn');te.innerHTML=`<small style="display:block;font-size:13px;opacity:.75">ラウンド${st.round}</small>${tx}`;te.classList.toggle('mine',cur?.id===me&&live);
  $('#dcount').textContent=st.deck.length;
@@ -823,6 +837,14 @@ function botChoose(st,bot){
  }
  return res;
 }
+const onlyCpu=st=>st.phase==='play'&&!holding(st)&&st.players.some(p=>!p.cpu)&&alive(st).length>1&&alive(st).every(p=>p.cpu);
+function ffStep(st){
+ remember(st);const w=st.wait;
+ if(w){const b=P(st,w.from);let bi=0;b.hand.forEach((k,i)=>{if(C[k].v>C[b.hand[bi]].v)bi=i});return chanKeep(st,b.id,bi)}
+ const cur=st.players[st.turn];if(st.drawn===false)return drawCard(st,cur.id);
+ const c=botChoose(st,cur);return playCard(st,cur.id,c.i,cur.hand[c.i],c.target||null,c.guess||null);
+}
+const goSkip=st=>{const seq=st.seq|0,r=Orige.skipAhead(st,{norm,step:ffStep,done:s=>s.phase!=='play'});if(!r)return false;act(s=>s&&s.gid===st.gid&&(s.seq|0)===seq?r:null);return true};
 setInterval(()=>{
  const st=S;if(!st||busy||driverId(st)!==me||pace.pending()||fxBusy)return;
  // CPUは少し考えてから動く（1.8〜2.8秒）
@@ -830,6 +852,7 @@ setInterval(()=>{
  remember(st);
  if(st.phase==='round'){if(Date.now()-lastChange>20000)act(s=>nextRound(s));return}
  if(st.phase!=='play')return;
+ if(onlyCpu(st)&&goSkip(st))return;
  const w=st.wait;
  if(w){const bp=P(st,w.from);if(!bp?.cpu)return;
   let bi=0;bp.hand.forEach((k,i)=>{if(C[k].v>C[bp.hand[bi]].v)bi=i});act(s=>chanKeep(s,bp.id,bi));return}
@@ -994,7 +1017,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('ll_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

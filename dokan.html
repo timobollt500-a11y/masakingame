@@ -142,7 +142,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box" id="artBox" hidden>
       <h2 style="font-size:22px">カードの絵を撮って変える</h2>
@@ -320,7 +320,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -450,10 +450,9 @@ function startGame(st){
  ev(st,{t:'deal'});
  log(st,`ゲーム開始！ こねこばくはつは${n-1}枚。${st.players[st.turn].name} からスタート`);
 }
-function resolve(pid){
- return act(st=>{
-  const q=st?.pending;if(!q||q.id!==pid||now()<q.deadline-300)return null;
-  st.pending=null;
+function resolve(pid){return act(st=>{const q=st?.pending;return !q||q.id!==pid||now()<q.deadline-300?null:applyPending(st)})}
+function applyPending(st){
+  const q=st.pending;st.pending=null;
   if(q.nopes%2){if(q.kind!=='future'&&st.players[st.turn]?.id===q.by)st.used=Math.max(0,(st.used|0)-1);log(st,`「${T[q.cards[0]].n}」は無効になった（${nm(st,q.by)} はもう一度カードを使える）`);return st}
   const a=nm(st,q.by),tp=q.target?P(st,q.target):null,me2=P(st,q.by);
   if(q.kind==='attack'){st.turn=nextIdx(st,st.turn);st.turnsLeft=2;st.used=0;log(st,`アタック！ ${st.players[st.turn].name} は2ターン連続`)}
@@ -464,7 +463,6 @@ function resolve(pid){
   else if(q.kind==='pair'){if(tp&&!tp.out&&tp.hand.length){shuf(tp.hand);st.wait={type:'steal',from:q.by,victim:tp.id}}else log(st,'うばえるカードがなかった')}
   else if(q.kind==='triple'&&tp){const i=tp.hand.indexOf(q.named);if(i>=0){tp.hand.splice(i,1);me2.hand.push(q.named);log(st,`${a} は ${tp.name} から「${T[q.named].n}」をゲット！`);ev(st,{t:'move',from:tp.id,to:q.by,card:q.named})}else log(st,`${tp.name} は「${T[q.named].n}」を持っていなかった`)}
   return st;
- });
 }
 
 // ---- Firebase: every change runs as a transaction so two phones never overwrite each other ----
@@ -540,9 +538,14 @@ function capOf(st,q){
  if(q.kind==='favor')return `いいね → ${tn}`;
  return T[q.kind].n+'！';
 }
+const srcOf=(pv,pid,k)=>{const m=pid===me&&pv&&P(pv,me),i=m?m.hand.indexOf(k):-1;return i>=0?document.querySelector(`#hand .hc[data-i='${i}']`):null};
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me,'#hand'),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
+ const skipped=!!st.skip&&st.skip!==seenSkip;
+ if(st.skip&&st.skip!==seenSkip){seenSkip=st.skip;if(!init)fx({who:'CPUだけになったので',cap:'結果までスキップ！',cls:'stamp',ms:1400})}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
   if(e.t==='deal'){fx({run:()=>{const ids=st.players.map(p=>p.id);ids.forEach((id,i)=>{for(let k=0;k<3;k++)fly(BACK,rectOf('deck'),rectOf(id),{dur:420,delay:(k*ids.length+i)*90,s0:.7,s1:.45})})},ms:900});fx({cap:'ゲーム開始！',cls:'turn',ms:1100})}
@@ -553,17 +556,17 @@ function detect(){
  const q=st.pending;
  if(q&&q.id!==seenPend){seenPend=q.id;seenNopes=q.nopes||0;if(!init){
   discHold++;
-  fx({run:()=>{const a=fly(tc(q.cards[0]),rectOf(q.by),rectOf('disc'),{dur:520,s0:.6,s1:.9});if(a)a.onfinish=()=>{a.effect.target.remove();landDisc()};else landDisc()},ms:420});
+  {const from=CF.at(srcOf(pv,q.by,q.cards[0])||rectOf(q.by));fx({run:()=>CF.play({cards:q.cards.map(k=>tc(k,'md')),from,to:'#disc',text:`${who1(st,q.by)}が${q.cards.length>1?q.cards.length+'枚組':'「'+T[q.cards[0]].n+'」'}を出した`,land:landDisc})})}
   fx({who:nm(st,q.by),card:q.cards[0],cap:capOf(st,q),ms:1300});react(q.by,'r-hop',900);
  }}
  else if(q&&(q.nopes||0)>seenNopes){seenNopes=q.nopes;if(!init){
   discHold++;
-  fx({run:()=>{const a=fly(tc('nope'),rectOf(q.nopeBy),rectOf('disc'),{dur:420,s0:.6,s1:.9});if(a)a.onfinish=()=>{a.effect.target.remove();landDisc()};else landDisc()},ms:300});
+  {const from=CF.at(srcOf(pv,q.nopeBy,'nope')||rectOf(q.nopeBy));fx({run:()=>CF.play({cards:tc('nope','md'),from,to:'#disc',land:landDisc})})}
   fx({who:nm(st,q.nopeBy),card:'nope',cap:'ダメ！',cls:'stamp',ms:1200});react(q.nopeBy,'r-stamp',1100);
  }}
  const d=st.drawn;
  if(d&&d.id!==seenDrawn){seenDrawn=d.id;if(!init){
-  fx({run:()=>fly(BACK,rectOf('deck'),rectOf(d.pid),{dur:450,s0:.9,s1:d.pid===me?1:.5}),ms:d.card==='bomb'?450:200});
+  fx({run:()=>{const t=CF.draw({to:rectOf(d.pid)||'#deck',back:BACK,mine:d.pid===me,hide:d.pid===me&&d.card!=='bomb'?'#hand .hc.new':'',text:`${who1(st,d.pid)}が1枚引いた`});return d.pid===me?Math.min(t,620):t}});
   if(d.card==='bomb'){const out=P(st,d.pid)?.out;fx({who:nm(st,d.pid),card:'bomb',cap:out?'こねこばくはつ！ 脱落…':'こねこばくはつ！…でも 爆弾処理成功',cls:out?'boom':'shake',sparks:true,ms:2000});react(d.pid,out?'r-boom':'r-shake',out?1400:1600);if(!out)setTimeout(()=>react(d.pid,'r-phew',1000),1700)}
   else if(d.pid===me)fx({who:'ドロー',card:d.card,cap:T[d.card].n+' を引いた',cls:'draw',ms:1000});
  }}
@@ -576,12 +579,12 @@ function detect(){
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me)fx({cap:'あなたの番！',cls:'turn',ms:1000})}
 }
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;discHold=0;f.hidden=true;f.className='fx';if(S&&S.phase!=='lobby')renderDisc(false);return}
  fxBusy=true;
- if(o.run){f.hidden=true;try{o.run()}catch(e){}setTimeout(nextFx,calm.matches?0:o.ms);return}
+ if(o.run){f.hidden=true;let t=0;try{t=o.run()}catch(e){console.error(e)}setTimeout(nextFx,typeof t==='number'?t:calm.matches?0:o.ms);return}
  f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#ffcf3f','#e8343b','#fff3d6','#ff8a3d'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
@@ -930,7 +933,8 @@ setInterval(()=>{
 // ---- CPU brain, run by the first human's phone ----
 const botPlays={},botTried=new Set();
 const sameIdx=(h,t,k)=>h.map((x,i)=>x===t?i:-1).filter(i=>i>=0).slice(0,k);
-function botTurn(st,bot){
+const botTurn=(st,bot)=>act(botPlan(st,bot));
+function botPlan(st,bot){
  const h=bot.hand,key=st.gid+':'+st.turn+':'+st.turnsLeft+':'+st.deck.length,plays=botPlays[key]||0;
  const opps=st.players.filter(p=>p.id!==bot.id&&!p.out&&p.hand.length);
  const bombs=Math.max(0,alive(st).length-1),danger=st.deck.length?bombs/st.deck.length:1,safe=h.includes('defuse');
@@ -946,14 +950,26 @@ function botTurn(st,bot){
   if(!c&&opps.length&&h.includes('favor')&&Math.random()<0.2)c={k:1,t:'favor'};
  }
  if(c&&usedUp(st,c.t))c=null;
- if(!c)return act(s=>drawFor(s,bot.id));
+ if(!c)return s=>drawFor(s,bot.id);
  botPlays[key]=plays+1;
  const idxs=sameIdx(h,c.t,c.k),types=idxs.map(i=>h[i]);
  const tg=(c.t==='favor'||c.k>1)?opps[Math.floor(Math.random()*opps.length)].id:null;
- return act(s=>playCards(s,bot.id,idxs,types,tg,c.k===3?'defuse':null));
+ return s=>playCards(s,bot.id,idxs,types,tg,c.k===3?'defuse':null);
 }
+const onlyCpu=st=>st.phase==='play'&&st.players.some(p=>!p.cpu)&&alive(st).length>1&&alive(st).every(p=>p.cpu);
+function ffStep(st){
+ if(st.pending)return applyPending(st);
+ const w=st.wait;
+ if(w){const b=P(st,w.from);
+  if(w.type==='defuse')return placeBomb(st,b.id,Math.floor(Math.random()*(st.deck.length+1)));
+  if(w.type==='steal')return takeFor(st,b.id,0);
+  const i=Math.floor(Math.random()*b.hand.length);return giveFor(st,b.id,i,b.hand[i])}
+ const cur=st.players[st.turn];return botPlan(st,cur)(st);
+}
+const goSkip=st=>{const seq=st.seq|0,r=Orige.skipAhead(st,{norm,step:ffStep,done:s=>s.phase!=='play'});if(!r)return false;act(s=>s&&s.gid===st.gid&&(s.seq|0)===seq?r:null);return true};
 setInterval(()=>{
  const st=S;if(!st||st.phase!=='play'||busy||driverId(st)!==me||fxBusy||Date.now()-lastChange<2000)return;
+ if(onlyCpu(st)&&goSkip(st))return;
  const w=st.wait;
  if(w){const bp=P(st,w.from);if(!bp?.cpu)return;
   if(w.type==='defuse'){const v=Math.random()<0.5?0:Math.floor(Math.random()*(st.deck.length+1));act(s=>placeBomb(s,bp.id,v))}
@@ -1025,7 +1041,7 @@ function renderCards(){
  applyBack();
 }
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();

@@ -124,7 +124,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">3〜8人。勝った人（犯人側なら、たくらみ仲間も）にゴブレット5個、ほかの人にも1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 72</p>
+      <p class="hint" style="text-align:end" id="dver">ver 73</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全32枚）</h2>
@@ -343,7 +343,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=72"></script><script src="common.js?v=72"></script>
+<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -518,16 +518,22 @@ function capOf(st,e){
   default:return C[e.card].n;
  }
 }
+const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
+let prevS=null,seenSkip='';
 function detect(){
- const st=S,init=!primed;primed=true;
+ const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
+ const skipped=!!st.skip&&st.skip!==seenSkip;
+ if(st.skip&&st.skip!==seenSkip){seenSkip=st.skip;if(!init)fx({who:'CPUだけになったので',cap:'結果までスキップ！',cls:'stamp',ms:1400})}
  const e=st.ev;
  if(e&&e.id!==seenEv){seenEv=e.id;if(!init){
   if(e.t==='deal')fx({cap:'事件発生',who:'カードを4枚ずつ配ります',cls:'turn',ms:1300});
-  else if(e.t==='swap'){if(e.ids.includes(me))fx({cap:e.type==='trade'?'取り引き成立':'カードが回った',cls:'stamp',ms:900})}
+  else if(e.t==='swap'){if(!skipped)fx({run:()=>{const r=e.ids;r.forEach((id,j)=>CF.move({card:BACK,from:seatOf(id),to:seatOf(r[(j+1)%r.length])}));CF.label(e.type==='trade'?'カードを交換':'左どなりへ1枚ずつ',innerHeight*.4,900);return 700}});if(e.ids.includes(me))fx({cap:e.type==='trade'?'取り引き成立':'カードが回った',cls:'stamp',ms:900})}
   else if(e.t==='play'){
+   {const pm=pv&&P(pv,e.by),ix=e.by===me&&pm?pm.hand.indexOf(e.card):-1,from=CF.at(ix>=0&&document.querySelectorAll('#myHand .hc')[ix]||seatOf(e.by));fx({run:()=>CF.play({cards:tc(e.card,'md'),from,to:'#disc',text:`${who1(st,e.by)}が「${C[e.card].n}」を出した`})})}
    fx({who:nm(st,e.by),card:e.card,cap:capOf(st,e),cls:e.card==='culprit'?'boom':'',sparks:e.card==='culprit',ms:1500});react(e.by,'r-hop',900);
    if(e.card==='det'&&e.target){fx({cap:e.ans?'「…私が犯人です」':'「犯人じゃないよ」',who:nm(st,e.target),cls:e.ans?'boom':'stamp',sparks:e.ans,ms:1500});if(e.ans)react(e.target,'r-boom',1400)}
+   if(e.card==='rumor'&&!skipped)fx({run:()=>{const r=(pv||st).players.filter(p=>p.hand.length-(p.id===e.by&&pv?1:0)>0).map(p=>p.id);if(r.length<2)return 0;r.forEach((id,j)=>CF.move({card:BACK,from:seatOf(id),to:seatOf(r[(j+1)%r.length])}));return 700}});
    if(e.card==='dog'&&e.target&&e.show){fx({who:`${nm(st,e.target)} の手札から`,card:e.show,cap:e.show==='culprit'?'犯人をくわえてきた！':'ちがった…',cls:e.show==='culprit'?'boom':'stamp',sparks:e.show==='culprit',ms:1700})}
   }
  }}
@@ -539,11 +545,11 @@ function detect(){
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid+':'+st.discard.length:'';
  if(ck!==seenTurn){seenTurn=ck;if(!init&&ck&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:900})}
 }
-function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
+function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>12)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
  if(!o){fxBusy=false;f.hidden=true;f.className='fx';render();return}
- fxBusy=true;f.className='fx '+(o.cls||'');
+ fxBusy=true;if(o.run){f.hidden=true;let t=0;try{t=o.run()}catch(e){console.error(e)}setTimeout(nextFx,typeof t==='number'?t:(o.ms||0));return}f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#f3e3a4','#8a1f33','#f1eeff','#c9bcff'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
  f.querySelector('.fxwho').textContent=o.who||'';f.querySelector('.fxcap').textContent=o.cap||'';
@@ -746,10 +752,18 @@ function botPick(st,bot){
  let bi=0;h.forEach((k,i)=>{if(order.indexOf(k)<order.indexOf(h[bi]))bi=i});
  return Math.random()<.8?bi:Math.floor(Math.random()*h.length);
 }
+const onlyCpu=st=>st.phase==='play'&&st.players.some(p=>!p.cpu)&&st.players.some(p=>p.hand.length)&&st.players.every(p=>p.cpu||!p.hand.length);
+function ffStep(st){
+ learn(st);const w=st.wait;
+ if(w){const id=w.ids.find(id=>w.picks[id]===undefined);return id?pickFor(st,id,botPick(st,P(st,id))):null}
+ const cur=st.players[st.turn];if(!cur.hand.length)return null;const c=botChoose(st,cur);return c?playCard(st,cur.id,c.i,cur.hand[c.i],c.target||null):null;
+}
+const goSkip=st=>{const seq=st.seq|0,r=Orige.skipAhead(st,{norm,step:ffStep,done:s=>s.phase!=='play'});if(!r)return false;act(s=>s&&s.gid===st.gid&&(s.seq|0)===seq?r:null);return true};
 setInterval(()=>{
  const st=S;if(!st||busy||driverId(st)!==me||pace.pending()||fxBusy||Date.now()-lastChange<1000)return;
  learn(st);
  if(st.phase!=='play')return;
+ if(onlyCpu(st)&&goSkip(st))return;
  const w=st.wait;
  if(w){
   const id=w.ids.find(id=>w.picks[id]===undefined&&(P(st,id)?.cpu||now()>w.deadline));
@@ -916,7 +930,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='72')$('#dver').textContent='ver 72（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hn_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
