@@ -142,7 +142,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">CPUは最初に参加した人のスマホが動かします。その人がページを閉じるとCPUは止まります。いない人は名前の「×」で外せます（外された人も、もう一度参加できます）。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 69</p>
+      <p class="hint" style="text-align:end" id="dver">ver 70</p>
     </div>
     <div class="box" id="artBox" hidden>
       <h2 style="font-size:22px">カードの絵を撮って変える</h2>
@@ -320,7 +320,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=69"></script><script src="common.js?v=69"></script>
+<script src="avatar3d.js?v=70"></script><script src="common.js?v=70"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1025,7 +1025,7 @@ function renderCards(){
  applyBack();
 }
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='69')$('#dver').textContent='ver 69（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='70')$('#dver').textContent='ver 70（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#name').value=Orige.getName();
 $('#room').value=LS.get('dk_room','main');
 renderLobby();

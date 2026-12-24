@@ -777,13 +777,37 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       for (const id of ids) if (!subs2[id]) {
         data[id] = { name: '…', avatar: DEF_AV, title: 'novice', goblets: 0, online: false };
         const u = db.ref('users/' + id), o = db.ref('online/' + id);
-        u.on('value', x => { const v = x.val() || {}; const g = v.goblets | 0, ow = v.owned || {}; data[id] = { ...data[id], name: String(v.name || '？').slice(0, 12), avatar: clampAv(v.avatar, ow), title: ownTitle(ow, v.title), goblets: g }; emit() });
+        u.on('value', x => { const v = x.val() || {}; const g = v.goblets | 0, ow = v.owned || {}; data[id] = { ...data[id], name: String(v.name || '？').slice(0, 12), avatar: clampAv(v.avatar, ow), title: ownTitle(ow, v.title), goblets: g, wins: v.wins | 0, games: v.games | 0, petxp: (v.petxp && typeof v.petxp === 'object') ? v.petxp : {}, ach: ACHS.filter(a => v.ach && v.ach[a.id]).length, items: Object.keys(ow).length }; emit() });
         o.on('value', x => { data[id] = { ...data[id], online: !!x.val() }; emit() });
         subs2[id] = () => { u.off(); o.off() };
       }
       emit();
     });
     return () => { ref.off(); Object.values(subs2).forEach(f => f()) };
+  }
+  // フレンドのプロフィール：アバターを大きく出して、指で回して見られる
+  function openFriend(getF) {
+    const f0 = getF(); if (!f0) return; boxCss();
+    putCss('fpCss', `.fpv .bx{width:min(420px,100%)}.fpv .ls{padding:0 14px 6px}.fpv .stage{position:relative;display:grid;place-items:center;margin:0 -14px;min-height:276px;padding-bottom:22px;background:radial-gradient(ellipse at 50% 46%,#3a3048,#1a161f 70%);touch-action:pan-y}.fpv .hintr{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;color:#a99c86;pointer-events:none}
+.fpv .id{text-align:center;padding:12px 0 4px}.fpv .id small{display:block;color:#c9a45c;font-family:"Shippori Mincho B1",serif;font-size:14px}.fpv .id b{display:inline-block;margin:2px 0;font-size:22px;color:#f2e6cf}.fpv .id span.on{display:block;font-size:13px;color:#a99c86}.fpv .id span.on.y{color:#7fd18a}
+.fpv dl{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:10px 0;background:#3a3226;border:1px solid #3a3226}.fpv dl div{background:#17141b;padding:8px 4px;text-align:center}.fpv dt{font-size:12px;color:#a99c86}.fpv dd{margin:2px 0 0;font-size:17px;font-weight:700;color:#f2dfae}
+.fpv .wear{margin:0 0 8px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}.fpv .wear li{padding:4px 10px;border:1px solid #4a3d26;border-radius:99px;font-size:13px;color:#e6dac2}.fpv .wear small{color:#a99c86;margin-right:5px}.fpv h4{margin:10px 0 6px;font-size:13px;color:#a99c86;font-weight:700}`);
+    const q = document.createElement('div'); q.className = 'mbox fpv';
+    q.innerHTML = `<div class="bx" role="dialog" aria-modal="true" aria-label="${esc(f0.name)}のプロフィール"><div class="ls"><div class="stage"><div class="av"></div><span class="hintr">← スワイプで回せます →</span></div><div class="info"></div></div><div class="ft"><button type="button" class="x">とじる</button></div></div>`;
+    const info = q.querySelector('.info'); let was = '';
+    const W = [['color', '色'], ['hat', '帽子'], ['face', '目'], ['fx', '顔プラス'], ['cloth', '服'], ['back', '背中'], ['pet', 'ペット']];
+    const draw = () => {
+      const f = getF() || f0, k = JSON.stringify(f); if (k === was) return; was = k; const a = f.avatar || DEF_AV;
+      const lv = a.pet && a.pet !== 'none' ? petLv((f.petxp || {})[a.pet]) : 0;
+      info.innerHTML = `<div class="id"><small>${esc(titleOf(f.title))}</small><b>${plateHtml(a, f.name)}</b><span class="on${f.online ? ' y' : ''}">${f.online ? '● オンライン' : 'オフライン'}</span></div>
+<dl><div><dt>ゴブレット</dt><dd>${f.goblets | 0}</dd></div><div><dt>戦績</dt><dd>${f.wins | 0}勝 / ${f.games | 0}戦</dd></div><div><dt>実績</dt><dd>${f.ach | 0} / ${ACHS.length}</dd></div></dl>
+<h4>いまの着せかえ</h4><ul class="wear">${W.filter(([c]) => a[c] && a[c] !== 'none').map(([c, n]) => `<li><small>${n}</small>${esc(rewardName([c, a[c]]).n)}${c === 'pet' && lv > 1 ? ` Lv.${lv}` : ''}</li>`).join('')}</ul>`;
+    };
+    draw(); const iv = setInterval(draw, 700);
+    document.body.appendChild(q);
+    const stop = spin3d(q.querySelector('.av'), () => (getF() || f0).avatar || DEF_AV, 238, f0.name, { tapJump: true });
+    const close = () => { clearInterval(iv); stop(); q.remove(); document.removeEventListener('keydown', key) }, key = e => { if (e.key === 'Escape') close() };
+    document.addEventListener('keydown', key); q.querySelector('.x').onclick = close; q.addEventListener('click', e => { if (e.target === q) close() }); q.querySelector('.x').focus();
   }
   function listenRequests(cb) {
     const ref = db.ref('friendreq/' + uid);
@@ -853,6 +877,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n70', d: '2026/12/24', t: 'フレンドのアバターが見られるようになりました', b: 'プロフィールの「盟友（フレンド）」で名前を押すと、フレンドのアバターを大きく表示して、指で回して見られます。二つ名・ゴブレット・戦績・いまの着せかえも確認できます。' },
     { id: 'n69', d: '2026/12/24', t: '演出の順番とテンポを改善', b: '1手ずつ、2秒くらいの間をあけて進むようになりました。カードの勝負結果を見せてから、盤面と結果発表が変わります。ラブレターでは、最後のラウンドの勝利ボーナスと1位のごほうびが重なってもらえていたので、最後は順位のごほうびだけになりました。' },
     { id: 'n68', d: '2026/12/22', t: 'ゴブレットの二重獲得を修正', b: '終わった部屋を開き直すと、前の試合の結果発表がもう一度流れて、ゴブレットを二重にもらえてしまうことがある不具合を直しました。開き直したときは「前回の結果」とだけ表示されます。' },
     { id: 'n67', d: '2026/12/22', t: 'ホーム画面に追加できるようになりました', b: 'トップページの「アプリみたいに使う」から、masakingameをスマホのホーム画面に追加できます。アイコンから全画面で起動できて、新しいバージョンが出たときは画面の下でお知らせします。最初に開いたときは、もう一度ログインが必要なことがあります。' },
@@ -1670,7 +1695,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '69', live, pacer, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '70', openFriend, live, pacer, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
