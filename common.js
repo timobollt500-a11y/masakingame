@@ -673,7 +673,10 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---- カードが動く演出（全ゲーム共通）と、CPUだけになったときの早送り ----
   const cardFx = (() => {
     const calmQ = matchMedia('(prefers-reduced-motion: reduce)');
-    const css = () => putCss('cfCss', `.cfly{position:fixed;left:0;top:0;z-index:24;pointer-events:none;will-change:transform;filter:drop-shadow(0 10px 12px rgb(0 0 0/.5))}
+    const css = () => putCss('cfCss', `.cfly{position:fixed!important;left:0;top:0;z-index:24;pointer-events:none;will-change:transform}
+.cfly .cfs{position:absolute;inset:0;border-radius:12px;background:#000;filter:blur(9px)}
+.cfly .cfp{position:absolute;inset:0;perspective:430px}.cfly .cfb,.cfly .cfg{position:absolute;left:0;width:100%;transform-style:preserve-3d}.cfly .cfb{top:0;height:100%}.cfly .cfg{transform-origin:50% 0}
+.cfly .cff{position:absolute;inset:0 0 -1.4px 0;clip-path:inset(0 -16px);backface-visibility:hidden;-webkit-backface-visibility:hidden}.cfly .cff>*:first-child{position:absolute!important;left:0;margin:0!important;transform:none!important;animation:none!important}.cfly .cff>i{position:absolute;inset:0;background:#000;opacity:0}
 .cflab{position:fixed;z-index:25;left:50%;pointer-events:none;translate:-50% -50%;padding:8px 18px;border-radius:99px;background:rgb(18 12 34/.92);border:2px solid #ffcf3f;color:#fff3d6;font-weight:800;font-size:16px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgb(0 0 0/.45)}
 .cfring{position:fixed;z-index:23;pointer-events:none;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:5px solid #ffcf3f;box-shadow:0 0 24px #ffcf3f,inset 0 0 18px rgb(255 207 63/.6)}`);
     const el = x => typeof x === 'string' ? document.querySelector(x) : x && x.getBoundingClientRect ? x : null;
@@ -685,69 +688,126 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     };
     const ring = p => { if (calmQ.matches) return; const d = document.createElement('div'); d.className = 'cfring'; d.style.left = p.cx + 'px'; d.style.top = p.cy + 'px'; document.body.appendChild(d); d.animate([{ transform: 'scale(.45)', opacity: .95 }, { transform: 'scale(1.7)', opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'both' }); setTimeout(() => d.remove(), 450) };
     const pulse = x => { const e = el(x); if (e && !calmQ.matches) e.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7) drop-shadow(0 0 14px #ffcf3f)', offset: .35 }, { filter: 'brightness(1)' }], { duration: 520 }) };
-    // 1枚を動かす。keys は {p:{cx,cy}, s:大きさ, r:傾き, o:濃さ, t:0〜1, x:横のつぶれ}
-    const run = (html, keys, dur, delay, end) => {
-      const d = document.createElement('div'); d.className = 'cfly'; d.innerHTML = html; document.body.appendChild(d);
-      const w = d.offsetWidth, h = d.offsetHeight;
-      const L = keys[keys.length - 1], ks = calmQ.matches ? [{ ...L, o: 0, t: 0 }, { ...L, o: 1, t: .3 }, { ...L, o: L.o ?? 1, t: 1 }] : keys;
-      d.animate(ks.map(k => ({ offset: k.t, opacity: k.o ?? 1, transform: `translate(${k.p.cx - w / 2}px,${k.p.cy - h / 2}px) scale(${(k.s ?? 1) * (k.x ?? 1)},${k.s ?? 1}) rotate(${k.r || 0}deg)`, easing: k.e || 'ease-in-out' })), { duration: dur, delay, fill: 'both' });
-      setTimeout(() => { d.remove(); end && end() }, dur + delay);
-      return d;
+    // 1枚の紙のカード。細い帯をつないで、本当に曲げる（b=全体のしなり, c=手前のめくれ, y=裏返し）
+    const holder = () => { const g = document.querySelector('#game'); return g && !g.hidden ? g : document.body };
+    const paper = (back, face, N = 9) => {
+      const d = document.createElement('div'); d.className = 'cfly'; d.innerHTML = back; holder().appendChild(d);
+      const w = d.offsetWidth, h = d.offsetHeight, sh = h / N, rad = getComputedStyle(d.firstElementChild).borderTopLeftRadius || '10px'; d.style.width = w + 'px'; d.style.height = h + 'px';
+      const leaf = (html, i, rev) => `<div class="cff"${rev ? ' style="transform:rotateY(180deg)"' : ''}>${html}<i></i></div>`;
+      d.innerHTML = '<div class="cfs"></div><div class="cfp"><div class="cfb"></div></div>';
+      const root = d.querySelector('.cfb'), shd = d.firstChild, segs = []; let par = root;
+      for (let i = 0; i < N; i++) {
+        const g = document.createElement('div'); g.className = 'cfg'; g.style.height = sh + 'px'; g.style.top = (i ? sh : 0) + 'px';
+        g.innerHTML = leaf(back, i) + (face ? leaf(face, i, true) : '');
+        if (!i) g.querySelectorAll('.cff').forEach(f => f.style.clipPath = 'inset(-16px -16px 0)'); if (!i || i === N - 1) g.querySelectorAll('.cff>i').forEach(e => e.style.borderRadius = (i ? `0 0 ${rad} ${rad}` : `${rad} ${rad} 0 0`));
+        g.querySelectorAll('.cff').forEach(f => { const e = f.firstElementChild; e.style.top = -i * sh + 'px'; });
+        par.appendChild(g); g.querySelectorAll('.cff>:first-child').forEach(e => { const q = e.offsetWidth; if (q && Math.abs(q - w) > 1) { const z = w / q; e.style.zoom = z; e.style.top = -i * sh / z + 'px' } }); segs.push([g, [...g.querySelectorAll(':scope>.cff>i')]]); par = g;
+      }
+      return { el: d, w, h, set(k) {
+        const B = k.b || 0, C = k.c || 0, y = k.y || 0, z = k.z || 0, v = k.v || 0; let sum = 0; const an = [];
+        for (let i = 0; i < N; i++) { const u = N > 1 ? i / (N - 1) : 0, q = (i ? B / N : 0) + C * Math.max(0, u - .3) * 2.2 / N; an.push(q); sum += q }
+        d.style.transform = `translate3d(${k.p.cx - w / 2}px,${k.p.cy - h / 2}px,0) scale(${k.s ?? 1}) rotate(${k.r || 0}deg)`; d.style.opacity = k.o ?? 1;
+        const lift = Math.min(1, z / 60 + Math.abs(sum) / 160); shd.style.opacity = .22 + .16 * lift; shd.style.transform = `translate(${4 + 12 * lift}px,${6 + 22 * lift}px) scale(${1 - .1 * lift})`;
+        const r0 = (k.x || 0) - B / 2 - C * .12; root.style.transform = `translateZ(${z}px) rotateY(${v}deg) rotateY(${y}deg) rotateX(${r0}deg)`;
+        let th = r0; segs.forEach(([g, sd], i) => { th += an[i]; g.style.transform = `rotateX(${an[i]}deg)`; const l = Math.sin(th * Math.PI / 180) * (y > 90 ? -1 : 1), q = Math.abs(l); sd.forEach(e => { e.style.background = l > 0 ? '#fff' : '#000'; e.style.opacity = l > 0 ? q * .34 : q * .5 }) });
+      } };
+    };
+    const EZ = { io: t => t * t * (3 - 2 * t), in: t => t * t, out: t => 1 - (1 - t) * (1 - t), lin: t => t, snap: t => { const s = 1.9; t -= 1; return t * t * ((s + 1) * t + s) + 1 } };
+    // keys: {p, s:大きさ, r:傾き, o:濃さ, b:しなり, c:手前のめくれ, y:裏返し, x:前後の傾き, z:浮き, w:ここから紙がぷるぷる揺れる, t:0〜1, e:次までの動き方}
+    const run = (html, keys, dur, delay, end, face, N) => {
+      const go = () => {
+        const P = paper(html, face, calmQ.matches ? 1 : N || 9), L = keys[keys.length - 1];
+        if (calmQ.matches) { P.set({ ...L, b: 0, c: 0 }); P.el.animate([{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: L.o ?? 1 }], { duration: dur, fill: 'both' }); setTimeout(() => { P.el.remove(); end && end() }, dur); return }
+        const t0 = performance.now(), D = { s: 1, r: 0, o: 1, b: 0, c: 0, y: 0, x: 0, z: 0, v: 0 }; let fin = false;
+        const at1 = t => { let i = 0; while (i < keys.length - 2 && t >= keys[i + 1].t) i++; const A = keys[i], B = keys[i + 1], u = EZ[A.e || 'io'](Math.max(0, Math.min(1, (t - A.t) / Math.max(.001, B.t - A.t)))), m = (a, b) => a + (b - a) * u, k = { p: { cx: m(A.p.cx, B.p.cx), cy: m(A.p.cy, B.p.cy) } };
+          for (const q in D) k[q] = m(A[q] ?? D[q], B[q] ?? D[q]);
+          for (const q of keys) if (q.w && t > q.t) { const s = (t - q.t) * dur / 1000; k.b += q.w * Math.exp(-s * 6.5) * Math.sin(s * 34) }
+          return k };
+        const step = () => { if (fin) return; const t = Math.min(1, (performance.now() - t0) / dur); P.set(at1(t)); if (t < 1) requestAnimationFrame(step) };
+        P.set(at1(0)); requestAnimationFrame(step); setTimeout(() => { fin = true; P.el.remove(); end && end() }, dur);
+      };
+      delay ? setTimeout(go, delay) : go();
     };
     const mid = (a, b, up = 40) => ({ cx: (a.cx + b.cx) / 2, cy: Math.min(a.cy, b.cy, (a.cy + b.cy) / 2) - up });
+    // 指で山札の上のカードをつまんで引く。はなすと引いたことになる
+    let held = null;
+    function grab({ deck, can, back }) {
+      let st = null, swallow = 0; css(); putCss('cfGrab' + deck.slice(1), `${deck},${deck} *{touch-action:none}#game{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}`);
+      const hit = e => e.target.closest && e.target.closest(deck);
+      document.addEventListener('pointerdown', e => { const d = hit(e); if (!d || held || calmQ.matches || !can()) return; st = { d, id: e.pointerId, x: e.clientX, y: e.clientY, a: at(d), P: null, vx: 0, vy: 0, b: 0 }; });
+      document.addEventListener('pointermove', e => {
+        if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y, L = Math.hypot(dx, dy); if (!st.P && L < 7) return;
+        if (!st.P) { st.P = paper(back); st.lx = e.clientX; st.ly = e.clientY; held = st;
+          const me0 = st, loop = () => { const st = me0; if (held !== st || !st.P) return; st.vy *= .86; st.vx *= .86; const D = Math.hypot(st.dx, st.dy), pull = Math.min(1, D / 90); st.b += ((Math.max(-95, Math.min(95, st.vy * 4)) + 34 * pull) - st.b) * .2;
+            st.k = { p: { cx: st.a.cx + st.dx * (D < 40 ? .55 + D / 90 : 1), cy: st.a.cy + st.dy * (D < 40 ? .55 + D / 90 : 1) }, s: 1 + .3 * pull, r: Math.max(-16, Math.min(16, st.vx * .8)), b: st.b, v: Math.max(-34, Math.min(34, -12 - st.dx * .22)), c: 120 * Math.max(0, Math.min(1, D / 26)) * (1 - pull * .82), z: 10 + 40 * pull, x: -10 * pull }; st.P.set(st.k); requestAnimationFrame(loop) };
+          st.dx = dx; st.dy = dy; requestAnimationFrame(loop) }
+        st.vx += (e.clientX - st.lx) * .35; st.vy += (e.clientY - st.ly) * .35; st.lx = e.clientX; st.ly = e.clientY; st.dx = dx; st.dy = dy;
+      });
+      const up = e => {
+        if (!st || e.pointerId !== st.id) return; const s = st; st = null; if (!s.P) return; swallow = Date.now() + 400;
+        const ok = e.type === 'pointerup' && Math.hypot(s.dx, s.dy) > 46 && can();
+        const back0 = () => { if (held !== s) return; held = null; s.P.el.remove(); s.P = null; run(back, [{ ...s.k, t: 0 }, { p: s.a, b: 0, t: 1 }], 220, 0) };
+        if (ok) { s.d.click(); setTimeout(back0, 3500) } else back0();
+      };
+      document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+      document.addEventListener('click', e => { if (e.isTrusted && Date.now() < swallow && hit(e)) { e.stopImmediatePropagation(); e.preventDefault() } }, true);
+    }
     // 山札から引く。back=裏面, face=自分が引いたカード（自分だけに見せる）
     function draw({ deck = '#deck', to, back, face, n = 1, mine, text, hide }) {
       if (!live() || n < 1) return 0; css();
-      if (hide) { const H = [...document.querySelectorAll(hide)]; H.forEach(e => e.style.visibility = 'hidden'); setTimeout(() => H.forEach(e => e.style.visibility = ''), mine && n === 1 ? 1300 : 760) }
+      if (hide) { const H = [...document.querySelectorAll(hide)]; H.forEach(e => e.style.visibility = 'hidden'); setTimeout(() => H.forEach(e => e.style.visibility = ''), mine && n === 1 ? 1500 : 800) }
       const a = at(deck), b = at(to), k = Math.min(n, 4), faces = [].concat(face || []);
-      pulse(deck);
+      const h = mine && held; if (h) { held = null; if (h.P) h.P.el.remove(); h.P = null } else pulse(deck);
       if (mine && k === 1) {
-        const c = { cx: innerWidth / 2, cy: innerHeight * .44 }, big = 1.75;
-        label(text, c.cy - 122, 1300);
-        run(back, [{ p: a, t: 0, o: 1 }, { p: c, s: big, t: .82 }, { p: c, s: big, x: faces[0] ? .02 : 1, t: 1 }], 560, 0);
-        run(faces[0] || back, [{ p: c, s: big, x: faces[0] ? .02 : 1, t: 0 }, { p: c, s: big, t: .16 }, { p: c, s: big, t: .62 }, { p: b, s: .9, t: 1, o: .5 }], 800, 555);
-        return 1360;
+        const c = { cx: innerWidth / 2, cy: innerHeight * .44 }, big = 1.75, f = faces[0], q = h && h.k;
+        label(text, c.cy - 128, 1500);
+        const st = q ? [{ ...q, t: 0 }, { p: c, s: big, b: 58, v: -26, z: 40, t: .26 }]
+          : [{ p: a, t: 0 }, { p: { cx: a.cx, cy: a.cy + 6 }, c: 120, x: -8, v: -24, z: 10, s: 1.1, t: .2, e: 'in' }, { p: { cx: (a.cx + c.cx) / 2 + 14, cy: a.cy + 34 }, c: 40, b: 78, x: -10, v: -34, z: 40, s: 1.45, r: -9, t: .34 }, { p: c, s: big, b: -42, x: 8, v: -18, z: 40, r: 4, t: .45 }];
+        run(back, [...st, ...(f ? [{ p: { cx: c.cx, cy: c.cy - 12 }, s: big, y: 90, b: 46, z: 40, r: -3, t: .54, e: 'out' }] : []), { p: c, s: big, y: f ? 180 : 0, b: 6, z: 20, t: .63, w: 44 }, { p: c, s: big, y: f ? 180 : 0, b: 4, z: 20, t: .85 }, { p: b, s: .95, y: f ? 180 : 0, b: 20, o: .7, t: 1 }], 1560, 0, null, f);
+        return 1560;
       }
-      label(text, a.cy - a.h / 2 - 26, 950 + k * 110);
-      for (let i = 0; i < k; i++) run(mine && faces[i] || back, [{ p: a, t: 0, o: 1 }, { p: { cx: a.cx, cy: a.cy - 34 }, s: 1.2, t: .28 }, { p: b, s: mine ? .95 : .45, r: mine ? 0 : 14, t: .92 }, { p: b, s: mine ? .95 : .3, r: 14, o: 0, t: 1 }], 760, i * 130, i === k - 1 ? null : null);
-      return 820 + (k - 1) * 130;
+      label(text, a.cy - a.h / 2 - 26, 1050 + k * 120);
+      for (let i = 0; i < k; i++) run(back, [{ p: a, t: 0 }, { p: { cx: a.cx, cy: a.cy + 8 }, c: 120, x: -8, v: -24, z: 10, s: 1.12, t: .3, e: 'in' }, { p: mid(a, b, 34), c: 20, b: 80, v: -34, z: 40, s: 1.25, r: 9, y: mine && faces[i] ? 90 : 0, t: .6 }, { p: b, s: mine ? .95 : .46, b: -22, y: mine && faces[i] ? 180 : 0, r: mine ? 0 : 14, t: .93 }, { p: b, s: mine ? .95 : .3, y: mine && faces[i] ? 180 : 0, o: 0, t: 1 }], 880, i * 140, null, mine && faces[i], mine ? 9 : 7);
+      return 940 + (k - 1) * 140;
     }
-    // 手札から出す・捨てる。hide=着地するまで隠しておく要素, keep=着地後に場から流す
+    // 手札から出す・捨てる。hide=着地するまで隠しておく要素, sweep=着地後に場から流す
     function play({ cards, from, to, text, hide, land, sweep }) {
       if (!live()) { land && land(); return 0 } css();
-      const a = at(from), b = at(to), list = [].concat(cards), n = list.length, hid = el(hide);
+      const a = at(from), b = at(to), list = [].concat(cards), n = list.length, hid = el(hide), sg = b.cx >= a.cx ? 1 : -1;
       if (hid) hid.style.visibility = 'hidden';
-      label(text, b.cy - Math.max(50, b.h / 2) - 28, 1050);
-      const step = Math.min(34, 130 / n);
+      label(text, b.cy - Math.max(50, b.h / 2) - 28, 1150);
+      const step = Math.min(34, 130 / n), low = a.cy > b.cy;
       list.forEach((h, i) => {
-        const o = (i - (n - 1) / 2) * step, p = { cx: b.cx + o, cy: b.cy }, m = mid(a, p, 24);
-        run(h, [{ p: a, s: .55, r: -10, t: 0, o: .6 }, { p: { cx: m.cx + o * .5, cy: m.cy }, s: 1.45, r: 4, t: .5, e: 'cubic-bezier(.5,0,.9,.5)' }, { p, s: .94, r: 0, t: .9 }, { p, s: 1, t: 1 }], 620, 0, () => {
-          if (i === n - 1) { if (hid) hid.style.visibility = ''; ring(b); land && land() }
-          if (sweep) run(h, [{ p, t: 0 }, { p, t: .55 }, { p: { cx: innerWidth + 90, cy: p.cy - 20 }, r: 25, o: 0, t: 1 }], 720, 0);
-        });
+        const o = (i - (n - 1) / 2) * step, p = { cx: b.cx + o, cy: b.cy }, m = mid(a, p, 30), a1 = { cx: a.cx + o * .4, cy: a.cy + (low ? -26 : 12) };
+        // つまんでしならせる → はじく → 手前のふちから落ちて、ぺたっと平らになる
+        run(h, [{ p: { cx: a.cx + o * .3, cy: a.cy }, s: low ? 1 : .55, t: 0, o: .7 }, { p: a1, s: low ? 1.35 : .95, b: 112, x: -6, v: 30 * sg, z: 20, r: -7 * sg, t: .3, e: 'in' }, { p: { cx: m.cx + o * .5, cy: m.cy }, s: 1.45, b: -64, z: 40, x: 14, v: -26 * sg, r: 10 * sg, t: .5 }, { p: { cx: p.cx, cy: p.cy - 10 }, s: 1.14, b: 52, x: 26, v: 12 * sg, z: 20, r: -3 * sg, t: .7, e: 'in' }, { p, s: 1, b: 14, x: 0, t: .78, w: 34 }, { p, s: 1, t: 1 }], 900, i * 45, () => {
+          if (i === n - 1) { if (hid) hid.style.visibility = ''; land && land() }
+          if (sweep) run(h, [{ p, t: 0 }, { p, t: .5, e: 'in' }, { p: { cx: innerWidth + 90, cy: p.cy - 20 }, r: 28, b: 40, z: 30, t: 1 }], 720, 0);
+        }, null, n > 3 ? 6 : 9);
       });
-      return sweep ? 1300 : 760;
+      setTimeout(() => ring(b), 705 + (n - 1) * 45);
+      return (sweep ? 1500 : 930) + (n - 1) * 45;
     }
     // ふせたまま（または表で）人から人・場へ動かす
     function move({ card, from, to, text, delay = 0, s0 = .7, s1 = .7, fade = true }) {
       if (!live()) return 0; css(); const a = at(from), b = at(to), m = mid(a, b, 30);
       if (text) label(text, m.cy - 60, 1000);
-      run(card, [{ p: a, s: s0, t: 0, o: .4 }, { p: m, s: 1.1, r: 6, t: .5 }, { p: b, s: s1, t: .93 }, { p: b, s: s1, o: fade ? 0 : 1, t: 1 }], 640, delay);
+      run(card, [{ p: a, s: s0, b: 34, t: 0, o: .4 }, { p: m, s: 1.1, r: 6, b: -26, z: 30, t: .5 }, { p: b, s: s1, b: 8, t: .93 }, { p: b, s: s1, o: fade ? 0 : 1, t: 1 }], 640, delay, null, null, 5);
       return 680 + delay;
     }
     // もう盤面に出ているカードへ飛ばして着地させる
     function into({ card, from, slot, delay = 0 }) {
       const e = el(slot); if (!live() || !e) return 0; css(); const a = at(from), b = at(e); e.style.visibility = 'hidden';
-      run(card, [{ p: a, s: .45, r: -8, t: 0, o: .5 }, { p: mid(a, b, 20), s: 1.3, t: .5 }, { p: b, s: 1, t: 1 }], 520, delay, () => { e.style.visibility = ''; ring(b) });
-      return 560 + delay;
+      run(card, [{ p: a, s: .45, r: -8, b: 40, t: 0, o: .5 }, { p: mid(a, b, 20), s: 1.3, b: -30, z: 60, t: .45 }, { p: { cx: b.cx, cy: b.cy - 6 }, s: 1.06, b: 22, x: 24, z: 14, t: .68, e: 'in' }, { p: b, s: 1, b: 8, t: .76, w: 18 }, { p: b, s: 1, t: 1 }], 760, delay, () => { e.style.visibility = '' }, null, 6); setTimeout(() => ring(b), delay + 580);
+      return 780 + delay;
     }
     // 場のカードをまとめて流す
     function sweep({ cards, at: w, text }) {
       if (!live()) return 0; css(); const b = at(w), n = cards.length, st = Math.min(34, 130 / n); label(text, b.cy - 70, 900);
-      cards.forEach((h, i) => { const p = { cx: b.cx + (i - (n - 1) / 2) * st, cy: b.cy }; run(h, [{ p, t: 0 }, { p, t: .3 }, { p: { cx: innerWidth + 90, cy: p.cy - 20 }, r: 25, o: 0, t: 1 }], 700, i * 40) }); return 740;
+      cards.forEach((h, i) => { const p = { cx: b.cx + (i - (n - 1) / 2) * st, cy: b.cy }; run(h, [{ p, t: 0 }, { p, t: .25, e: 'in' }, { p: { cx: innerWidth + 90, cy: p.cy - 20 }, r: 25, b: 40, z: 30, t: 1 }], 700, i * 40, null, null, 6) }); return 740;
     }
     const seat = (pid, me, hand = '#myHand') => pid === me ? el(hand) : (() => { const s = document.querySelector(`[data-pid="${window.CSS.escape(pid || '')}"]`); return s && (s.querySelector('.av') || s) })();
-    return { draw, play, move, into, sweep, seat, at, label };
+    return { draw, play, move, into, sweep, seat, at, label, grab };
   })();
   // 人間が全員抜けて CPU だけが残ったら、その先を一気に計算して結果まで進める
   let skipBad = '';
@@ -988,6 +1048,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n74', d: '2026/12/25', t: 'カードが本物の紙みたいにしなるようになりました', b: '山札のカードは、手前からめくれて、しなりながら引き抜かれます。出すときは指でしならせて、はじいて、場にぺたっと落ちます。ラブレター・こねこばくはつ・UNOの山札は、指でつまんで引っぱって引くこともできます（いままで通りタップでもOK）。' },
     { id: 'n73', d: '2026/12/24', t: 'カードの動きがわかりやすくなりました', b: '山札から引くとき、カードを出す・捨てるときに、カードが飛ぶ演出が全ゲームに入りました。だれが何をしたかも表示されます。人間が全員抜けてCPUだけになったら、結果まで自動でスキップします。ラブレターの「あなたの番！」が2回出るのも直しました。' },
     { id: 'n71', d: '2026/12/24', t: 'シーズン2「常闇の城」開幕！', b: 'ダークな新ガチャが登場。全30種類、レジェンドは2種類！帽子・服・背中・ペット・プレート・プレイマット・カードの裏面まで入っています。ぜんぶ集めると二つ名「深淵歩き」とガチャ券5枚。開幕記念のガチャ券30枚をプレゼントボックスに届けました。' },
     { id: 'n70', d: '2026/12/24', t: 'フレンドのアバターが見られるようになりました', b: 'プロフィールの「盟友（フレンド）」で名前を押すと、フレンドのアバターを大きく表示して、指で回して見られます。二つ名・ゴブレット・戦績・いまの着せかえも確認できます。' },
@@ -1816,7 +1877,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '73', openFriend, live, pacer, cardFx, skipAhead, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '74', openFriend, live, pacer, cardFx, skipAhead, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

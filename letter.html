@@ -121,7 +121,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜4人。好意のしるし（♥）を先に集めた人の勝ち。ラウンドに勝つたびにゴブレット、最後の順位で1位5個・2位3個・3位2個・4位1個。CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 73</p>
+      <p class="hint" style="text-align:end" id="dver">ver 74</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全16枚）</h2>
@@ -354,7 +354,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=73"></script><script src="common.js?v=73"></script>
+<script src="avatar3d.js?v=74"></script><script src="common.js?v=74"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -548,6 +548,7 @@ function capOf(st,e){
 const whenIdle=f=>{if(fxBusy||fxQ.length)setTimeout(()=>whenIdle(f),200);else f()};
 const CF=Orige.cardFx,seatOf=pid=>CF.seat(pid,me),who1=(st,id)=>id===me?'あなた':nm(st,id);
 let prevS=null,seenSkip='';
+CF.grab({deck:'#deck',can:()=>myDrawTurn(S),back:BACK});
 function detect(){
  const st=S,init=!primed,pv=init?null:prevS;primed=true;prevS=st;
  if(!st||st.phase==='lobby'){seenTurn='';return}
@@ -1017,7 +1018,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='73')$('#dver').textContent='ver 73（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='74')$('#dver').textContent='ver 74（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('ll_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
