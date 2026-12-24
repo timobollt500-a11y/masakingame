@@ -112,7 +112,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <p class="hint">2〜6人（4人がおすすめ、1回50分くらい）。最後の資産が一番多い人の勝ち。ゴブレットは1位20個・2位10個・3位5個・4位3個！CPUは最初に参加した人のスマホが動かします。</p>
       <div id="opts"></div>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 68</p>
+      <p class="hint" style="text-align:end" id="dver">ver 69</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">遊びかた</h2>
@@ -411,7 +411,7 @@ body.ingame{background:#7cc35a}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=68"></script><script src="common.js?v=68"></script>
+<script src="avatar3d.js?v=69"></script><script src="common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -580,10 +580,12 @@ function norm(v){
 }
 async function act(fn){
  if(!ref||!me||busy)return false;busy=true;
- try{await ref.transaction(cur=>{const st=cur?norm(JSON.parse(JSON.stringify(cur))):null;const out=fn(st);if(!out)return;out.seq=(out.seq||0)+1;return JSON.parse(JSON.stringify(out))});return true}
+ try{await ref.transaction(cur=>{const st=cur?norm(JSON.parse(JSON.stringify(cur))):null;const out=fn(st);if(!out)return;out.seq=(out.seq||0)+1;return JSON.parse(JSON.stringify(out))},undefined,false);return true}
  catch(e){toast('通信エラー：'+(e?.code||e?.message||e));return false}
  finally{busy=false}
 }
+const pace=Orige.pacer({cur:()=>S,busy:()=>fxBusy||fxQ.length>0,mine:()=>!!S&&S.phase==='play'&&S.players[S.turn]?.id===me,
+ apply:(v,quiet)=>{if(quiet)primed=false;S=v?norm(v):null;lastChange=Date.now();status('');detect();render()}});
 let lastChange=0,awardedGid='',roomCode='main',roomKey='';
 function connect(code){
  code=(code||'main').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,20)||'main';
@@ -592,9 +594,9 @@ function connect(code){
  roomCode=code;const jk=LS.get('dk_joinkey','');const rk=(/^k[0-9a-f]{24}$/.test(jk)?jk:KEY)+'_'+code;roomKey=rk.split('_')[0];
  presRef=fdb.ref('life-presence/'+rk+'/'+me);presList=fdb.ref('life-presence/'+rk);online=new Set();presAt=0;
  presList.on('value',s=>{online=new Set(Object.keys(s.val()||{}));if(!presAt)presAt=Date.now();render()});
- ref=fdb.ref('life/'+rk);try{Orige.stampRoom('life_'+rk)}catch(e){}S=null;loaded=false;primed=false;status('読み込み中…');render();
+ ref=fdb.ref('life/'+rk);try{Orige.stampRoom('life_'+rk)}catch(e){}pace.clear();S=null;loaded=false;primed=false;status('読み込み中…');render();
  const t=setTimeout(()=>status('サーバーにつながるのを待っています…'),10000);
- ref.on('value',s=>{clearTimeout(t);loaded=true;const v=s.val();S=v?norm(v):null;lastChange=Date.now();status('');detect();render()},
+ ref.on('value',s=>{clearTimeout(t);loaded=true;pace.push(s.val())},
   e=>{clearTimeout(t);status('接続できませんでした（'+(e.code||e.message)+'）。データベースのルール設定を確認してね')});
 }
 
@@ -1220,7 +1222,7 @@ function botChoice(st,p,w){
  if(w.type==='stock')return p.cash>=20&&Math.random()<.5?'buy':'skip';
 }
 setInterval(()=>{
- const st=S;if(!st||busy||driverId(st)!==me||fxBusy||Date.now()-lastChange<900||st.phase!=='play')return;
+ const st=S;if(!st||busy||driverId(st)!==me||pace.pending()||fxBusy||Date.now()-lastChange<900||st.phase!=='play')return;
  const w=st.wait;
  if(w){const p=P(st,w.id);if(p.cpu||now()>(w.deadline||Infinity)){const k=p.cpu?botChoice(st,p,w):(w.type==='fork'?'a':w.type==='job'?'0':w.type==='duel'?st.players.find(q=>q.id!==p.id).id:'skip');act(s=>choose(s,p.id,k))}return}
  const cur=st.players[st.turn];if(!cur?.cpu||cur.done)return;
@@ -1257,7 +1259,7 @@ function openHero(){
 }
 $('#hcam').addEventListener('click',openHero);
 
-{const cv=Orige.VERSION;if(cv&&cv!=='68')$('#dver').textContent='ver 68（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='69')$('#dver').textContent='ver 69（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('lf_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;

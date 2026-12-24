@@ -626,6 +626,29 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ・付与済みの試合は、プロフィールに新しい順で40件おぼえておく
   const gidList = k => { try { const v = JSON.parse(store.get(k, '[]')); return Array.isArray(v) ? v : [] } catch (e) { return [] } };
   const gidAdd = (k, g) => { const l = gidList(k); if (l[0] !== g) store.set(k, JSON.stringify([g, ...l.filter(x => x !== g)].slice(0, 40))) };
+  // 届いた状態を1手ずつ、前の演出が終わって少し間をあけてから画面に出す
+  //  ・新しい手は、前の手から約2秒あける（自分の番の操作はすぐ出す）
+  //  ・たまりすぎたとき（画面を閉じていた間など）は、途中の演出をとばして追いつく
+  function pacer({ cur, busy, mine, apply, gap = 2000, rest = 700 }) {
+    const q = []; let last = 0, idleAt = 0, was = '';
+    const keyOf = v => !v ? 'none' : v.phase === 'lobby' ? 'lobby' : JSON.stringify([v.phase, v.gid, v.turn, v.round, v.drawn, v.ev && v.ev.id, v.wait && (v.wait.type || v.wait.id), v.result && v.result.id]);
+    const put = (v, quiet) => { const k = keyOf(v); if (k !== was) { was = k; last = Date.now() } apply(v, quiet) };
+    const pump = () => {
+      while (q.length > 10) put(q.shift(), true);
+      while (q.length) {
+        const s = cur(), lobby = !s || s.phase === 'lobby', v = q[0], major = keyOf(v) !== was;
+        if (!lobby && major) {
+          if (busy()) { idleAt = Date.now(); return }
+          const t = Date.now(), own = q.length === 1 && mine();
+          if (t - idleAt < rest || (!own && t - last < gap)) return;
+        }
+        q.shift(); put(v, false);
+      }
+    };
+    setInterval(() => { if (busy()) idleAt = Date.now(); if (q.length) pump() }, 100);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) while (q.length > 2) put(q.shift(), true) });
+    return { push(v) { q.push(v); pump() }, clear() { q.length = 0; was = ''; last = 0; idleAt = 0 }, pending: () => q.length > 0 };
+  }
   let liveNow = '';
   function live(gid) { if (!gid || liveNow === gid) return; liveNow = gid; gidAdd('mk_live', gid) }
   async function award(gameId, won, gain = won ? 2 : 0, gs = {}) {
@@ -656,6 +679,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       after = p.goblets | 0; return p;
     });
     // 結果発表の演出中は待って、終わってから実績・ペットのレベルアップを出す
+    if (counted && !gs.bonus) { finBusy = true; setTimeout(() => { if (finBusy && !finEl) finFlush() }, 60000) }
     const later = (fn, ms) => setTimeout(() => { if (finBusy) finWait.push(fn); else fn() }, ms);
     if (counted && got.length) later(() => showAch(got), 4400);
     if (counted && lvUp) later(() => setTimeout(() => showPetLv(lvUp), got.length ? 900 : 0), 4400);
@@ -829,6 +853,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n69', d: '2026/12/24', t: '演出の順番とテンポを改善', b: '1手ずつ、2秒くらいの間をあけて進むようになりました。カードの勝負結果を見せてから、盤面と結果発表が変わります。ラブレターでは、最後のラウンドの勝利ボーナスと1位のごほうびが重なってもらえていたので、最後は順位のごほうびだけになりました。' },
     { id: 'n68', d: '2026/12/22', t: 'ゴブレットの二重獲得を修正', b: '終わった部屋を開き直すと、前の試合の結果発表がもう一度流れて、ゴブレットを二重にもらえてしまうことがある不具合を直しました。開き直したときは「前回の結果」とだけ表示されます。' },
     { id: 'n67', d: '2026/12/22', t: 'ホーム画面に追加できるようになりました', b: 'トップページの「アプリみたいに使う」から、masakingameをスマホのホーム画面に追加できます。アイコンから全画面で起動できて、新しいバージョンが出たときは画面の下でお知らせします。最初に開いたときは、もう一度ログインが必要なことがあります。' },
     { id: 'n66', d: '2026/12/22', t: 'ペット育成リニューアル：オーラと色違い', b: 'ペットのレベルアップで、Lv.3「オーラ」・Lv.5「色違い」が解放されるようになりました（足元の輪はなくなりました）。着せかえのペット画面で、オーラのON/OFFと、原色・色違いの切り替えができます。Lv.2でガチャ券10枚、Lv.4でガチャ券20枚のごほうび！' },
@@ -1587,7 +1612,7 @@ void main(){
   const finFlush = () => { finBusy = false; const w = finWait.splice(0); w.forEach((f, i) => setTimeout(f, 500 + i * 300)) };
   function finaleEnd() { if (finEl) { const e = finEl; finEl = null; e.classList.remove('on'); setTimeout(() => e.remove(), 350) } }
   function finale(o) {
-    if (!o || !o.gid || finGid === o.gid) return; finGid = o.gid; const again = gidList('mk_fin').includes(o.gid) || ((o.rows || []).some(r => r.me) && liveNow !== o.gid && !gidList('mk_live').includes(o.gid)); finaleEnd(); finBusy = true; setTimeout(() => { if (finBusy && !finEl) finFlush() }, 15000);
+    if (!o || !o.gid || finGid === o.gid) return; finGid = o.gid; const again = gidList('mk_fin').includes(o.gid) || ((o.rows || []).some(r => r.me) && liveNow !== o.gid && !gidList('mk_live').includes(o.gid)); finaleEnd(); finBusy = true; setTimeout(() => { if (finBusy && !finEl) finFlush() }, 60000);
     putCss('finCss', FIN_CSS);
     const tmp = document.createElement('div'); tmp.innerHTML = o.html || '';
     const list = tmp.querySelector('.list'), tbl = tmp.querySelector('table.res'), hint = tmp.querySelector('.hint');
@@ -1627,7 +1652,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
       done = true; el.querySelector('.skip').remove(); el.querySelector('.acts').classList.add('on'); const dt = el.querySelector('details'); if (dt) dt.hidden = false; finFlush();
     };
     // 最後の演出（カード・爆発など）が終わるのを待ってから始める
-    const t0 = Date.now(), poll = () => { if (finGid !== o.gid) return; if (!o.ready || o.ready() || Date.now() - t0 > 7000) setTimeout(start, 400); else setTimeout(poll, 200) }; poll();
+    const t0 = Date.now(), poll = () => { if (finGid !== o.gid) return; if (!o.ready || o.ready() || Date.now() - t0 > 45000) setTimeout(start, again ? 300 : 1300); else setTimeout(poll, 200) }; poll();
     if (o.alive) { const iv = setInterval(() => { if (!finEl && done) { clearInterval(iv); return } if (!o.alive()) { clearInterval(iv); if (finEl === el) finaleEnd() } }, 800) }
     const ob = setInterval(() => { if (done && !document.body.contains(el)) { stopG && stopG(); stopG = null; clearInterval(ob) } }, 2000);
   }
@@ -1645,7 +1670,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '68', live, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '69', live, pacer, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },

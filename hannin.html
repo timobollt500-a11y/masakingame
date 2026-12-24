@@ -124,7 +124,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
       <div class="row" style="margin-top:10px"><button class="btn" data-a="invite">フレンドを招待</button><button class="btn go" id="startBtn" data-a="start" disabled>スタート</button></div>
       <p class="hint">3〜8人。勝った人（犯人側なら、たくらみ仲間も）にゴブレット5個、ほかの人にも1個。CPUは最初に参加した人のスマホが動かします。</p>
       <p id="status" class="hint">読み込み中…</p>
-      <p class="hint" style="text-align:end" id="dver">ver 68</p>
+      <p class="hint" style="text-align:end" id="dver">ver 69</p>
     </div>
     <div class="box">
       <h2 style="font-size:22px">カード（全32枚）</h2>
@@ -343,7 +343,7 @@ input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:3px soli
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="avatar3d.js?v=68"></script><script src="common.js?v=68"></script>
+<script src="avatar3d.js?v=69"></script><script src="common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -479,10 +479,12 @@ function norm(v){
 }
 async function act(fn){
  if(!ref||!me||busy)return false;busy=true;
- try{await ref.transaction(cur=>{const st=cur?norm(JSON.parse(JSON.stringify(cur))):null;const out=fn(st);if(!out)return;out.seq=(out.seq||0)+1;return JSON.parse(JSON.stringify(out))});return true}
+ try{await ref.transaction(cur=>{const st=cur?norm(JSON.parse(JSON.stringify(cur))):null;const out=fn(st);if(!out)return;out.seq=(out.seq||0)+1;return JSON.parse(JSON.stringify(out))},undefined,false);return true}
  catch(e){toast('通信エラー：'+(e?.code||e?.message||e));return false}
  finally{busy=false}
 }
+const pace=Orige.pacer({cur:()=>S,busy:()=>fxBusy||fxQ.length>0,mine:()=>!!S&&S.phase==='play'&&S.players[S.turn]?.id===me,
+ apply:(v,quiet)=>{if(quiet)primed=false;S=v?norm(v):null;lastChange=Date.now();status('');detect();render()}});
 let lastChange=0,awardedGid='',roomCode='main',roomKey='';
 function connect(code){
  code=(code||'main').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,20)||'main';
@@ -491,9 +493,9 @@ function connect(code){
  roomCode=code;const jk=LS.get('dk_joinkey','');const rk=(/^k[0-9a-f]{24}$/.test(jk)?jk:KEY)+'_'+code;roomKey=rk.split('_')[0];
  presRef=fdb.ref('hannin-presence/'+rk+'/'+me);presList=fdb.ref('hannin-presence/'+rk);online=new Set();presAt=0;
  presList.on('value',s=>{online=new Set(Object.keys(s.val()||{}));if(!presAt)presAt=Date.now();render()});
- ref=fdb.ref('hannin/'+rk);try{Orige.stampRoom('hannin_'+rk)}catch(e){}S=null;loaded=false;primed=false;status('読み込み中…');render();
+ ref=fdb.ref('hannin/'+rk);try{Orige.stampRoom('hannin_'+rk)}catch(e){}pace.clear();S=null;loaded=false;primed=false;status('読み込み中…');render();
  const t=setTimeout(()=>status('サーバーにつながるのを待っています…'),10000);
- ref.on('value',s=>{clearTimeout(t);loaded=true;const v=s.val();S=v?norm(v):null;lastChange=Date.now();status('');detect();render()},
+ ref.on('value',s=>{clearTimeout(t);loaded=true;pace.push(s.val())},
   e=>{clearTimeout(t);status('接続できませんでした（'+(e.code||e.message)+'）。データベースのルール設定を確認してね')});
 }
 
@@ -535,12 +537,12 @@ function detect(){
   (awardP=Orige.award(st.gid,won,gain,{bomb:1,cpuWin})).then(r=>{if(r.counted&&gain)0&&Orige.gobToast(Math.max(0,r.goblets-gain),r.goblets,won?'勝利！ ゴブレットを5個獲得しました':'参加賞 ゴブレットを1個獲得しました')}).catch(()=>{});
  }
  const cur=st.players[st.turn],ck=st.phase==='play'&&cur?cur.id+':'+st.gid+':'+st.discard.length:'';
- if(ck!==seenTurn){seenTurn=ck;if(!init&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:900})}
+ if(ck!==seenTurn){seenTurn=ck;if(!init&&ck&&cur&&cur.id===me&&!st.wait)fx({cap:'あなたの番！',cls:'turn',ms:900})}
 }
 function fx(o){if(o&&o.cls==='turn'&&S&&(S.phase==='over'||S.phase==='done'||S.over))return;fxQ.push(o);if(fxQ.length>8)fxQ.shift();if(!fxBusy){fxBusy=true;setTimeout(nextFx,0)}}
 function nextFx(){
  const f=$('#fx'),o=fxQ.shift();
- if(!o){fxBusy=false;f.hidden=true;f.className='fx';renderOv();return}
+ if(!o){fxBusy=false;f.hidden=true;f.className='fx';render();return}
  fxBusy=true;f.className='fx '+(o.cls||'');
  const sp=o.sparks?`<div class="sparks">${Array.from({length:18},(_,i)=>`<i style="--r:${i*20+Math.random()*10}deg;--d:${120+Math.random()*120}px;--k:${['#f3e3a4','#8a1f33','#f1eeff','#c9bcff'][i%4]}"></i>`).join('')}</div>`:'';
  f.innerHTML=`${sp}<div class="fxin"><p class="fxwho"></p>${o.card?tc(o.card,'lg'):(o.html||'')}<p class="fxcap"></p></div>`;
@@ -557,8 +559,11 @@ const setHtml=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
 const AVC=new Map();const avS=(av,sz,n)=>{const k=JSON.stringify(av||{})+'|'+sz+'|'+n;if(!AVC.has(k)){if(AVC.size>60)AVC.clear();AVC.set(k,Orige.avatar(av,sz,n))}return AVC.get(k)};
 window.addEventListener('av3ready',()=>{AVC.clear();const a=$('#seats'),b=$('#myName');if(a)a._h='';if(b)b._h='';if(S)render()});
 const REACT={};const react=(pid,cls,ms)=>{if(!pid)return;REACT[pid]={cls,until:Date.now()+ms};render();setTimeout(()=>{if(REACT[pid]&&REACT[pid].until<=Date.now()+30){delete REACT[pid];render()}},ms+40)};
+const holdReact=()=>{for(const id of ['#seats','#myName']){const b=$(id);if(b)b._h=''}document.querySelectorAll('[data-pid] .avs').forEach(el=>{const r=rcls(el.closest('[data-pid]').dataset.pid).trim();el.className='av avs'+(r?' '+r:'')})};
 const rcls=pid=>{const r=REACT[pid];return r&&r.until>Date.now()?' '+r.cls:''};
 function render(){
+ // 演出の途中で結果が見えないよう、盤面は演出が終わってから更新する
+ if(fxBusy&&S&&S.phase!=='lobby'&&!$('#game').hidden){holdReact();return}
  const inGame=!!S&&S.phase!=='lobby';
  $('#lobby').hidden=inGame;$('#game').hidden=!inGame;document.body.classList.toggle('ingame',inGame);
  if(inGame)renderGame();else{renderLobby();closeZoom();prevHand=-1}
@@ -742,7 +747,7 @@ function botPick(st,bot){
  return Math.random()<.8?bi:Math.floor(Math.random()*h.length);
 }
 setInterval(()=>{
- const st=S;if(!st||busy||driverId(st)!==me||fxBusy||Date.now()-lastChange<1000)return;
+ const st=S;if(!st||busy||driverId(st)!==me||pace.pending()||fxBusy||Date.now()-lastChange<1000)return;
  learn(st);
  if(st.phase!=='play')return;
  const w=st.wait;
@@ -756,7 +761,7 @@ setInterval(()=>{
  act(s=>playCard(s,cur.id,c.i,card,c.target||null));
 },500);
 // 選んでいる人がいなくなったときの保険：だれでも時間切れを進められる
-setInterval(()=>{const st=S,w=st?.wait;if(!w||busy||now()<w.deadline+8000)return;const id=w.ids.find(id=>w.picks[id]===undefined);if(id)act(s=>s?.wait?pickFor(s,id,autoPick(s,id)):null)},2000);
+setInterval(()=>{const st=S,w=st?.wait;if(!w||busy||pace.pending()||now()<w.deadline+8000)return;const id=w.ids.find(id=>w.picks[id]===undefined);if(id)act(s=>s?.wait?pickFor(s,id,autoPick(s,id)):null)},2000);
 // ---- photo editor ----
 const ARTK=[...ORDER,'back'];
 const artName=t=>t==='back'?'カードの裏面':C[t].n;
@@ -911,7 +916,7 @@ function openHero(){
 $('#hcam').addEventListener('click',openHero);
 
 renderCards();
-{const cv=Orige.VERSION;if(cv&&cv!=='68')$('#dver').textContent='ver 68（共通部品 ver '+cv+'：再読み込みしてね）'}
+{const cv=Orige.VERSION;if(cv&&cv!=='69')$('#dver').textContent='ver 69（共通部品 ver '+cv+'：再読み込みしてね）'}
 $('#room').value=LS.get('hn_room','main');
 renderLobby();
 Orige.ready.then(({db:d,uid,key})=>{fdb=d;db=d;me=uid;KEY=key;
