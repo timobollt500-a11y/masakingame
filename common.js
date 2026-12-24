@@ -23,7 +23,7 @@ window.Orige = (() => {
 
   // ---------- 着せかえアイテム（g = 解放に必要なゴブレット数） ----------
   // 体の種類（アバターの形）。増やすときはここに足す
-  const BODIES = [{ id: 'rock', n: 'いわほむ', g: 0 }, { id: 'round', n: 'まるほむ', g: 0 }];
+  const BODIES = [{ id: 'rock', n: 'いわほむ', g: 0 }, { id: 'round', n: 'まるほむ', g: 0 }, { id: 'd_faceless', n: '無貌', g: -2, gacha: 'SSR', s2: true }];
   // 色：最初はしろだけ。基本の10色をゴブレットで買える
   const COLORS = [
     { id: 'white', n: 'しろ', c: '#e9e4da', g: 0 },
@@ -42,11 +42,18 @@ window.Orige = (() => {
     { id: 'santared', n: 'サンタレッド', c: '#c9232f', g: -2, gacha: 'N', xmas: true },
     { id: 'firgreen', n: 'もみの木', c: '#2f7a46', g: -2, gacha: 'N', xmas: true },
     { id: 'ginger', n: 'ジンジャー', c: '#b8743a', g: -2, gacha: 'N', xmas: true },
-    { id: 'aurora', n: 'オーロラ', c: 'linear-gradient(160deg,#0a1030,#1fd18a 40%,#2ab8e0 60%,#a060ff 85%,#0a1030)', g: -2, gacha: 'SSR', xmas: true }
+    { id: 'aurora', n: 'オーロラ', c: 'linear-gradient(160deg,#0a1030,#1fd18a 40%,#2ab8e0 60%,#a060ff 85%,#0a1030)', g: -2, gacha: 'SSR', xmas: true },
+    // シーズン2「常闇の城」
+    { id: 'd_ash', n: '墓場の灰', g: -2, gacha: 'N', s2: true, c: '#7d7884' },
+    { id: 'd_poison', n: '毒沼', g: -2, gacha: 'N', s2: true, c: '#556b1f' },
+    { id: 'd_dusk', n: '宵闇', g: -2, gacha: 'N', s2: true, c: '#2b2856' },
+    { id: 'd_iron', n: '黒鉄', g: -2, gacha: 'R', s2: true, c: 'linear-gradient(135deg,#8d90a0,#22232b 55%,#5a5c6a)' },
+    { id: 'd_abyss', n: '奈落', g: -2, gacha: 'SSR', s2: true, c: 'radial-gradient(circle at 50% 50%,#ff3a5a,#8a10d0 35%,#120c18 70%)' }
   ];
   // 帽子・アクセ・目は今は非公開（データは残してあり、順次出していく）
   const SOON = list => list.filter(x => x.g === 0 || x.pub);
   const HATS_ALL = [
+    { id: 'd_candle', n: '蝋燭の燭台', g: -2, gacha: 'N', s2: true, pub: true }, { id: 'd_batclip', n: '蝙蝠の髪飾り', g: -2, gacha: 'N', s2: true, pub: true }, { id: 'd_hood', n: '影の頭巾', g: -2, gacha: 'R', s2: true, pub: true }, { id: 'd_crown', n: '夜帝の冠', g: -2, gacha: 'SR', s2: true, pub: true },
     { id: 'santa', n: 'サンタ帽', g: -2, gacha: 'SR', pub: true, xmas: true }, { id: 'antler', n: 'トナカイの角', g: -2, gacha: 'R', pub: true, xmas: true }, { id: 'holly', n: 'ヒイラギ', g: -2, gacha: 'N', pub: true, xmas: true },
     { id: 'none', n: 'なし', g: 0 }, { id: 'beanie', n: 'ニット帽', g: 1 }, { id: 'party', n: 'パーティー帽', g: 2 },
     { id: 'band', n: 'はちまき', g: 3 }, { id: 'beret', n: 'ベレー帽', g: 4 }, { id: 'flower', n: 'お花', g: 5 },
@@ -68,7 +75,7 @@ window.Orige = (() => {
     { id: 'cape', n: 'マント', g: 10 }, { id: 'monocle', n: '片めがね', g: 15 }
   ];
   const FACES_ALL = [
-    { id: 'red', n: 'あかめ', g: 0 }, { id: 'derp', n: 'ちぐはぐ', g: 1, pub: true }, { id: 'dot', n: 'てんてん', g: 1, pub: true },
+    { id: 'red', n: 'あかめ', g: 0 }, { id: 'd_evil', n: '魔眼', g: -2, gacha: 'N', s2: true, pub: true }, { id: 'd_hollow', n: '虚ろ', g: -2, gacha: 'N', s2: true, pub: true }, { id: 'derp', n: 'ちぐはぐ', g: 1, pub: true }, { id: 'dot', n: 'てんてん', g: 1, pub: true },
     { id: 'f_tall', n: 'たてめ', g: 1, pub: true }, { id: 'f_line', n: 'とじめ', g: 1, pub: true }, { id: 'f_ring', n: 'まるてん', g: 1, pub: true },
     { id: 'f_big', n: 'まんまる', g: 1, pub: true }, { id: 'f_flat', n: 'しかく', g: 1, pub: true }, { id: 'deadpan', n: 'ジト目', g: 2, pub: true },
     { id: 'f_angry', n: 'おこり', g: 2, pub: true }, { id: 'f_sad', n: 'しょんぼり', g: 2, pub: true }, { id: 'cross', n: 'ぎゅっ', g: 2, pub: true },
@@ -90,7 +97,8 @@ window.Orige = (() => {
     { id: 'candy', n: 'キャンディケイン', g: -2, gacha: 'N', xmas: true },
     { id: 'snowy', n: '雪夜', g: -2, gacha: 'N', xmas: true },
     { id: 'wreath', n: 'リース', g: -2, gacha: 'N', xmas: true },
-    { id: 'xtreep', n: 'クリスマスツリー', g: -2, gacha: 'N', xmas: true }
+    { id: 'xtreep', n: 'クリスマスツリー', g: -2, gacha: 'N', xmas: true },
+    { id: 'd_web', n: '蜘蛛の巣', g: -2, gacha: 'N', s2: true }, { id: 'd_crystal', n: '血晶', g: -2, gacha: 'R', s2: true }, { id: 'd_void', n: '深淵', g: -2, gacha: 'SR', s2: true }
   ];
   // プレイマット（ゲームの盤面）：ガチャの景品。ゲームごとに、自分の画面だけ切りかえられる
   const MATS = [
@@ -99,7 +107,8 @@ window.Orige = (() => {
     { id: 'm_denim', n: 'デニム', g: -2, gacha: 'N' }, { id: 'm_marble', n: '黒大理石', g: -2, gacha: 'N' },
     { id: 'm_night', n: '星座の夜空', g: -2, gacha: 'R' }, { id: 'm_sakura', n: '桜の水面', g: -2, gacha: 'R' },
     { id: 'm_climb', n: 'ボルダリングウォール', g: -2, gacha: 'SR' }, { id: 'm_gold', n: '黄金の盤', g: -2, gacha: 'SR' },
-    { id: 'm_galaxy', n: '銀河', g: -2, gacha: 'SSR' }
+    { id: 'm_galaxy', n: '銀河', g: -2, gacha: 'SSR' },
+    { id: 'd_ruin', n: '廃城の石畳', g: -2, gacha: 'R', s2: true }, { id: 'd_altar', n: '血月の祭壇', g: -2, gacha: 'SR', s2: true }
   ];
   // ---------- カードの裏面デザイン（ゲームごと・自分の画面だけ） ----------
   const CBACKS = [
@@ -107,7 +116,8 @@ window.Orige = (() => {
     { id: 'cb_navy', n: '紺のチェック', g: -2, gacha: 'N' }, { id: 'cb_red', n: 'クラシックレッド', g: -2, gacha: 'N' }, { id: 'cb_green', n: '緑のダイヤ', g: -2, gacha: 'N' }, { id: 'cb_dot', n: '水玉', g: -2, gacha: 'N' },
     { id: 'cb_wave', n: '青海波', g: -2, gacha: 'R' }, { id: 'cb_sakura', n: '夜桜', g: -2, gacha: 'R' }, { id: 'cb_stars', n: '月夜', g: -2, gacha: 'R' },
     { id: 'cb_climb', n: 'ホールド柄', g: -2, gacha: 'SR' }, { id: 'cb_gold', n: '金箔', g: -2, gacha: 'SR' },
-    { id: 'cb_holo', n: 'ホログラム', g: -2, gacha: 'SSR' }
+    { id: 'cb_holo', n: 'ホログラム', g: -2, gacha: 'SSR' },
+    { id: 'cb_dskull', n: '髑髏の紋章', g: -2, gacha: 'R', s2: true }, { id: 'cb_dcircle', n: '黒魔法陣', g: -2, gacha: 'SR', s2: true }
   ];
   const CB_CSS = `#game.cb-cb_navy .back,.cbpv.cb-cb_navy{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23d9b866' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23d9b866' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23d9b866'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23d9b866' stroke-width='0'/%3E%3C/svg%3E") center/50% no-repeat,repeating-linear-gradient(0deg,rgb(255 255 255/.07) 0 2px,transparent 2px 8px),repeating-linear-gradient(90deg,rgb(255 255 255/.07) 0 2px,transparent 2px 8px),#1a2a52!important;border-color:#0c1630!important;box-shadow:inset 0 0 0 2px #1a2a52,inset 0 0 0 3.5px #c9a45c,0 3px 8px rgb(0 0 0/.35)!important}
 #game.cb-cb_red .back,.cbpv.cb-cb_red{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23fff4ec' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23fff4ec' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23fff4ec'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23fff4ec' stroke-width='0'/%3E%3C/svg%3E") center/50% no-repeat,repeating-linear-gradient(45deg,rgb(0 0 0/.18) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgb(0 0 0/.18) 0 2px,transparent 2px 6px),#c2222e!important;border-color:#5a0a10!important;box-shadow:inset 0 0 0 3px #c2222e,inset 0 0 0 5px #fff4ec,0 3px 8px rgb(0 0 0/.35)!important}
@@ -119,6 +129,9 @@ window.Orige = (() => {
 #game.cb-cb_climb .back,.cbpv.cb-cb_climb{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M28 60 C22 40 40 22 56 26 C74 30 80 48 72 62 C64 76 34 78 28 60Z' fill='%23fff'/%3E%3Ccircle cx='52' cy='50' r='6' fill='%2300000055'/%3E%3C/svg%3E") center/50% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' fill='%238f949b'/%3E%3Cpath d='M6 14 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23e8453c'/%3E%3Ccircle cx='10' cy='11' r='1' fill='%230006'/%3E%3Cpath d='M34 8 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%232f7fe0'/%3E%3Ccircle cx='38' cy='5' r='1' fill='%230006'/%3E%3Cpath d='M48 32 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23f2c230'/%3E%3Ccircle cx='52' cy='29' r='1' fill='%230006'/%3E%3Cpath d='M16 40 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%233cb371'/%3E%3Ccircle cx='20' cy='37' r='1' fill='%230006'/%3E%3Cpath d='M38 52 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23b05ad8'/%3E%3Ccircle cx='42' cy='49' r='1' fill='%230006'/%3E%3Cpath d='M4 58 c-5 -6 3 -12 8 -9 c6 3 6 10 0 12 c-4 2 -6 0 -8 -3z' fill='%23ff8a3d'/%3E%3Ccircle cx='8' cy='55' r='1' fill='%230006'/%3E%3Ccircle cx='5' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='5' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='15' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='25' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='35' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='45' cy='55' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='5' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='15' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='25' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='35' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='45' r='.9' fill='%23555'/%3E%3Ccircle cx='55' cy='55' r='.9' fill='%23555'/%3E%3C/svg%3E") 0 0/30px 30px,#8f949b!important;border-color:#2a2e34!important;box-shadow:inset 0 0 0 3px #8f949b,inset 0 0 0 5px #ffcf3f,0 3px 8px rgb(0 0 0/.35)!important}
 #game.cb-cb_gold .back,.cbpv.cb-cb_gold{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%235a3c0c' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%235a3c0c' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%235a3c0c'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%235a3c0c' stroke-width='0'/%3E%3C/svg%3E") center/54% no-repeat,linear-gradient(120deg,transparent 30%,rgb(255 255 255/.55) 45%,transparent 60%) 0 0/300% 100%,linear-gradient(135deg,#8a6418,#f6dc8a 30%,#b8862a 50%,#fff1b8 70%,#9a7020)!important;border-color:#5a3c0c!important;box-shadow:inset 0 0 0 3px #f6dc8a,inset 0 0 0 4.5px #5a3c0c,0 3px 8px rgb(0 0 0/.35)!important;animation:cbShine 3s linear infinite!important}
 #game.cb-cb_holo .back,.cbpv.cb-cb_holo{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%23fff' stroke-width='1.2' opacity='.7'/%3E%3Cpolygon points='50.0,16.0 55.4,37.1 74.0,26.0 62.9,44.6 84.0,50.0 62.9,55.4 74.0,74.0 55.4,62.9 50.0,84.0 44.6,62.9 26.0,74.0 37.1,55.4 16.0,50.0 37.1,44.6 26.0,26.0 44.6,37.1' fill='%23fff'/%3E%3Ccircle cx='50' cy='50' r='7' fill='none' stroke='%23fff' stroke-width='0'/%3E%3C/svg%3E") center/54% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='8' cy='12' r='1.2' fill='%23fff' opacity='0.9'/%3E%3Ccircle cx='30' cy='40' r='0.8' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='55' cy='8' r='1' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='78' cy='30' r='1.4' fill='%23fff' opacity='0.9'/%3E%3Ccircle cx='90' cy='70' r='0.8' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='20' cy='75' r='1' fill='%23fff' opacity='0.7'/%3E%3Ccircle cx='60' cy='60' r='0.7' fill='%23fff' opacity='0.5'/%3E%3Ccircle cx='45' cy='90' r='1.2' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='70' cy='95' r='0.6' fill='%23fff' opacity='0.5'/%3E%3C/svg%3E") 0 0/34px 34px,linear-gradient(115deg,#ff5f6d,#ffc371,#7cff9e,#5fd4ff,#b57cff,#ff5f6d) 0 0/300% 300%!important;border-color:#2a1a4a!important;box-shadow:inset 0 0 0 3px rgb(255 255 255/.55),inset 0 0 18px rgb(255 255 255/.45),0 3px 8px rgb(0 0 0/.35)!important;animation:cbHolo 5s linear infinite!important}
+#game.cb-cb_dskull .back,.cbpv.cb-cb_dskull{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23e9e0cf'%3E%3Cpath d='M50 14C28 14 20 30 21 46c1 10 6 14 10 17l2 15c0 4 3 6 6 6h22c3 0 6-2 6-6l2-15c4-3 9-7 10-17C80 30 72 14 50 14z'/%3E%3C/g%3E%3Cg fill='%23170d16'%3E%3Cellipse cx='37' cy='47' rx='9' ry='10'/%3E%3Cellipse cx='63' cy='47' rx='9' ry='10'/%3E%3Cpath d='M50 57l-5 11h10z'/%3E%3Cpath d='M41 73h2v11h-2zM49 73h2v11h-2zM57 73h2v11h-2z'/%3E%3C/g%3E%3Ccircle cx='38' cy='48' r='2.6' fill='%23ff3148'/%3E%3Ccircle cx='62' cy='48' r='2.6' fill='%23ff3148'/%3E%3C/svg%3E") center 48%/58% no-repeat,radial-gradient(circle,#1c0f1a 0 38%,transparent 62%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 28'%3E%3Cpath d='M10 1l8 13-8 13-8-13z' fill='none' stroke='%237a1a30' stroke-width='1'/%3E%3Cpath d='M10 9l3 5-3 5-3-5z' fill='%235a1226'/%3E%3C/svg%3E") center/11px 15px,#231420!important;border-color:#0c060b!important;box-shadow:inset 0 0 0 2px #231420,inset 0 0 0 3.5px #a3283f,0 3px 8px rgb(0 0 0/.35)!important}
+#game.cb-cb_dcircle .back,.cbpv.cb-cb_dcircle{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23d3a0ff' stroke-width='1.6'%3E%3Ccircle cx='50' cy='50' r='47'/%3E%3Ccircle cx='50' cy='50' r='43' stroke-width='.8'/%3E%3Ccircle cx='50' cy='50' r='33'/%3E%3Cpath d='M50.0 17.0L64.3 79.7L24.2 29.4L82.2 57.3L17.8 57.3L75.8 29.4L35.7 79.7z' stroke-width='1.1'/%3E%3Ccircle cx='50' cy='50' r='13' fill='%231a0830'/%3E%3Cg stroke-width='1.3'%3E%3Cpath transform='rotate(0 50 50)' d='M48 8l2 5 2-5'/%3E%3Cpath transform='rotate(30 50 50)' d='M48 8v5h4'/%3E%3Cpath transform='rotate(60 50 50)' d='M48 13l4-5'/%3E%3Cpath transform='rotate(90 50 50)' d='M50 8v5M48 10h4'/%3E%3Cpath transform='rotate(120 50 50)' d='M48 8l2 5 2-5'/%3E%3Cpath transform='rotate(150 50 50)' d='M48 8v5h4'/%3E%3Cpath transform='rotate(180 50 50)' d='M48 13l4-5'/%3E%3Cpath transform='rotate(210 50 50)' d='M50 8v5M48 10h4'/%3E%3Cpath transform='rotate(240 50 50)' d='M48 8l2 5 2-5'/%3E%3Cpath transform='rotate(270 50 50)' d='M48 8v5h4'/%3E%3Cpath transform='rotate(300 50 50)' d='M48 13l4-5'/%3E%3Cpath transform='rotate(330 50 50)' d='M50 8v5M48 10h4'/%3E%3C/g%3E%3C/g%3E%3Cpath d='M39 50q11-10 22 0-11 10-22 0z' fill='%23d3a0ff'/%3E%3Cpath d='M50 44.500q3 5.500 0 11-3-5.500 0-11z' fill='%231a0830'/%3E%3C/svg%3E") center/82% no-repeat,radial-gradient(circle at 50% 50%,rgb(170 80 255/.6),rgb(60 14 110/.4) 42%,transparent 70%),linear-gradient(#150a24,#08040f)!important;border-color:#05020a!important;box-shadow:inset 0 0 0 2px #12081f,inset 0 0 0 3.5px #9a5cff,0 3px 8px rgb(0 0 0/.35)!important;animation:cbDark 3.2s ease-in-out infinite!important}
+@keyframes cbDark{50%{box-shadow:inset 0 0 0 2px #12081f,inset 0 0 0 3.5px #e0b8ff,inset 0 0 16px rgb(180 90 255/.85),0 0 10px rgb(160 80 255/.7)}}
 #game[class*="cb-"] .back svg,#game[class*="cb-"] .back .cn{display:none!important}#game[class*="cb-"] .back::after{content:none!important}
 @keyframes cbShine{0%{background-position:center,150% 0,0 0}100%{background-position:center,-150% 0,0 0}}@keyframes cbHolo{0%{background-position:center,0 0,0% 50%}100%{background-position:center,0 0,300% 50%}}
 .cbpv{display:block;width:42px;height:60px;border-radius:7px;border:3px solid #120e2b;background:repeating-linear-gradient(45deg,#2b2272 0 6px,#221a5c 6px 12px)}`;
@@ -132,13 +145,16 @@ window.Orige = (() => {
 #felt.mat-m_climb,.matpv.mat-m_climb{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/m_climb.webp) center/cover no-repeat,#222!important;border-color:#2a2e34!important}
 #felt.mat-m_gold,.matpv.mat-m_gold{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/m_gold.webp) center/cover no-repeat,#222!important;border-color:#f2c75a!important;box-shadow:0 0 0 3px #fff1b8,0 0 30px rgb(242 199 90/.55),0 24px 50px rgb(0 0 0/.55),inset 0 0 40px rgb(242 199 90/.3)!important}
 #felt.mat-m_galaxy,.matpv.mat-m_galaxy{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/m_galaxy.webp) center/170% 170% no-repeat,#222!important;border-color:#a080ff!important;box-shadow:0 0 0 3px rgb(160 128 255/.6),0 0 40px rgb(120 80 255/.5),0 24px 50px rgb(0 0 0/.55)!important;animation:matGal 60s ease-in-out infinite}
+#felt.mat-d_ruin,.matpv.mat-d_ruin{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.1),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/d_ruin.webp) center/cover no-repeat,#111!important;border-color:#24212c!important}
+#felt.mat-d_altar,.matpv.mat-d_altar{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.1),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/d_altar.webp) center/cover no-repeat,#111!important;border-color:#7a1a34!important;box-shadow:0 0 0 3px rgb(220 50 80/.5),0 0 30px rgb(200 20 60/.45),0 24px 50px rgb(0 0 0/.55)!important}
 @keyframes matGal{0%{background-position:center,center,0% 50%}50%{background-position:center,center,100% 50%}100%{background-position:center,center,0% 50%}}
 #felt.mat-m_casino::after{border:3px double rgb(216 176 74/.75)}#felt.mat-m_gold::after{border:2px solid rgb(255 241 184/.4)}
 .matpv{display:block;width:44px;height:60px;border-radius:7px;border:4px solid #120e2b;box-shadow:inset 0 0 0 1px rgb(255 255 255/.15);background:radial-gradient(ellipse at 50% 42%,#4a37a8,#221a5e)}`;
   // 画面全体を覆う枠付きプレイマット：[枠の色, 枠のふちの色, ステッチの色]
   const MAT_FRAME = { m_wood: ['#4a2c14', '#8a5a2c', 'rgb(255 230 190/.22)'], m_casino: ['#3a0a0e', '#c9a45c', 'rgb(216 176 74/.45)'], m_tatami: ['#1f2a3a', '#3d5270', 'rgb(255 255 255/.18)'],
     m_denim: ['#1c2a44', '#c9a45c', 'rgb(232 196 120/.6)'], m_marble: ['#2a2622', '#c9a45c', 'rgb(201 164 92/.35)'], m_night: ['#141a3c', '#6a7cff', 'rgb(160 172 255/.35)'],
-    m_sakura: ['#4a2030', '#f28ab4', 'rgb(255 200 220/.4)'], m_climb: ['#2a2e34', '#ffcf3f', 'rgb(255 255 255/.2)'], m_gold: ['#5a3c0c', '#fff1b8', 'rgb(255 241 184/.45)'], m_galaxy: ['#1a1036', '#a080ff', 'rgb(190 170 255/.4)'] };
+    m_sakura: ['#4a2030', '#f28ab4', 'rgb(255 200 220/.4)'], m_climb: ['#2a2e34', '#ffcf3f', 'rgb(255 255 255/.2)'], m_gold: ['#5a3c0c', '#fff1b8', 'rgb(255 241 184/.45)'], m_galaxy: ['#1a1036', '#a080ff', 'rgb(190 170 255/.4)'],
+    d_ruin: ['#1d1a24', '#5d576c', 'rgb(190 185 210/.2)'], d_altar: ['#1c0a14', '#c22a4a', 'rgb(255 110 140/.35)'] };
   const MAT_FULL_CSS = Object.keys(MAT_FRAME).map(id => { const [f, r, st] = MAT_FRAME[id];
     return `#game.matfull.gm-${id}{background:radial-gradient(ellipse 90% 70% at 45% 35%,rgb(255 255 255/.12),transparent 60%),radial-gradient(ellipse 120% 100% at 50% 50%,transparent 55%,rgb(0 0 0/.55) 100%),url(mats/${id}.webp) center/${id === 'm_galaxy' ? '170% 170%' : 'cover'} no-repeat,#16121c!important${id === 'm_galaxy' ? ';animation:matGal 60s ease-in-out infinite' : ''}}
 #game.matfull.gm-${id}::before{border-color:${f};box-shadow:inset 0 0 0 2px ${r},inset 0 6px 24px rgb(0 0 0/.55),0 0 0 2px ${r},0 0 0 60px #0a0810${id === 'm_gold' || id === 'm_galaxy' || id === 'm_night' ? `,inset 0 0 30px ${r}55` : ''}}
@@ -159,19 +175,23 @@ window.Orige = (() => {
 .np-candy{background:repeating-linear-gradient(135deg,#fff 0 6px,#e3202c 6px 12px);color:#5a0a10;border:1px solid #e3202c;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .np-snowy{background:radial-gradient(circle at 12% 30%,#fff 0 1.4px,transparent 2px),radial-gradient(circle at 35% 70%,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 62% 25%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 85% 65%,#fff 0 1.3px,transparent 1.9px),linear-gradient(180deg,#1a2a5a,#3a5a9a);color:#fff;border:1px solid #c8dcff;text-shadow:0 0 6px #9fc0ff}
 .np-wreath{background:radial-gradient(circle at 8% 40%,#e3202c 0 2.4px,transparent 3px),radial-gradient(circle at 92% 60%,#e3202c 0 2.4px,transparent 3px),linear-gradient(180deg,#2f7a46,#1a5030);color:#fff8e0;border:2px solid #c9a45c;border-radius:99px;padding:1px 14px}
+.np-d_web{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cg fill='none' stroke='%23cfc8dc' stroke-width='.7'%3E%3Cpath d='M0 0L60.0 1.2'/%3E%3Cpath d='M0 0L56.4 20.6'/%3E%3Cpath d='M0 0L43.9 40.9'/%3E%3Cpath d='M0 0L24.5 54.8'/%3E%3Cpath d='M0 0L1.2 60.0'/%3E%3Cpath d='M9.0 0.2 Q7.6 1.4 8.5 3.1 Q6.6 4.0 6.6 6.1 Q4.5 6.3 3.7 8.2 Q1.7 7.6 0.2 9.0'/%3E%3Cpath d='M17.0 0.3 Q14.4 2.7 16.0 5.8 Q12.5 7.6 12.4 11.6 Q8.5 11.9 6.9 15.5 Q3.2 14.3 0.4 17.0'/%3E%3Cpath d='M26.0 0.5 Q22.0 4.1 24.4 8.9 Q19.1 11.7 19.0 17.7 Q13.0 18.2 10.6 23.7 Q4.9 21.8 0.5 26.0'/%3E%3Cpath d='M36.0 0.7 Q30.4 5.7 33.8 12.3 Q26.4 16.2 26.3 24.5 Q18.0 25.2 14.7 32.9 Q6.8 30.2 0.7 36.0'/%3E%3C/g%3E%3C/svg%3E") left top/auto 130% no-repeat,linear-gradient(180deg,#3b3547,#191521);color:#efe9f8;border:1px solid #7d7590;padding:1px 12px;text-shadow:0 1px 3px #000}
+.np-d_crystal{background:linear-gradient(115deg,rgb(255 190 200/.55) 0 7%,transparent 7% 22%,rgb(255 120 140/.32) 22% 31%,transparent 31% 48%,rgb(255 200 210/.4) 48% 52%,transparent 52% 70%,rgb(255 110 130/.3) 70% 84%,transparent 84%),linear-gradient(65deg,transparent 0 30%,rgb(60 0 14/.55) 30% 44%,transparent 44% 66%,rgb(60 0 14/.5) 66% 78%,transparent 78%),linear-gradient(180deg,#d41f3c,#6a0418);color:#fff;border:1px solid #ff8a9c;box-shadow:0 0 9px rgb(255 40 70/.55),inset 0 1px 0 rgb(255 230 235/.8);text-shadow:0 1px 3px #3a0008,0 0 4px #3a0008;padding:1px 12px}
+.np-d_void{background:radial-gradient(ellipse at 50% 50%,#000 0 22%,rgb(60 6 110/.9) 46%,transparent 70%),conic-gradient(from 0deg,#12041f,#7a1fe0,#1a0630,#e0206a,#12041f,#5a14b8,#12041f);background-size:100% 100%,300% 300%;background-position:center;color:#f4e6ff;border:1px solid #b36bff;box-shadow:0 0 10px rgb(150 60 255/.75),inset 0 0 8px rgb(200 120 255/.6);text-shadow:0 0 6px #c78aff,0 1px 2px #000;padding:1px 14px;animation:npVoid 4s ease-in-out infinite}
+@keyframes npVoid{0%,100%{background-position:center,0% 30%}50%{background-position:center,100% 70%;box-shadow:0 0 18px rgb(180 80 255/.95),inset 0 0 12px rgb(220 150 255/.8)}}
 .np-xtreep{background:radial-gradient(circle at 15% 70%,#ffd84a 0 2px,transparent 2.6px),radial-gradient(circle at 40% 30%,#ff3a4a 0 2px,transparent 2.6px),radial-gradient(circle at 70% 75%,#4a9aff 0 2px,transparent 2.6px),radial-gradient(circle at 88% 35%,#ffd84a 0 2px,transparent 2.6px),linear-gradient(180deg,#2a8a4a,#14502a);color:#fff;border:1px solid #ffd84a;box-shadow:0 0 8px rgb(255 216 74/.45);text-shadow:0 1px 2px #0a2a14}`;
   const plateHtml = (a, name) => { const p = a && a.plate && a.plate !== 'none' && PLATES.some(x => x.id === a.plate) ? a.plate : ''; return p ? `<span class="np np-${p}">${esc(name)}</span>` : esc(name) };
   const FXS = [
-    { id: 'none', n: 'なし', g: 0 }, { id: 'fx_chalk', n: 'チョークまみれ', g: -2, gacha: 'N' }, { id: 'fx_blush', n: 'ほっぺ', g: 1 }, { id: 'fx_whisker', n: 'ねこひげ', g: 1 },
+    { id: 'none', n: 'なし', g: 0 }, { id: 'd_tears', n: '血の涙', g: -2, gacha: 'N', s2: true }, { id: 'd_stitch', n: '縫い目', g: -2, gacha: 'N', s2: true }, { id: 'fx_chalk', n: 'チョークまみれ', g: -2, gacha: 'N' }, { id: 'fx_blush', n: 'ほっぺ', g: 1 }, { id: 'fx_whisker', n: 'ねこひげ', g: 1 },
     { id: 'fx_tongue', n: 'ぺろっ', g: 2 }, { id: 'fx_mustache', n: 'おひげ', g: 2 }, { id: 'fx_bubble', n: 'はなちょうちん', g: 3 }, { id: 'fx_zzz', n: 'すやすやZ', g: 3 }
   ];
   const CLOTHES = [
-    { id: 'none', n: 'なし', g: 0 }, { id: 'c_hold', n: 'ホールド柄の服', g: -2, gacha: 'N' }, { id: 'simple', n: 'シンプル', g: 0 }, { id: 'shirt_tie', n: 'シャツ（ネクタイ）', g: 1 },
+    { id: 'none', n: 'なし', g: 0 }, { id: 'd_robe', n: '黒衣', g: -2, gacha: 'N', s2: true }, { id: 'd_armor', n: '黒騎士の鎧', g: -2, gacha: 'R', s2: true }, { id: 'c_hold', n: 'ホールド柄の服', g: -2, gacha: 'N' }, { id: 'simple', n: 'シンプル', g: 0 }, { id: 'shirt_tie', n: 'シャツ（ネクタイ）', g: 1 },
     { id: 'shirt_bow', n: 'シャツ（蝶ネクタイ）', g: 1 }, { id: 'apron', n: 'エプロン', g: 2 }, { id: 'suit', n: 'スーツ', g: 2 },
     { id: 'prisoner', n: '犯罪者', g: 10 }
   ];
   const BACKS = [
-    { id: 'none', n: 'なし', g: 0 }, { id: 'b_chalkbag', n: 'チョークバッグ', g: -2, gacha: 'N' }, { id: 't_round', n: 'まるしっぽ', g: 1 }, { id: 't_point', n: 'とがりしっぽ', g: 1 },
+    { id: 'none', n: 'なし', g: 0 }, { id: 'd_coffin', n: '棺桶', g: -2, gacha: 'N', s2: true }, { id: 'd_sword', n: '魔剣', g: -2, gacha: 'R', s2: true }, { id: 'd_wings', n: '堕天使の翼', g: -2, gacha: 'SR', s2: true }, { id: 'b_chalkbag', n: 'チョークバッグ', g: -2, gacha: 'N' }, { id: 't_round', n: 'まるしっぽ', g: 1 }, { id: 't_point', n: 'とがりしっぽ', g: 1 },
     { id: 'w_angel', n: '天使の羽', g: 1 }, { id: 'w_bat', n: 'コウモリの羽', g: 1 }, { id: 'shoulder', n: 'ショルダーバッグ', g: 1 },
     { id: 't_devil', n: 'あくまのしっぽ', g: 2 }, { id: 't_cat', n: 'ねこのしっぽ', g: 2 }, { id: 'backpack', n: 'リュック', g: 2 },
     { id: 't_fox', n: 'キツネのしっぽ', g: 3 }, { id: 't_stripe', n: 'しましましっぽ', g: 3 },
@@ -179,6 +199,7 @@ window.Orige = (() => {
   ];
   const PETS = [
     { id: 'none', n: 'なし', g: 0 },
+    { id: 'd_skull', n: 'しゃれこうべ', g: -2, gacha: 'N', s2: true }, { id: 'd_wisp', n: '人魂', g: -2, gacha: 'R', s2: true }, { id: 'd_raven', n: '墓守の大鴉', g: -2, gacha: 'SR', s2: true }, { id: 'd_cerberus', n: 'ケルベロス', g: -2, gacha: 'SR', s2: true },
     { id: 'xtree', n: 'ミニツリー', g: -2, gacha: 'SR', xmas: true }, { id: 'gingerbread', n: 'ジンジャーマン', g: -2, gacha: 'R', xmas: true }, { id: 'present', n: 'プレゼントボックス', g: -2, gacha: 'R', xmas: true }, { id: 'pebble', n: 'こいし', g: 1 }, { id: 'chick', n: 'ひよこ', g: 3 },
     { id: 'kitten', n: 'こねこ', g: 5 }, { id: 'slime', n: 'スライム', g: 7 }, { id: 'ghost', n: 'ゆうれい', g: 10 },
     { id: 'chalk', n: 'チョークのおばけ', g: 8 }, { id: 'hold', n: 'ホールドの妖精', g: 12 }, { id: 'dragon', n: 'ミニドラゴン', g: 15 },
@@ -225,7 +246,7 @@ window.Orige = (() => {
     { id: 'gachaholic', n: 'ガチャ中毒', g: -1, ach: 'gacha10' }, { id: 'collector', n: '収集家', g: -1, ach: 'own20' },
     { id: 'gachaluck', n: '引き強', g: -2, gacha: 'R' },
     { id: 'xmas_comp', n: '聖夜のコンプリーター', g: -1 },
-    { id: 'table_comp', n: 'テーブルの支配者', g: -1 },
+    { id: 'table_comp', n: 'テーブルの支配者', g: -1 }, { id: 'dark_comp', n: '深淵歩き', g: -1 },
     { id: 'jousho', n: '常勝の剣', g: -1, ach: 'wins10' }, { id: 'ikiden', n: '生ける伝説', g: -1, ach: 'wins30' }, { id: 'mukizu', n: '無傷の英雄', g: -1, ach: 'clean' }
   ];
   // ゴブレットで買えるのは「基本の色」と、ペットのまるた・ぽんた・ろんただけ。ほかはすべてガチャ（二つ名はガチャに入れない。基本レア、ミニドラゴンだけウルトラレア）
@@ -292,7 +313,7 @@ window.Orige = (() => {
     return `<span class="av3w" data-av3="${A.snapKey(o, view)}" data-sz="${size}" data-t="${esc(title)}" style="display:inline-flex">${avatar2d(o, size, title, yaw)}</span>`;
   }
   // まるいプロフィールアイコン（顔のあたりを切り抜き）
-  function icon(a, size = 44, title = '') { return `<span class="picon" style="width:${size}px;height:${size}px">${avatar({ ...okAv(a), pet: 'none' }, Math.round(size * 2), title)}</span>` }
+  function icon(a, size = 44, title = '') { return `<span class="picon" style="width:${size}px;height:${size}px">${avatar({ ...okAv(a), pet: 'none' }, Math.round(size * 2), title, 0, a && a.body === 'd_faceless' ? 'face' : '')}</span>` }
   window.addEventListener('av3ready', e => {
     const { key, url } = e.detail;
     document.querySelectorAll(`.av3w[data-av3="${key}"]`).forEach(el => {
@@ -877,6 +898,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n71', d: '2026/12/24', t: 'シーズン2「常闇の城」開幕！', b: 'ダークな新ガチャが登場。全30種類、レジェンドは2種類！帽子・服・背中・ペット・プレート・プレイマット・カードの裏面まで入っています。ぜんぶ集めると二つ名「深淵歩き」とガチャ券5枚。開幕記念のガチャ券30枚をプレゼントボックスに届けました。' },
     { id: 'n70', d: '2026/12/24', t: 'フレンドのアバターが見られるようになりました', b: 'プロフィールの「盟友（フレンド）」で名前を押すと、フレンドのアバターを大きく表示して、指で回して見られます。二つ名・ゴブレット・戦績・いまの着せかえも確認できます。' },
     { id: 'n69', d: '2026/12/24', t: '演出の順番とテンポを改善', b: '1手ずつ、2秒くらいの間をあけて進むようになりました。カードの勝負結果を見せてから、盤面と結果発表が変わります。ラブレターでは、最後のラウンドの勝利ボーナスと1位のごほうびが重なってもらえていたので、最後は順位のごほうびだけになりました。' },
     { id: 'n68', d: '2026/12/22', t: 'ゴブレットの二重獲得を修正', b: '終わった部屋を開き直すと、前の試合の結果発表がもう一度流れて、ゴブレットを二重にもらえてしまうことがある不具合を直しました。開き直したときは「前回の結果」とだけ表示されます。' },
@@ -894,6 +916,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   ];
   // プレゼント：r の中身を受け取れる。legacy は前に自動で配った印（あれば受け取り済み）
   const GIFTS = [
+    { id: 's2-release', t: 'シーズン2「常闇の城」開幕記念！', b: '新しいガチャ「常闇の城」の開幕を記念して、みんなにガチャ券を30枚プレゼント！', r: { tickets: 30 } },
     { id: 'table-release', t: 'テーブル・コレクション リリース記念！', b: 'シーズン1.5「テーブル・コレクション」の開幕を記念して、みんなにガチャ券をプレゼント！', r: { tickets: 20 } },
     { id: 'sakuya-test', t: 'さくやテストプレイありがとう！', b: 'テストプレイへの感謝をこめて、みんなにガチャ券をプレゼント！', r: { tickets: 30 } },
     { id: 'welcome', t: 'はじめましてプレゼント', b: 'ようこそ、masakingameへ。ガチャを回してみよう', r: { tickets: 20 }, legacy: 'tk1' }
@@ -1240,7 +1263,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     ['pet', 'goldhold', 5], ['color', 'gold', 5], ['color', 'rainbow', 4],
     ['color', 'galaxy', 1], ['color', 'platinum', 1],
     ...AUTO_GACHA.map(g => [g[0], g[1], 1]),
-    ...PLATES.filter(x => x.gacha && !x.xmas).map(x => ['plate', x.id, 1]),
+    ...PLATES.filter(x => x.gacha && !x.xmas && !x.s2).map(x => ['plate', x.id, 1]),
 
   ];
   // 出やすさ：レア70%・激レア18%・ウルトラレア10%・レジェンド2%を、同じランクの中で山分け
@@ -1291,10 +1314,15 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, L = { color: COLORS, hat: HATS_ALL, pet: PETS, plate: PLATES }, rk = g => find(L[g[0]], g[1]).gacha, c = {};
     XMAS.forEach(g => c[rk(g)] = (c[rk(g)] || 0) + 1); XMAS.forEach(g => g[2] = SH[rk(g)] / c[rk(g)]) }
   // シーズン1.5：プレイマットとカード裏面だけの特別ガチャ
-  const TABLE = [...MATS.filter(x => x.gacha).map(x => ['mat', x.id, 1]), ...CBACKS.filter(x => x.gacha).map(x => ['cb', x.id, 1])];
+  const TABLE = [...MATS.filter(x => x.gacha && !x.s2).map(x => ['mat', x.id, 1]), ...CBACKS.filter(x => x.gacha && !x.s2).map(x => ['cb', x.id, 1])];
   { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, L = { mat: MATS, cb: CBACKS }, rk = g => find(L[g[0]], g[1]).gacha, c = {};
     TABLE.forEach(g => c[rk(g)] = (c[rk(g)] || 0) + 1); TABLE.forEach(g => g[2] = SH[rk(g)] / c[rk(g)]) }
+  // シーズン2「常闇の城」：30種類（レジェンド2・ウルトラレア7・激レア8・レア13）
+  const DARK = [['body', BODIES], ['color', COLORS], ['hat', HATS_ALL], ['face', FACES_ALL], ['fx', FXS], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS], ['plate', PLATES], ['mat', MATS], ['cb', CBACKS]].flatMap(([c, l]) => l.filter(x => x.s2).map(x => [c, x.id, 1, x.gacha]));
+  { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, c = {}; DARK.forEach(g => c[g[3]] = (c[g[3]] || 0) + 1); DARK.forEach(g => { g[2] = SH[g[3]] / c[g[3]]; g.length = 3 }) }
   const BANNERS = [
+    { id: 'dark', no: 'シーズン2', title: '常闇の城', sub: 'CASTLE OF ETERNAL NIGHT', lead: '月が血に染まる夜、城の奥で闇が目を覚ます。全30種類。', pick: [['back', 'd_wings'], ['pet', 'd_cerberus'], ['hat', 'd_crown']], pu: '無貌・奈落・ケルベロス', pool: DARK,
+      looks: [{ color: 'd_iron', cloth: 'd_armor', back: 'd_sword', face: 'd_evil' }, { body: 'd_faceless', color: 'd_abyss', hat: 'd_crown', back: 'd_wings', face: 'd_hollow', pet: 'd_cerberus' }, { color: 'd_dusk', hat: 'd_hood', cloth: 'd_robe', face: 'd_hollow' }], comp: { title: 'dark_comp', tickets: 5 } },
     { id: 'xmas', until: XMAS_END, no: 'クリスマス限定', title: '聖夜の贈りもの', sub: 'HOLY NIGHT', lead: '雪の夜にだけ届く15種類のおくりもの。ぜんぶ集めてコンプリート！', pick: [['hat', 'santa'], ['color', 'aurora'], ['pet', 'xtree']], pu: 'サンタ帽・オーロラ・ミニツリー', pool: XMAS, comp: { title: 'xmas_comp', tickets: 5 } },
     { id: 'table', no: 'シーズン1.5', title: 'テーブル・コレクション', sub: 'TABLE COLLECTION', lead: 'プレイマットとカードの裏面だけが出る特別ガチャ。全20種類、ぜんぶ集めてコンプリート！', pick: [['mat', 'm_gold'], ['cb', 'cb_holo'], ['mat', 'm_galaxy']], pu: '銀河・ホログラム・黄金の盤', pool: TABLE, comp: { title: 'table_comp', tickets: 5 } },
     { id: 'normal', no: 'シーズン' + BANNER.no, title: BANNER.title, sub: BANNER.sub, lead: BANNER.lead, pick: BANNER.pick, pu: '金のホールド・きん・にじ', pool: GACHA }
@@ -1315,6 +1343,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .chip.pt small{position:absolute;left:50%;top:100%;translate:-50% 3px;white-space:nowrap;font-size:8px;letter-spacing:.12em;color:#8fa6cc}
 .gacha .bntabs{display:flex;gap:6px;margin:0 0 8px}.gacha .bntabs:empty{display:none}.gacha .bntabs button{flex:1;padding:8px 6px;background:#16121a;border:1px solid #3a3226;color:#b9ad97;font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}.gacha .bntabs button[aria-pressed=true]{background:linear-gradient(#3a2a10,#1e160a);border-color:#c9a45c;color:#f2dfae}
 .gacha .bn.xmas{background:radial-gradient(circle at 50% 30%,#2a6a40,#0e2a1a 60%,#060f0a)!important;border-color:#e3202c}.gacha .bn.xmas .no{background:#c9232f!important}
+.gacha .bn.dark{border-color:#8a3a5a;background:radial-gradient(ellipse at 50% 36%,rgb(255 60 60/.22),rgb(70 10 60/.35) 38%,rgb(8 4 14/.82) 72%),url(mats/d_altar.webp) 50% 22%/135% no-repeat,#0a0610}.gacha .bn.dark .no{background:linear-gradient(#5a2a8a,#240c40);border-color:#b58aff}.gacha .bn.dark .rays{background:repeating-conic-gradient(rgb(200 90 255/.1) 0 6deg,transparent 6deg 18deg)}.gacha .bn.dark .tt h3{background:linear-gradient(#fff,#d9b8ff 45%,#a0204a);-webkit-background-clip:text;background-clip:text}.gacha .bn.dark .tt small{color:#c79aff}.gacha .bn.dark .pu{background:linear-gradient(90deg,#b58aff,#ff8aa6)}
 .gacha .bn .snow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 20% 30%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 70% 60%,#fff 0 1.1px,transparent 1.6px),radial-gradient(circle at 45% 85%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 85% 15%,#fff 0 1px,transparent 1.5px);background-size:83px 97px,61px 71px,127px 113px,47px 59px;animation:snowF 14s linear infinite;opacity:.7}
 @keyframes snowF{to{background-position:20px 970px,-12px 710px,30px 1130px,-8px 590px}}
 .gacha .pull i{white-space:nowrap;width:max-content}
@@ -1417,8 +1446,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       o.querySelector('#gaTabs').innerHTML = bs.length > 1 ? bs.map(b => `<button type="button" data-bn="${b.id}" aria-pressed="${b === BN}">${b.id === 'xmas' ? '🎄 ' : ''}${esc(b.no)}</button>`).join('') : '';
       const cp = BN.comp ? compOf(BN) : null, left = BN.until ? Math.max(0, BN.until - Date.now()) : 0;
       const sm = (g, sz) => { if (g[0] === 'plate') return `<span class="m">${plateHtml({ plate: g[1] }, 'Merry')}</span>`; return star(g, sz, '') };
-      o.querySelector('#gaBn').innerHTML = `<div class="bn${BN.id === 'xmas' ? ' xmas' : ''}"><div class="rays"></div>${BN.id === 'xmas' ? '<div class="snow"></div>' : ''}<span class="no">${esc(BN.no)}</span><span class="new">${BN.until ? 'LIMITED' : 'NEW'}</span>
-        <div class="stars">${star(BN.pick[0], 100, '')}${star(BN.pick[1], 140, 'c')}${star(BN.pick[2], 100, '')}</div>
+      o.querySelector('#gaBn').innerHTML = `<div class="bn${BN.id === 'xmas' ? ' xmas' : BN.id === 'dark' ? ' dark' : ''}"><div class="rays"></div>${BN.id === 'xmas' ? '<div class="snow"></div>' : ''}<span class="no">${esc(BN.no)}</span><span class="new">${BN.until ? 'LIMITED' : 'NEW'}</span>
+        <div class="stars">${BN.looks ? BN.looks.map((l, i) => `<span class="m${i === 1 ? ' c' : ''}"${i === 1 ? '' : ' style="margin:0 -34px"'}>${avatar({ ...DEF_AV, ...l }, i === 1 ? 190 : 128, '')}</span>`).join('') : star(BN.pick[0], 100, '') + star(BN.pick[1], 140, 'c') + star(BN.pick[2], 100, '')}</div>
         <div class="tt"><small>${BN.sub}</small><h3>${BN.title}</h3><p>${BN.lead}</p><span class="pu">PICK UP　${BN.pu}</span>${BN.until ? `<span class="lim">のこり ${Math.floor(left / 864e5)}日${Math.floor(left % 864e5 / 36e5)}時間（12/25 23:59まで）</span>` : ''}</div></div>
         ${cp ? `<div class="comp"><div class="cbar"><i style="width:${cp.n / cp.all * 100}%"></i></div><span>コンプ ${cp.n} / ${cp.all}</span>${cp.done ? (cp.got ? '<b>コンプ達成！</b>' : '<button type="button" id="gaComp">コンプ報酬を受け取る</button>') : `<small>ぜんぶ集めると 二つ名「${esc(find(TITLES, BN.comp.title).n)}」＋ガチャ券×${BN.comp.tickets}</small>`}</div>` : ''}`;
       o.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { BN = BANNERS.find(x => x.id === b.dataset.bn) || BN; drawBn() });
@@ -1695,7 +1724,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '70', openFriend, live, pacer, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '71', openFriend, live, pacer, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
