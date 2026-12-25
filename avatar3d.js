@@ -8,7 +8,8 @@
     white: '#e9e4da', red: '#d8493f', orange: '#e98a3c', yellow: '#ecc94b', green: '#5aae5e', blue: '#4f83d6',
     purple: '#8a63c6', pink: '#eb93b3', brown: '#8b5d40', grey: '#9d98a8', black: '#3e3a45',
     cream: '#e8d6b0', mint: '#9fd8c2', shadow: '#2d3560', gold: '#f2c230', galaxy: '#5a3ab0', silver: '#d6dae2', rainbow: '#e06090', bronze: '#c07a45', platinum: '#e9edf3', santared: '#c9232f', firgreen: '#2f7a46', ginger: '#b8743a', aurora: '#3fb8a0',
-    d_ash: '#7d7884', d_wine: '#6a1534', d_poison: '#556b1f', d_dusk: '#2b2856', d_iron: '#4a4d59', d_abyss: '#120c18'
+    d_ash: '#7d7884', d_wine: '#6a1534', d_poison: '#556b1f', d_dusk: '#2b2856', d_iron: '#4a4d59', d_abyss: '#120c18',
+    l_mist: '#c3d3e4', l_sun: '#f0cd6a', l_bloom: '#f4c3bd', l_pearl: '#ece4e4', l_amber: '#d98a26', l_glass: '#6f86c8', l_dawn: '#ffe2ac'
   };
   // 色違い用：色相を回して少し鮮やかに。白っぽい色はその色味でうっすら染める、黒は据え置き
   const shinyHex = (h, deg) => { h = h.replace('#', ''); let [r, g, b] = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255);
@@ -50,10 +51,14 @@
     rock: { HOFF: .45, HSC: .88, GY: -1.02, TA: .48, RO: .8, F: 1.98, eyeY: .66, eyePhi: 17, ES: 26, PX: 1.08, PZ: .42 },
     round: { HOFF: 0, HSC: 1, GY: -1.17, TA: .3, RO: .62, F: 1.95, eyeY: (33.75 - 31) / 22.5, eyePhi: 16, ES: 22.5, PX: 1.1, PZ: .72 }
   };
-  let CUR = 'rock', TY = TYPES.rock, SHIRT = false;
+  TYPES.star = { ...TYPES.rock, HOFF: .22, HSC: .8, eyeY: .14, eyePhi: 15 };
+  let CURL = false, CUR = 'rock', TY = TYPES.rock, SHIRT = false;
   // 無貌（長身）の服の表面：胸まわりの楕円
   const surfTall = (phi, y, out = 0) => { const n = norm([Math.sin(phi * R) / .62, 0, Math.cos(phi * R) / .36]), p = [.62 * Math.sin(phi * R), y, .36 * Math.cos(phi * R)], tt = norm(cross([0, 1, 0], n)); return { p: add(p, n, out), n, t: tt, b: cross(n, tt) } };
-  const surf = (...a) => SHIRT ? surfTall(...a) : CUR === 'round' ? surfRound(...a) : surfRock(...a);
+  // 星の子の表面：正面（と背面）のふくらんだ面
+  const starD = (x, y, z) => { y -= .02; const l = Math.hypot(x, y), t = Math.min(1, l / .6), sm = t * t * (3 - 2 * t), a = (l - 0.53 - 0.165 * Math.cos(5 * Math.atan2(x, y)) * sm) * .86, b = Math.abs(z) - (.05 + 0.2 * Math.exp(-l * l * 1.7)); return Math.min(Math.max(a, b), -.36) + Math.hypot(Math.max(a + .36, 0), Math.max(b + .36, 0)) - 0.38 };
+  const surfStar = (phi, y, out = 0) => { const sg = Math.abs(phi) > 90 ? -1 : 1, w = y > .45 ? Math.max(.2, .40 - .42 * (y - .45)) : .86 * Math.sqrt(Math.max(.1, 1 - (y / .80) ** 2)), x = w * Math.sin(phi * R); let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; starD(x, y, m) < 0 ? lo = m : hi = m } const z = Math.max(.12, lo) * sg; return { p: [x, y, z + out * sg], n: [0, 0, sg], t: [sg, 0, 0], b: [0, 1, 0] } };
+  const surf = (...a) => CUR === 'star' ? surfStar(...a) : SHIRT ? surfTall(...a) : CUR === 'round' ? surfRound(...a) : surfRock(...a);
   // 帽子は頭の上に合わせた座標（まるほむの寸法）で作り、ここで変換する
   let HOFF = .575, HSC = .75;
   const toHat = P => [P[0] / HSC, (P[1] - HOFF) / HSC, P[2] / HSC];
@@ -69,7 +74,7 @@
 
   const HELP = () => `
 precision highp float;
-uniform vec2 uRes; uniform float uYaw, uBlink, uBob, uSq, uT, uWave;
+uniform vec2 uRes; uniform vec2 uJit; uniform float uYaw, uBlink, uBob, uSq, uT, uWave;
 uniform vec3 uBase, uLid, uInk, uFoc; uniform float uZoom; uniform sampler2D uTex;
 float plen8(vec2 v){ v=abs(v); return max(max(v.x,v.y),(v.x+v.y)*.70711); }
 float plen6(vec2 v){ v=abs(v); return max(v.x*.86603+v.y*.5, v.y); }
@@ -97,7 +102,8 @@ float hash(vec3 p){ p=fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(
 float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
-${CUR === 'round' ? `float body0(vec3 p){ vec3 q=p; q.xz*=1.0+0.09*p.y; return sdEll(q, vec3(1.0,1.1,0.92))*0.92; }` : `float body0(vec3 p){ vec3 q=p-vec3(0.,${BC.toFixed(3)},0.); float d=-1e3; ${BODYPOLY} return d; }`}
+${CUR === 'star' ? `float smax2(float a,float b){ vec2 u=max(vec2(a,b)+.36,0.); return min(max(a,b),-.36)+length(u); }
+float body0(vec3 p){ vec3 q=p-vec3(0.,.02,0.); float s=sin(uT*2.4)*.03; q.xy=mat2(cos(s),-sin(s),sin(s),cos(s))*q.xy; float l2=length(q.xy); float d2=(l2-0.53-0.165*cos(5.0*atan(q.x,q.y))*smoothstep(.0,.6,l2))*.86; float z=abs(q.z)-(.05+0.2*exp(-dot(q.xy,q.xy)*1.7)); return (smax2(d2,z)-0.38)*.68; }` : CUR === 'round' ? `float body0(vec3 p){ vec3 q=p; q.xz*=1.0+0.09*p.y; return sdEll(q, vec3(1.0,1.1,0.92))*0.92; }` : `float body0(vec3 p){ vec3 q=p-vec3(0.,${BC.toFixed(3)},0.); float d=-1e3; ${BODYPOLY} return d; }`}
 float body(vec3 p){ return body0(p); }
 float hb(vec3 q){ return body0(q*${f4(HSC)}+vec3(0.,${f4(HOFF)},0.))/${f4(HSC)}; }
 vec3 frameQ(vec3 p, vec3 c, vec3 t, vec3 b, vec3 n){ vec3 d=p-c; return vec3(dot(d,t),dot(d,b),dot(d,n)); }
@@ -111,17 +117,19 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
 `;
 
   // 見た目から形と色のシェーダーを組み立てる（色そのものは uBase などで後から渡す）
-  let PSC = 1.4; const PSCALE = { d_skull: 2.0, d_wisp: 1.75, d_raven: 1.75, d_cerberus: 1.7 };
+  let PSC = 1.4; const PSCALE = { d_skull: 2.0, d_wisp: 1.75, d_raven: 1.75, d_cerberus: 1.7, l_firefly: 1.6, l_sheep: 1.75, l_dove: 1.75, l_sprite: 1.75, l_unicorn: 1.75, l_phoenix: 1.75 };
   let TEX = {}, AURA = false, PSH = 0, PAU = false, AUC = null, AUK = 1, AUP = [1, 1, 2.6, 1.4], AUW = '(.25+1.1*fl*fl)'; const BIGPET = ['reaper', 'bigrock', 'ryudai'];
   function build(a) {
     PSC = PSCALE[a.pet] || 1.4; TEX = {}; AURA = false; AUC = null; PSH = 0; PAU = false; AUK = 1; AUP = [1, 1, 2.6, 1.4]; AUW = '(.25+1.1*fl*fl)';
     if (a.fx === 'fx_mustache' && (!a.acc || a.acc === 'none')) a = { ...a, acc: 'mustache' };
     CUR = a.body === 'round' ? 'round' : 'rock'; TY = TYPES[CUR]; HOFF = TY.HOFF; HSC = TY.HSC;
     // 死神はアバターの2倍の大きさで後ろに浮かぶので、カメラを引いて全身が入るようにする
-    const TALL = a.body === 'd_faceless'; SHIRT = false;
+    const STAR = a.body === 'l_starkid', TALL = a.body === 'd_faceless'; SHIRT = false;
+    CURL = !a.hat || a.hat === 'none' || a.hat === 'l_halo' || a.hat === 'l_sunpin'; if (a.cloth === 'd_armor') CURL = false;
+    if (STAR) { CUR = 'star'; TY = { ...TY, eyeY: .14, eyePhi: 15, HOFF: .22, HSC: .8 }; HOFF = TY.HOFF; HSC = TY.HSC }
     if (TALL && !BIGPET.includes(a.pet)) TY = { ...TY, F: TY.F * .83, TA: TY.TA + .11, RO: TY.RO + .5, PX: TY.PX - (a.pet && a.pet !== 'none' ? .06 : 0) };
     if (BIGPET.includes(a.pet)) TY = { ...TY, F: TY.F * .5, TA: TY.TA + 1.05, RO: TY.RO + 1.5 };
-    if (PSCALE[a.pet]) TY = { ...TY, PX: TY.PX - (a.pet === 'd_cerberus' ? .13 : 0), PZ: TY.PZ + (a.pet === 'd_cerberus' ? .16 : 0) };
+    if (PSCALE[a.pet]) { const w = a.pet === 'd_cerberus' || a.pet === 'l_unicorn' || a.pet === 'l_phoenix'; TY = { ...TY, PX: TY.PX - (w ? .13 : 0), PZ: TY.PZ + (w ? .16 : 0) } }
     const RND = CUR === 'round';
     const parts = [], fns = [], pre = []; let SEC = 'h';
     const mats = [];
@@ -156,7 +164,15 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
         float k=d2-d1, pu=.65+.35*sin(uT*1.7+lp.y*4.0+vn(lp*3.0)*5.0); float cr=smoothstep(.075,.015,k), gl=smoothstep(.34,.0,k);
         vec3 hot=mix(vec3(.62,.02,.95), vec3(1.,.04,.16), smoothstep(-.5,1.0,lp.y+.5*vn(lp*2.0)));
         col=vec3(.012,.008,.02)*(.7+.8*vn(lp*16.0)); col+=hot*gl*.32*pu; col+=mix(hot,vec3(1.,.6,.7),.22)*cr*1.8*pu; em=clamp(gl*.55+cr,0.,1.); }` : ''}
-      ${TALL ? '' : RND ? `col*=.95+.08*vn(lp*12.0);` : `{ float c0=cos(uYaw), s0=sin(uYaw); vec3 nl=n; nl.xz=mat2(c0,s0,-s0,c0)*n.xz; float fv=hash(floor(nl*5.0+.5)+3.0); col*=${metalB ? '.94+.12*fv' : '.88+.2*fv'}; }`}`);
+      ${a.color === 'l_pearl' ? `{ float w=dot(n,vec3(.55,.75,.35))*1.15+lp.y*.35+vn(lp*2.4)*.35; vec3 ir=.5+.5*cos(6.2831*(w+vec3(0.,.33,.67))); col=mix(vec3(.80,.74,.74), ir, .30); col=mix(col, vec3(.95,.92,.9), .3+.3*n.y); kind=1.0; em=.08; }` : ''}
+      ${a.color === 'l_amber' ? `{ float d=vn(lp*2.2)*.6+vn(lp*6.0)*.4, f=pow(1.0-clamp(n.z,0.,1.),1.3); col=mix(vec3(1.,.50,.06), vec3(.40,.10,.004), smoothstep(.3,.8,d*.8+f*.55)); float bub=smoothstep(.80,.88,vn(lp*17.0)); col=mix(col, vec3(1.,.74,.3), bub*.7); col+=vec3(1.,.55,.12)*pow(clamp(-n.y*.5+.55,0.,1.),2.0)*.35; kind=1.0; em=.34; }` : ''}
+      ${a.color === 'l_glass' ? `{ vec3 gp=lp*vec3(3.0,2.5,3.0); vec3 gi=floor(gp); float d1=9.0,d2=9.0; vec3 bc=vec3(0.); for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){ vec3 c=gi+vec3(float(x),float(y),float(z)); vec3 o=vec3(hash(c+1.3),hash(c+4.7),hash(c+8.1)); float d=length(c+o-gp); if(d<d1){d2=d1;d1=d;bc=c;} else if(d<d2) d2=d; } float k=d2-d1, h=hash(bc+5.0); vec3 pal=h<.2?vec3(.02,.12,.75):h<.38?vec3(.75,.02,.05):h<.55?vec3(1.,.50,.02):h<.7?vec3(.02,.42,.22):h<.86?vec3(.35,.05,.62):vec3(.15,.62,.9);
+        float pu=.8+.25*sin(uT*1.4+h*30.0); col=pal*(.55+.75*smoothstep(.0,.45,k)+.25*vn(lp*22.0))*pu*1.25; float ld=smoothstep(.075,.05,k); kind=ld>.5?2.0:1.0; col=mix(col, vec3(.34,.20,.05), ld); em=mix(.62,.0,ld); }` : ''}
+      ${a.color === 'l_dawn' ? `{ float y=lp.y*.5+.42+.14*vn(lp*2.2+vec3(0.,-uT*.25,0.)); vec3 c0=vec3(.93,.20,.22), c1=vec3(1.,.58,.10), c2=vec3(1.,.93,.66); col=y<.45?mix(c0,c1,clamp(y/.45,0.,1.)):mix(c1,c2,smoothstep(.45,.95,y));
+        vec3 gp=lp*2.5+vec3(vn(lp*3.0),vn(lp*3.0+9.0),vn(lp*3.0+21.0))*.5+vec3(0.,-uT*.05,0.); vec3 gi=floor(gp); float d1=9.0,d2=9.0; vec3 bc=vec3(0.); for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){ vec3 c=gi+vec3(float(x),float(y),float(z)); vec3 o=vec3(hash(c+1.3),hash(c+4.7),hash(c+8.1)); float d=length(c+o-gp); if(d<d1){d2=d1;d1=d;bc=c;} else if(d<d2) d2=d; } float k=d2-d1, h=hash(bc+5.0); float pu=.6+.4*sin(uT*1.6-lp.y*5.0+h*9.0); float cr=smoothstep(.07,.012,k), gl=smoothstep(.36,.0,k);
+        col+=vec3(1.,.78,.35)*gl*.28*pu; col=mix(col, vec3(1.35,1.28,1.1), cr*(.45+.55*pu)); vec3 q=lp*11.0; vec3 cl=floor(q); float hs=hash(cl+2.0); if(hs>.8){ vec3 f=fract(q)-.5; col+=vec3(1.2,1.1,.8)*smoothstep(.16,0.,length(f))*pow(.5+.5*sin(uT*3.2+hs*50.0),5.0)*1.6; }
+        col+=vec3(1.,.72,.4)*pow(1.0-clamp(n.z*.8+.15,0.,1.),2.0)*.55; em=clamp(.62+gl*.2+cr*.4,0.,1.); }` : ''}
+      ${TALL || STAR ? '' : RND ? `col*=.95+.08*vn(lp*12.0);` : `{ float c0=cos(uYaw), s0=sin(uYaw); vec3 nl=n; nl.xz=mat2(c0,s0,-s0,c0)*n.xz; float fv=hash(floor(nl*5.0+.5)+3.0); col*=${metalB ? '.94+.12*fv' : '.88+.2*fv'}; }`}`);
     const WHITE = mat('#ffffff', 1, 'em=.22;'), PUP = mat('#0d0b14', 1);
     const eyeWhite = (e, rx, ry, px, py, pr, lidY) => {
       const r = [rx / ES, ry / ES, Math.min(rx, ry) / ES * .75];
@@ -170,7 +186,7 @@ vec3 toLocal(vec3 p){ p.y-=uBob; float c=cos(uYaw), s=sin(uYaw); p.xz=mat2(c,s,-
       const pc = add(add(add(c, e.t, px / ES), e.b, -py / ES), e.n, r[2] * dz * .93);
       part(`sdEll(frameQ(p, ${v3(pc)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(${f4(pr / ES)}, ${f4(pr / ES)}*uBlink, ${f4(pr / ES * .45)}))`, PUP);
     };
-    pre.push(RND ? `float egg(vec3 p){ return body0(p); }` : `float egg(vec3 p){ vec3 q=p-vec3(0.,${f4(BC)},0.); float u=smoothstep(-.5,.5,q.y); return sdEll(q, vec3(mix(${f4(BOTX)},${f4(TOPX)},u),${f4(BRY)},mix(${f4(BOTZ)},${f4(TOPZ)},u))); }`);
+    pre.push(STAR ? `float egg(vec3 p){ vec3 q=p; q.y=max(q.y,-.30); return body0(vec3(q.x,q.y,q.z))*1.25; }` : RND ? `float egg(vec3 p){ return body0(p); }` : `float egg(vec3 p){ vec3 q=p-vec3(0.,${f4(BC)},0.); float u=smoothstep(-.5,.5,q.y); return sdEll(q, vec3(mix(${f4(BOTX)},${f4(TOPX)},u),${f4(BRY)},mix(${f4(BOTZ)},${f4(TOPZ)},u))); }`);
     fns.push(`float sdHeart2(vec2 p){ p.x=abs(p.x); if(p.y+p.x>1.0) return length(p-vec2(.25,.75))-.35355; return sqrt(min(dot(p-vec2(0.,1.),p-vec2(0.,1.)), dot(p-.5*max(p.x+p.y,0.),p-.5*max(p.x+p.y,0.))))*sign(p.x-p.y); }
 float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); const vec2 k2=vec2(-k1.x,k1.y); p.x=abs(p.x); p-=2.0*max(dot(k1,p),0.)*k1; p-=2.0*max(dot(k2,p),0.)*k2; p.x=abs(p.x); p.y-=r; vec2 ba=rf*vec2(-k1.y,k1.x)-vec2(0.,1.); float h=clamp(dot(p,ba)/dot(ba,ba),0.,r); return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y); }`);
     const decalC = (e, side, expr, col, thr = '1.15', em = '0.0') => decals.push(`{ vec3 q=frameQ(lp, ${v3(e.p)}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)})*${f4(ES)}; float sd=1e3; float s=${side.toFixed(1)}; ${expr} if(sd<${thr} && q.z>-4.0) { col=${col}; kd=0.2; em=${em}; } }`);
@@ -185,6 +201,12 @@ float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); 
         case 'wide': eyeWhite(e, 5.6, 6, 0, 0, 1.3); break;
         case 'red': { const rd = mat('#e0303a', 0, 'em=.35;'); part(`sdEll(frameQ(p, ${v3(add(e.p, e.n, -.01))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.072,.088*uBlink,.05))`, rd); break; }
         case 'dot': part(`sdEll(frameQ(p, ${v3(add(e.p, e.n, .0))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.075,.075*uBlink,.05))`, PUP); break;
+        case 'l_star': decalC(e, side, `sd=length(q.xy)-4.7;`, 'mix(vec3(.02,.05,.26),vec3(.004,.008,.05),clamp(length(q.xy)/4.7,0.,1.))', '.0', '.35');
+          decalC(e, side, `{ vec2 u=abs(q.xy-vec2(0.,.1)); sd=sqrt(u.x)+sqrt(u.y)-1.92; }`, 'mix(vec3(1.,.98,.85),vec3(1.,.62,.08),clamp(length(q.xy)/3.4,0.,1.))*(1.0+.2*sin(uT*2.6))', '.0', '1.0');
+          decalC(e, side, `sd=length(q.xy-vec2(2.3,2.4))-.62;`, 'vec3(1.)', '.0', '1.0'); break;
+        case 'l_rest': decal2(e, side, `{ vec2 u=q.xy-vec2(0.,2.2); sd=u.y<-1.3?abs(length(u)-3.5)+.42:1e3; vec2 d=vec2(s*.94,-.34); sd=min(sd, seg2(u,d*3.5,d*4.9)+.55); d=vec2(s*.72,-.69); sd=min(sd, seg2(u,d*3.5,d*4.8)+.6); }`); break;
+        case 'l_halo': decalC(e, side, `sd=length(q.xy)-4.9;`, 'mix(vec3(1.,.97,.86),vec3(.95,.42,.02),smoothstep(1.4,4.6,length(q.xy)))*(.92+.16*sin(atan(q.y,q.x)*16.0)*step(2.0,length(q.xy)))', '.0', '1.0');
+          decalC(e, side, `sd=abs(length(q.xy)-4.9)-.42;`, 'vec3(.30,.10,.01)', '.0', '.2'); decalC(e, side, `sd=(length(q.xy/vec2(.75,2.6))-1.0)*.75;`, 'vec3(.20,.04,.0)', '.0', '.6'); decalC(e, side, `sd=length(q.xy-vec2(1.7,2.1))-.75;`, 'vec3(1.)', '.0', '1.0'); break;
         case 'd_evil': decalC(e, side, `sd=max(length(q.xy-vec2(s*.5,-2.3+s*q.x*.16))-5.1,length(q.xy-vec2(s*.5,2.3+s*q.x*.16))-5.1);`, 'vec3(.006,.002,.01)', '.75', '.6');
           decalC(e, side, `sd=max(length(q.xy-vec2(s*.5,-2.3+s*q.x*.16))-5.1,length(q.xy-vec2(s*.5,2.3+s*q.x*.16))-5.1);`, 'mix(vec3(.95,.3,1.),vec3(.28,.02,.75),clamp(length(q.xy)/4.6,0.,1.))*(1.1+.25*sin(uT*2.4))', '0.0', '1.0');
           decalC(e, side, `sd=(length((q.xy-vec2(s*.5,0.))/vec2(.8,2.5))-1.0)*.8;`, 'vec3(.004)', '0.0', '1.0'); break;
@@ -231,6 +253,9 @@ float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); 
         case 'fx_whisker': eyes.forEach((e, i) => decal2(e, i ? 1 : -1, `for(int k=0;k<3;k++){ float y=-6.0+float(k)*1.8; sd=min(sd, seg2(q.xy, vec2(s*3.0,y), vec2(s*10.0,y+float(k-1)*1.6))); }`)); break;
         case 'fx_tongue': { const tg = mat('#ef7d93', 0, 'em=.15;'); part(`sdEll(frameQ(p, ${v3(add(add(mo.p, mo.b, -.05), mo.n, .02))}, ${v3(mo.t)}, ${v3(mo.b)}, ${v3(mo.n)}), vec3(.06,.08,.03))`, tg); decals.push(`{ vec3 q=frameQ(lp, ${v3(mo.p)}, ${v3(mo.t)}, ${v3(mo.b)}, ${v3(mo.n)}); if(abs(length((q.xy-vec2(0.,.06))*vec2(1.,1.6))-.1)<.012 && q.y<.03 && q.z>-.1) { col=uInk; kd=.2; } }`); break; }
         case 'fx_bubble': { const bb = mat('#bfe6ff', 1, 'em=.45;'); const bp = add(add(add(mo.p, mo.b, .12), mo.n, .04), mo.t, .07); part(`length(p-${v3(bp)}-${v3(mo.n)}*(.1+.06*sin(uT*1.8)))-(.08+.06*sin(uT*1.8))`, bb); break; }
+        case 'l_tear': eyes.forEach((e, i) => { decalC(e, i ? 1 : -1, `{ float w=.62+.16*sin(q.y*1.3); sd=min(seg2(q.xy,vec2(s*.9,-5.0),vec2(s*1.5,-10.0))-w, length((q.xy-vec2(s*1.6,-11.6))*vec2(1.,.82))-1.45); sd=min(sd, length((q.xy-vec2(s*1.75,-15.6))*vec2(1.,.8))-.85); }`, 'vec3(.42,.15,.01)', '.42', '.4'); decalC(e, i ? 1 : -1, `{ float w=.62+.16*sin(q.y*1.3); sd=min(seg2(q.xy,vec2(s*.9,-5.0),vec2(s*1.5,-10.0))-w, length((q.xy-vec2(s*1.6,-11.6))*vec2(1.,.82))-1.45); sd=min(sd, length((q.xy-vec2(s*1.75,-15.6))*vec2(1.,.8))-.85); }`, 'mix(vec3(1.,.72,.16),vec3(.95,.40,.02),clamp((-q.y-5.0)/11.0,0.,1.))+vec3(.5,.45,.3)*smoothstep(.55,.2,length(q.xy-vec2(s*1.6-.4,-11.1)))', '.0', '.8') }); break;
+        case 'l_mark': { const f = surf(0, TY.eyeY + (RND ? .30 : .285)); const c = 'mix(vec3(1.,.66,.14),vec3(.86,.30,.02),clamp(length(q.xy)/6.0,0.,1.))*(1.05+.15*sin(uT*2.2))';
+          decalC(f, 1, `{ float a=atan(q.y,q.x), r=length(q.xy); float ray=max(abs(mod(a+.3927,.7854)-.3927)*r-.78*(1.0-(r-2.7)/4.1), max(2.7-r, r-(6.3+.9*cos(a*4.0)))); sd=min(abs(r-1.75)-.38, min(length(q.xy)-.75, ray)); }`, c, '.0', '.9'); break; }
         case 'd_tears': eyes.forEach((e, i) => { decalC(e, i ? 1 : -1, `sd=min(seg2(q.xy,vec2(s*.6,-3.6),vec2(s*.9,-12.5))-(.75-.25*sin(q.y*.9)), min(seg2(q.xy,vec2(-s*1.7,-4.0),vec2(-s*1.8,-8.0+s*1.5))-.5, length((q.xy-vec2(s*.9,-13.2))*vec2(1.,.8))-1.25));`, 'mix(vec3(.55,.0,.02),vec3(.22,.0,.01),clamp(-q.y/14.0,0.,1.))', '0.0', '.35') }); break;
         case 'd_stitch': decals.push(`{ vec3 q=frameQ(lp, ${v3(mo.p)}, ${v3(mo.t)}, ${v3(mo.b)}, ${v3(mo.n)})*${f4(ES)}; float y=q.y+.05*q.x*q.x*.6; float sd=max(abs(y),abs(q.x)-7.5)-.42; for(int k=0;k<6;k++){ float x=-6.25+float(k)*2.5; sd=min(sd, seg2(vec2(q.x,y),vec2(x-.35,-1.7),vec2(x+.35,1.7))-.4); } if(sd<0.0&&q.z>-6.0){ col=uInk; kd=.2; } }
           { vec3 q=frameQ(lp, ${v3(eyes[1].p)}, ${v3(eyes[1].t)}, ${v3(eyes[1].b)}, ${v3(eyes[1].n)})*${f4(ES)}; vec2 u=mat2(.86,-.5,.5,.86)*(q.xy-vec2(1.5,7.5)); float sd=max(abs(u.y),abs(u.x)-4.6)-.36; for(int k=0;k<4;k++){ float x=-3.4+float(k)*2.3; sd=min(sd, seg2(u,vec2(x,-1.4),vec2(x,1.4))-.36); } if(sd<0.0&&q.z>-6.0){ col=uInk; kd=.2; } }`); break;
@@ -297,6 +322,32 @@ float sdStar5(vec2 p, float r, float rf){ const vec2 k1=vec2(.809017,-.587785); 
         hpart(`pe(p-vec3(0.,1.03,.57),vec3(.075))`, rr);
         hpart(`min(pe(p-vec3(.4,1.03,.4),vec3(.055)), pe(p-vec3(-.4,1.03,.4),vec3(.055)))`, bl); break;
       }
+      case 'l_laurel': { // 黄金の月桂冠：左右から額へ向かう葉
+        const g = hm('#d9a93a', 2, 'col*=.85+.25*vn(lp*18.0);');
+        fns.push(`float laurel(vec3 p){ float b=length(p-vec3(0.,.95,0.))-.85; if(b>.2) return b; float sx=sign(p.x), a=atan(abs(p.x),p.z); float d=max(sdTor(p-vec3(0.,.95+.10*(1.-a/3.14),0.),vec2(.57,.022)), .16-a);
+  float st=.30; for(int j=0;j<2;j++){ float i=clamp(floor((a-.16)/st+.5)+float(j)-.5>0.?floor((a-.16)/st)+float(j):0., 0., 9.); for(int k=0;k<2;k++){ float t=i*st+.27+float(k)*.13; vec2 c=vec2(sin(t),cos(t)); vec3 o=vec3(c.x*.585,.95+.10*(1.-t/3.14),c.y*.585); vec3 q=vec3(abs(p.x),p.yz)-o; vec3 T=vec3(-c.y,0.,c.x), N=vec3(c.x,0.,c.y); vec3 l=vec3(dot(q,T),q.y,dot(q,N)); float up=k==0?.78:-.55; l.xy=mat2(cos(up),-sin(up),sin(up),cos(up))*l.xy; l.x-=.125; l.z-=.035+.8*l.y*l.y+.35*l.x*l.x; float w=.062*(1.0-pow(abs(l.x)/.15,2.0)); d=min(d, max(max(abs(l.y)-w, abs(l.x)-.15), abs(l.z)-.013+.006*smoothstep(.012,.0,abs(l.y)))*.8); } } return d*.75; }`);
+        hpart('laurel(p)', g); hpart(`sdEll(p-vec3(0.,1.06,.60), vec3(.05,.05,.04))`, hm('#ff9a2a', 1, 'em=.6;')); break; }
+      case 'l_sunpin': { // 日輪の髪飾り
+        const Fq = `((p-vec3(.34,${RND ? '1.10' : '1.0'},.38))/1.15)`, r = `vec3(mat2(.9,.43,-.43,.9)*vec2((${Fq}).x,(${Fq}).y),(${Fq}).z)`, q = `vec3((${r}).x,(${r}).y,(${r}).z+.55*(${r}).x-.1*(${r}).y)`;
+        fns.push(`float sunpin(vec3 q){ float a=atan(q.y,q.x), r=length(q.xy); float m=abs(mod(a+.2618,.5236)-.2618), al=step(.5,fract(floor((a+.2618)/.5236)*.5)); float R=mix(.30,.235,al); float ray=max(m*r-.055*(1.0-(r-.12)/(R-.12)), max(.11-r,r-R)); return min(max(ray,abs(q.z)-.022), length(vec2(r-.125,q.z))-.026)*.8; }`);
+        hpart(`sunpin(${q})*1.15`, hm('#e9b13c', 2)); hpart(`sdEll(${q}, vec3(.108,.108,.06))*1.15`, hm('#ff7a1c', 1, 'col=mix(vec3(1.,.62,.12),vec3(.85,.14,.01),pow(1.0-clamp(n.z,0.,1.),.8)); em=.6;')); break; }
+      case 'l_halo': { // 天使の輪
+        const g = hm('#ffe9a0', 0, 'col=mix(vec3(1.,.72,.22),vec3(1.2,1.12,.85),clamp(n.y*.5+.6,0.,1.)); em=1.0;'), y = RND ? 1.42 : 1.5, H = `vec3(p.x,mat2(.97,.24,-.24,.97)*(p.yz-vec2(${y}+.035*sin(uT*1.9),-.03)))`;
+        hpart(`sdTor(${H}, vec2(.43,.052))`, g); hpart(`sdTor(${H}, vec2(.55,.012))`, g);
+        if (!AURA) { AURA = true; AUC = ['vec3(.6,.32,.03)', 'vec3(1.,.8,.35)']; AUK = .9; AUP = [3.0, .06, 13.0, 1.0]; AUW = '(.35+.6*fl)'; fns.push(`float auraD(vec3 q){ vec3 p=(q-vec3(0.,${f4(HOFF)},0.))/${f4(HSC)}; return sdTor(${H}, vec2(.43,.05))*${f4(HSC)}; }`) } break; }
+      case 'l_starcrown': { // 巡る星の冠：大小の星が頭のまわりを回る
+        const g = hm('#ffd45a', 0, 'col=mix(vec3(1.,.52,.06),vec3(1.1,.95,.55),clamp(n.z*.4+n.y*.5+.45,0.,1.)); em=.72;'), w = hm('#e9b13c', 2);
+        const st = Array.from({ length: 7 }, (_, i) => { const A = `(uT*.5+${f4(i * 2 * Math.PI / 7)})`, z = i % 2 ? .1 : .15, c = `vec3(.66*sin(${A}),${f4(RND ? 1.02 : 1.12)}+.05*sin(uT*1.6+${f4(i * 1.9)}),.66*cos(${A}))`; return `star3(vec3(cos(${A})*(p-${c}).x-sin(${A})*(p-${c}).z,(p-${c}).y,sin(${A})*(p-${c}).x+cos(${A})*(p-${c}).z), ${z})` });
+        fns.push(`float star3(vec3 q, float r){ float d=sdStar5(q.xy, r, .46); return max(d, abs(q.z)-.045*(1.0-clamp(length(q.xy)/r,0.,1.))-.008)*.75; }`);
+        hpart(st.reduce((x, y) => `min(${x},${y})`), g); hpart(`length(vec2(length(p.xz)-.66,p.y-${f4(RND ? 1.02 : 1.12)}))-.011`, w); break; }
+      case 'l_suncrown': { // 太陽の冠：額の太陽と、放射状に伸びる光条
+        const g = hm('#e6ac34', 2, 'col*=.8+.4*vn(lp*20.0);'), gm = hm('#ff8a1c', 1, 'col=mix(vec3(1.2,.85,.35),vec3(.95,.22,.01),pow(1.0-clamp(n.z,0.,1.),.7)); em=.85;'), wh = hm('#fff3d0', 0, 'em=.75;');
+        const sp = Array.from({ length: 13 }, (_, i) => { const q = (i - 6) * 26 * R, h = [.2, .3, .24, .36, .3, .46, .34, .46, .3, .36, .24, .3, .2][i] * .62; return `sdCone(vec3(mat2(${f4(Math.cos(q))},${f4(Math.sin(q))},${f4(-Math.sin(q))},${f4(Math.cos(q))})*(p.xz),p.y).xzy*vec3(1.3,1.,1.9)-vec3(0.,${f4(1.08 + h)},1.02+.55*(p.y-1.08)), ${f4(h)}, ${i % 2 ? '.075' : '.05'}, .003)*.42` }).reduce((x, y) => `min(${x},${y})`);
+        fns.push(`float sunF(vec3 q){ float a=atan(q.y,q.x)+uT*.12, r=length(q.xy), id=floor(a/.3927), m=abs(fract(a/.3927)-.5)*.3927; float R=.24+.10*step(.5,fract(id*.5)); m=abs(m-.0+.03*sin(r*40.0)*step(.5,fract(id*.5+.5))); return max(min(max(m*r-.052*(1.0-(r-.13)/(R-.13)), max(.12-r,r-R)), abs(r-.15)-.022), abs(q.z)-.02)*.6; }`);
+        hpart(`min(max(abs(length(p.xz)-.545)-.045, abs(p.y-1.0)-.075), min(max(abs(length(p.xz)-.545)-.065, abs(p.y-.92)-.022), max(abs(length(p.xz)-.545)-.065, abs(p.y-1.08)-.022)))`, g);
+        hpart(sp, g); hpart('sunF(p-vec3(0.,1.12,.65))', g); hpart(`sdEll(p-vec3(0.,1.12,.65), vec3(.122,.122,.075))`, gm);
+        hpart([-64, -38, 38, 64, 100, -100].map(q => `pe(p-vec3(${f4(.58 * Math.sin(q * R))},1.0,${f4(.58 * Math.cos(q * R))}),vec3(.045))`).reduce((x, y) => `min(${x},${y})`), wh);
+        break; }
       case 'd_candle': { // 蝋燭：黒い燭台に、溶けたロウソクと紫の火
         const ir = hm('#2a2730', 2), wx = hm('#e6dcc8', 0, 'col*=.92+.12*vn(lp*14.0); em=.08;'), fl = hm('#b070ff', 0, 'col=mix(vec3(.95,.85,1.),vec3(.35,.06,.95),smoothstep(.0,.16,length(lp.xz)+max(0.,fract(lp.y)*.0))); em=1.0;');
         const C3 = [[0, 1.27, 0, .17, .3], [-.36, 1.12, .06, .13, .17], [.35, 1.16, .02, .13, .21]];
@@ -340,11 +391,12 @@ float hoodD(vec3 p){ float e=egg(p); if(e>.75) return e-.5; float o=p.z>0.?hoodO
     switch (a.acc) {
       case 'scarf': {
         const s = mat('#e8434b', 0, `col*=0.85+0.15*step(0.5,fract(lp.x*6.0+lp.y*2.0));`);
-        if (RND) { part(`sdTorP(vec3(p.x, (p.y+.4)*1.3, p.z/.92), vec2(.94,.13))*.75`, s); part(`sdCap(p, vec3(.42,-.42,.78), vec3(.5,-.92,.72), .1)`, s) }
+        if (STAR) { part(`sdTorP(vec3(p.x, (p.y+.27)*1.3, p.z/.82), vec2(.82,.12))*.75`, s); part(`sdCap(p, vec3(.34,-.30,.66), vec3(.42,-.70,.64), .085)`, s) }
+        else if (RND) { part(`sdTorP(vec3(p.x, (p.y+.4)*1.3, p.z/.92), vec2(.94,.13))*.75`, s); part(`sdCap(p, vec3(.42,-.42,.78), vec3(.5,-.92,.72), .1)`, s) }
         else { part(`sdTorP(vec3(p.x, (p.y-.1)*1.3, p.z/.9), vec2(.85,.12))*.75`, s); part(`sdCap(p, vec3(.38,.06,.68), vec3(.46,-.38,.68), .09)`, s) } break;
       }
       case 'bow': {
-        const b = mat('#3a6fd8', 1), e = surf(0, RND ? -.678 : -.1, .06);
+        const b = mat('#3a6fd8', 1), e = surf(0, STAR ? -.24 : RND ? -.678 : -.1, .06);
         part(`min(pe(p-${v3(e.p)},vec3(.07)), min(pe(frameQ(p, ${v3(add(e.p, e.t, -.17))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.17,.11,.06)), pe(frameQ(p, ${v3(add(e.p, e.t, .17))}, ${v3(e.t)}, ${v3(e.b)}, ${v3(e.n)}), vec3(.17,.11,.06))))`, b); break;
       }
       case 'glasses': case 'monocle': case 'shades': {
@@ -362,7 +414,7 @@ float hoodD(vec3 p){ float e=egg(p); if(e>.75) return e-.5; float o=p.z>0.?hoodO
       }
       case 'mustache': {
         const m = mat('#4a3020');
-        const a1 = surf(-10, RND ? -.05 : .42, .03), a2 = surf(10, RND ? -.05 : .42, .03);
+        const my = STAR ? -.045 : RND ? -.05 : .42, a1 = surf(-10, my, .03), a2 = surf(10, my, .03);
         part(`min(pe(frameQ(p, ${v3(a1.p)}, ${v3(a1.t)}, ${v3(a1.b)}, ${v3(a1.n)}), vec3(.17,.065,.06)), pe(frameQ(p, ${v3(a2.p)}, ${v3(a2.t)}, ${v3(a2.b)}, ${v3(a2.n)}), vec3(.17,.065,.06)))`, m); break;
       }
       case 'cape': {
@@ -458,9 +510,10 @@ float hoodD(vec3 p){ float e=egg(p); if(e>.75) return e-.5; float o=p.z>0.?hoodO
         hpart(`min(sdEll(vec3(mat2(.98,.17,-.17,.98)*(p.xy-vec2(-.16,1.42)), p.z), vec3(.1,.4,.06)), sdEll(vec3(mat2(.98,-.17,.17,.98)*(p.xy-vec2(.16,1.42)), p.z), vec3(.1,.4,.06)))`, o);
         hpart(`min(sdEll(vec3(mat2(.98,.17,-.17,.98)*(p.xy-vec2(-.16,1.42)), p.z-.04), vec3(.055,.3,.03)), sdEll(vec3(mat2(.98,-.17,.17,.98)*(p.xy-vec2(.16,1.42)), p.z-.04), vec3(.055,.3,.03)))`, pk); break; }
     }
-    SEC = 'c'; SHIRT = TALL && a.cloth !== 'd_armor' && a.cloth !== 'd_robe';
+    SEC = 'c'; SHIRT = TALL && !['d_armor', 'd_robe', 'l_paladin', 'l_vest'].includes(a.cloth);
+    const PAL = a.cloth === 'l_paladin', VST = a.cloth === 'l_vest';
     // ---- 服（体にぴったり沿う布） ----
-    const Z = RND ? { y0: -1.12, y1: -.24, tail: -.62, wing: -.12, pack: -.5 } : { y0: -.93, y1: .34, tail: -.55, wing: .32, pack: -.12 };
+    const Z = STAR ? { y0: -1.0, y1: -.17, tail: -.45, wing: .10, pack: -.35 } : RND ? { y0: -1.12, y1: -.24, tail: -.62, wing: -.12, pack: -.5 } : { y0: -.93, y1: .34, tail: -.55, wing: .32, pack: -.12 };
     const SH = (k, y0 = Z.y0, y1 = Z.y1) => TALL ? `max(max(shirt${SEC}(p)-${k}, (${f4(y0)})-p.y), p.y-(${f4(y1 >= Z.y1 ? y1 + .11 : y1)}))` : `max(max(body0(p)-${k}, (${f4(y0)})-p.y), p.y-(${f4(y1)}))`;
     const top = Z.y1;
     switch (a.cloth) {
@@ -487,31 +540,39 @@ float hoodD(vec3 p){ float e=egg(p); if(e>.75) return e-.5; float o=p.z>0.?hoodO
       case 'suit': {
         const s = mat('#2a2f45', 0, `{ float an=abs(atan(lp.x,lp.z)); float vy=${f4(top)}-.6+an*1.5; if(lp.z>0. && an<.38 && lp.y>vy){ col=vec3(.93); if(an<.05 && lp.y<${f4(top)}-.08) col=pow(vec3(.55,.08,.12),vec3(2.2)); } else if(lp.z>0. && an<.44 && lp.y>vy-.06) col*=.6; if(lp.z>0. && an<.03 && lp.y<vy && fract(lp.y*4.5)<.18) col=vec3(.75,.6,.2); }`);
         part(SH('.05'), s); break; }
+      case 'l_toga': { // 白のトーガ：肩からななめに掛けた布
+        const cl = code => mat('#f4eee0', 0, `{ float w=vn(lp*vec3(80.0,160.0,80.0)); col*=.86+.16*w; ${code} }`);
+        part(SH('.055+.012*sin(atan(p.x,p.z)*22.0+p.y*2.0)'), cl(`col*=.88+.14*sin(atan(lp.x,lp.z)*22.0+lp.y*2.0); float h=lp.y-(${g4(Z.y0)}); if(h<.14&&h>.06) { col=vec3(.62,.36,.05)*(.8+.4*vn(lp*30.0)); kind=2.0; }`));
+        const DG = `(p.y-(${g4((Z.y0 + Z.y1) / 2)})-.62*p.x)`, DL = DG.replace(/p\./g, 'lp.');
+        part(`max(${SH('.125+.018*sin(' + DG + '*46.0)', Z.y0, Z.y1)}, abs(${DG})-.21)*.7`, cl(`float d=${DL}; col*=.8+.24*sin(d*46.0); if(abs(abs(d)-.185)<.022){ col=vec3(.72,.42,.06); kind=2.0; }`));
+        const k = surf(TALL ? 30 : 34, Z.y1 - .16, .16), F = `frameQ(p, ${v3(k.p)}, ${v3(k.t)}, ${v3(k.b)}, ${v3(k.n)})`; part(`sdEll(${F}, vec3(.095,.095,.04))`, mat('#e0a836', 2)); part(`sdEll(${F}-vec3(0.,0.,.02), vec3(.05,.05,.04))`, mat('#3a9ae0', 1, 'em=.5;')); break; }
+      case 'l_vest':
       case 'd_robe': { // 黒衣：床まで届く重い布。ひだと破れたすそ、銀糸のふち
         const gy = TY.GY, top = Z.y1 - (TALL ? .24 : a.hat === 'd_hood' ? .2 : 0);
         fns.push(`float robeD(vec3 p){ float e=egg(vec3(p.x,max(p.y,${g4(RND ? -.45 : -.25)}),p.z)); if(e>1.0) return e-.6; float a=atan(p.x,p.z), u=clamp((${g4(top)}-p.y)/${g4(top - gy)},0.,1.);
   float fold=(.05*sin(a*8.0+.6*sin(p.y*3.0))+.022*sin(a*19.0+p.y*2.0)+.012*sin(a*31.0-p.y*4.0))*(.15+u*1.0);
   float sl=smoothstep(.17+.1*u,.04,abs(a)); float k=.085+.2*u*u+fold-.05*sl*u;
-  float hem=${g4(gy + .02)}+.1*pow(vn(vec3(a*9.0,1.0,4.0)),2.0)+.05*abs(sin(a*13.0));
+  float hem=${g4(gy + .02)}${VST ? '' : '+.1*pow(vn(vec3(a*9.0,1.0,4.0)),2.0)+.05*abs(sin(a*13.0))'};
   float d=max(e-k, max(hem-p.y, p.y-${g4(top + .02)}-.02*sin(a*6.0)));
-  float m=max(e-(.135+.05*smoothstep(${g4(top - .1)},${g4(top - .42)},p.y)+.018*sin(a*12.0)), max(p.y-${g4(top + .06)}, ${g4(top - .36)}-.12*pow(abs(cos(a*.5)),6.0)+.09*vn(vec3(a*10.0,2.0,7.0))-p.y));
+  float m=max(e-(.135+.05*smoothstep(${g4(top - .1)},${g4(top - .42)},p.y)+.018*sin(a*12.0)), max(p.y-${g4(top + .06)}, ${g4(top - .36)}-.12*pow(abs(cos(a*.5)),6.0)${VST ? '' : '+.09*vn(vec3(a*10.0,2.0,7.0))'}-p.y));
   return min(d,m)*.55; }`);
-        const c = mat('#15111d', 0, `{ float a=atan(lp.x,lp.z), u=clamp((${g4(top)}-lp.y)/${g4(top - gy)},0.,1.); float w=vn(lp*vec3(70.0,150.0,70.0))*.5+vn(lp*24.0)*.5; col=pow(vec3(.11,.095,.15),vec3(2.2))*(.5+1.0*w); col+=pow(vec3(.32,.27,.46),vec3(2.2))*pow(1.0-abs(n.z),2.6)*.8;
-          vec3 sv=pow(vec3(.56,.5,.7),vec3(2.2)); float hy=abs(lp.y-(${g4(gy + .3)}+.02*sin(a*8.0))); float ln=max(smoothstep(.009,.003,abs(hy-.05)), smoothstep(.009,.003,abs(hy+.0-.005)));
+        const c = mat(VST ? '#e9e4d8' : '#15111d', 0, `{ float a=atan(lp.x,lp.z), u=clamp((${g4(top)}-lp.y)/${g4(top - gy)},0.,1.); float w=vn(lp*vec3(70.0,150.0,70.0))*.5+vn(lp*24.0)*.5; ${VST ? `col=vec3(.80,.77,.70)*(.80+.3*w); col*=.8+.25*smoothstep(-.4,.9,n.y+n.z);` : `col=pow(vec3(.11,.095,.15),vec3(2.2))*(.5+1.0*w); col+=pow(vec3(.32,.27,.46),vec3(2.2))*pow(1.0-abs(n.z),2.6)*.8;`}
+          vec3 sv=${VST ? 'vec3(.70,.40,.05)' : 'pow(vec3(.56,.5,.7),vec3(2.2))'}; float hy=abs(lp.y-(${g4(gy + .3)}+.02*sin(a*8.0))); float ln=max(smoothstep(.009,.003,abs(hy-.05)), smoothstep(.009,.003,abs(hy+.0-.005)));
           vec2 g=vec2(fract(a*7.0)-.5,(lp.y-${g4(gy + .3)}-.02*sin(a*8.0))/.045); float gi=hash(vec3(floor(a*7.0),2.0,5.0)); float gl=min(min(seg2(g*vec2(1.,.55),vec2(-.18,-.3),vec2(-.18+.36*step(.4,gi),.3)), seg2(g*vec2(1.,.55),vec2(.18*step(gi,.6),.3),vec2(.2,-.1))), seg2(g*vec2(1.,.55),vec2(-.18,.0),vec2(.18,.12*gi)))-.035;
-          col=mix(col,sv,ln*.8*step(hy,.07)); if(gl<0.&&hy<.045){ col=vec3(.42,.12,1.)*(.8+.35*sin(uT*2.0+a*3.0)); em=.85; }
-          if(lp.z>0.&&abs(a)<.035*(1.0+u)&&lp.y<${g4(top - .4)}) col*=.12; kd=.95; }`);
+          col=mix(col,sv,ln*.8*step(hy,.07)); if(gl<0.&&hy<.045){ ${VST ? 'col=vec3(.66,.36,.04); kind=2.0;' : 'col=vec3(.42,.12,1.)*(.8+.35*sin(uT*2.0+a*3.0)); em=.85;'} }
+          if(lp.z>0.&&abs(a)<.035*(1.0+u)&&lp.y<${g4(top - .4)}) ${VST ? 'col=vec3(.05,.16,.42);' : 'col*=.12;'} kd=.95; }`);
         part('robeD(p)', c);
         if (TALL || a.hat === 'd_hood') break;
-        const k = surf(0, top - .08, .17), gd = mat('#9a8a6a', 2), g = mat('#6a20e0', 1, 'col=mix(vec3(.75,.45,1.),vec3(.16,.02,.5),pow(1.0-clamp(n.z,0.,1.),.6)); em=.7;');
+        const k = surf(0, top - .08, .17), gd = mat(VST ? '#e0a836' : '#9a8a6a', 2), g = mat('#6a20e0', 1, VST ? 'col=mix(vec3(1.2,.9,.4),vec3(.9,.3,.02),pow(1.0-clamp(n.z,0.,1.),.6)); em=.8;' : 'col=mix(vec3(.75,.45,1.),vec3(.16,.02,.5),pow(1.0-clamp(n.z,0.,1.),.6)); em=.7;');
         const F = `frameQ(p, ${v3(k.p)}, ${v3(k.t)}, ${v3(k.b)}, ${v3(k.n)})`;
         part(`min(length(vec2(length((${F}).xy)-.075,(${F}).z))-.016, sdTor(vec3((${F}).x,(${F}).z,(${F}).y), vec2(.075,.01)))`, gd); part(`sdEll(${F}, vec3(.06,.06,.035))`, g);
         const ch = [-1, 1].map(sg => { const a = surf(sg * 9, top - .06, .16), b = surf(sg * 34, top + .0, .17), m = surf(sg * 22, top - .1, .18); return `min(sdCap(p,${v3(a.p)},${v3(m.p)},.012),sdCap(p,${v3(m.p)},${v3(b.p)},.012))` }); part(`min(${ch[0]},${ch[1]})`, gd);
         break; }
+      case 'l_paladin': // 聖騎士の鎧（形は同じ鋼板。白銀と金、青いマント）
       case 'd_armor': { // 黒騎士の鎧：曲面の鋼板を重ねる
         const ym = Z.y0 + (top - Z.y0) * (RND ? .5 : .5), H3 = (ym - Z.y0 - .02) / 3;
-        const steel = `{ float g1=vn(lp*vec3(16.0,60.0,16.0)), g2=vn(lp*7.0), sc=smoothstep(.93,1.0,vn(vec3(lp.x*55.0+lp.y*18.0,lp.y*9.0,lp.z*40.0))); col=pow(vec3(.40,.41,.47),vec3(2.2))*(.55+.35*g1+.45*g2); col+=vec3(.25)*sc*.35; kind=4.0; }`;
-        const gold = `col=pow(vec3(.62,.47,.24),vec3(2.2))*(.7+.5*vn(lp*30.0)); kind=2.0;`;
+        const steel = `{ float g1=vn(lp*vec3(16.0,60.0,16.0)), g2=vn(lp*7.0), sc=smoothstep(.93,1.0,vn(vec3(lp.x*55.0+lp.y*18.0,lp.y*9.0,lp.z*40.0))); ${PAL ? 'col=vec3(.86,.90,1.)*(.84+.12*g1+.12*g2); kind=2.0; em=.12;' : 'col=pow(vec3(.40,.41,.47),vec3(2.2))*(.55+.35*g1+.45*g2); col+=vec3(.25)*sc*.35; kind=4.0;'} }`;
+        const gold = `col=${PAL ? 'vec3(.72,.40,.05)' : 'pow(vec3(.62,.47,.24),vec3(2.2))'}*(.7+.5*vn(lp*30.0)); kind=2.0;`;
         fns.push(`float brk(vec3 p){ float a=atan(p.x,p.z); return .105+.075*exp(-abs(a)*6.0)*smoothstep(${g4(ym - .1)},${g4(ym + .25)},p.y)+.025*smoothstep(${g4(ym + .16)},${g4(ym)},p.y); }
 float eggA(vec3 p){ ${TALL ? 'p.xz/=mix(.70,1.0,smoothstep(-.75,.1,p.y)); p.z/=.86;' : ''} return egg(p)${TALL ? '*.8' : ''}; }
 float cuir(vec3 p){ float e=eggA(p); if(e>.6) return e-.3; float a=atan(p.x,p.z); float t=(${g4(ym)}-p.y)/${g4(H3)}, i=floor(t), fr=t-i;
@@ -525,12 +586,12 @@ float cuir(vec3 p){ float e=eggA(p); if(e>.6) return e-.3; float a=atan(p.x,p.z)
           else { if(fr>.9){ ${gold} } else if(fr>.84||fr<.05) col*=.18; if(length(vec2((mod(a+.2,.8)-.4)*.8,(fr-.62)*${g4(H3)}))<.017){ ${gold} } } }`);
         part('cuir(p)', c);
         // 肩当て：3枚重ね＋角
-        const e = surf(76, top - .03, .03), M = `vec3(mat2(.86,.5,-.5,.86)*(vec3(abs(p.x),p.yz)-${v3(e.p)}).xy,p.z-(${g4(e.p[2])}))`;
+        const e = surf(76, top - .03, .03); if (STAR) e.p = [.84, top + .02, .02]; const  M = `vec3(mat2(.86,.5,-.5,.86)*(vec3(abs(p.x),p.yz)-${v3(e.p)}).xy,p.z-(${g4(e.p[2])}))`;
         fns.push(`vec2 paul(vec3 p){ vec3 m=${M}; float d=length(m)-.75; if(d>.3) return vec2(d,0.); float best=1e3, id=0.; for(int i=0;i<3;i++){ float k=float(i); vec3 q=m-vec3(.045*k,-.105*k,0.); float s=sdEll(q, vec3(.27+.02*k,.235,.36+.012*k)); float c=max(abs(s)-.02, -(q.y+.0+(.03*cos(q.z*4.0)))); float tr=max(abs(s-.012)-.02, abs(q.y+.012+(.03*cos(q.z*4.0)))-.02); if(c<best){best=c;id=0.;} if(tr<best&&k>1.5){best=tr;id=1.;} }
-  vec3 h=m-vec3(-.02,.2,0.); h.x-=.55*h.y*h.y; float ho=sdConeS(h-vec3(0.,.17,0.), .19, .075, .004); if(ho<best){best=ho;id=2.;} float rg=length(vec2(length(h.xz)-.082,h.y-.02))-.02; if(rg<best){best=rg;id=1.;} return vec2(best*.7,id); }`);
+  vec3 h=m-vec3(-.02,.2,0.); h.x-=.55*h.y*h.y; float ho=sdConeS(h-vec3(0.,.17,0.), .19, .075, .004); ${PAL ? '' : 'if(ho<best){best=ho;id=2.;}'} float rg=length(vec2(length(h.xz)-.082,h.y-.02))-.02; if(rg<best){best=rg;id=1.;} return vec2(best*.7,id); }`);
         part('paul(p).x', mat('#5a5c68', 4, `${steel} { float i=paul(lp).y; if(i>1.5){ col=pow(vec3(.2,.18,.22),vec3(2.2))*(.6+.8*vn(lp*vec3(20.0,60.0,20.0))); kind=1.0; } else if(i>.5){ ${gold} } }`));
         // 帽子をかぶっていないときは、兜もつく（目のところだけ開いた面頬。中は影）
-        if (!a.hat || a.hat === 'none') {
+        if (!PAL && (!a.hat || a.hat === 'none')) {
           const ey = TY.eyeY, eh = RND ? .17 : .105, ew = RND ? .62 : .43, by = top + (RND ? -.02 : .02);
           fns.push(`float helmO(vec3 p){ float x=abs(p.x), y=p.y-${g4(ey)}; float s1=max(abs(y-.10*x*x+.0)-${g4(eh)}*(1.0-.45*smoothstep(.0,${g4(ew)},x)*step(0.,-y)), x-${g4(ew)}); float s2=max(x-.05-.05*smoothstep(-.2,-.45,y), max(y, -.5-y)); return min(s1,s2); }
 float helmD(vec3 p){ float e=egg(p); if(e>.8) return e-.55; float o=p.z>0.?helmO(p):1.0, x=abs(p.x), y=p.y-${g4(ey)};
@@ -543,12 +604,12 @@ vec2 hornD(vec3 p){ vec3 q=vec3(abs(p.x),p.yz)-${v3(((h) => [h.p[0], h.p[1], h.p
         }
         // 胸の宝石（小さく、枠つき）
         const k = surf(0, top - .3, .175), F = `frameQ(p, ${v3(k.p)}, ${v3(k.t)}, ${v3(k.b)}, ${v3(k.n)})`, dm = r => `(abs((${F}).x)*1.5+abs((${F}).y)*.85-${r})*.5`;
-        part(`max(${dm('.1')}, abs((${F}).z)-.03)`, mat('#9a7436', 2)); part(`max(${dm('.07')}, abs((${F}).z)-.05+.3*abs((${F}).x))`, mat('#c00a1c', 1, 'em=.55+.2*sin(uT*2.2);'));
+        part(`max(${dm('.1')}, abs((${F}).z)-.03)`, mat('#9a7436', 2)); part(`max(${dm('.07')}, abs((${F}).z)-.05+.3*abs((${F}).x))`, mat(PAL ? '#1c7ae8' : '#c00a1c', 1, 'em=.55+.2*sin(uT*2.2);'));
         // 腰布と、背中が空いているときは破れたマント
-        const rag = `col=pow(vec3(.34,.05,.09),vec3(2.2))*(.5+.9*vn(lp*vec3(60.0,120.0,60.0))); col*=.55+.6*smoothstep(-.3,.6,n.z*n.z);`;
-        fns.push(`float ragF(vec3 p){ float e=eggA(p); if(e>.7) return e-.4; float a=atan(p.x,p.z), u=clamp((${g4(ym)}-p.y)/${g4(ym - TY.GY)},0.,1.); float hem=${g4(TY.GY + .1)}+.13*pow(vn(vec3(a*22.0,3.0,1.0)),2.0)+.12*abs(a); return max(max(abs(e-(.2+.1*u+.02*sin(a*24.0)*u))-.012, abs(a)-.24-.03*u), max(hem-p.y, p.y-${g4(ym - .04)}))*.55; }`);
+        const rag = `col=${PAL ? 'vec3(.05,.17,.52)' : 'pow(vec3(.34,.05,.09),vec3(2.2))'}*(.5+.9*vn(lp*vec3(60.0,120.0,60.0))); col*=.55+.6*smoothstep(-.3,.6,n.z*n.z);`;
+        fns.push(`float ragF(vec3 p){ float e=eggA(p); if(e>.7) return e-.4; float a=atan(p.x,p.z), u=clamp((${g4(ym)}-p.y)/${g4(ym - TY.GY)},0.,1.); float hem=${g4(TY.GY + .1)}+${PAL ? '.01' : '.13'}*pow(vn(vec3(a*22.0,3.0,1.0)),2.0)+.12*abs(a); return max(max(abs(e-(.2+.1*u+.02*sin(a*24.0)*u))-.012, abs(a)-.24-.03*u), max(hem-p.y, p.y-${g4(ym - .04)}))*.55; }`);
         part('ragF(p)', mat('#4a1018', 0, rag));
-        if (!a.back || a.back === 'none') { fns.push(`float ragB(vec3 p){ float e=eggA(p); if(e>.9) return e-.6; float a=atan(p.x,-p.z), u=clamp((${g4(top + .02)}-p.y)/${g4(top - TY.GY)},0.,1.); float hem=${g4(TY.GY + .06)}+.34*pow(vn(vec3(a*8.0,3.0,1.0)),2.0); float k=.17+.34*u*u+(.05*sin(a*7.0+uT*1.2)+.02*sin(a*17.0))*u; return max(max(abs(e-k)-.013, abs(a)-1.25-.15*u), max(hem-p.y, p.y-${g4(top + .02)}))*.5; }`); part('ragB(p)', mat('#4a1018', 0, rag)) }
+        if (!a.back || a.back === 'none') { fns.push(`float ragB(vec3 p){ float e=eggA(p); if(e>.9) return e-.6; float a=atan(p.x,-p.z), u=clamp((${g4(top + .02)}-p.y)/${g4(top - TY.GY)},0.,1.); float hem=${g4(TY.GY + .06)}+${PAL ? '.03' : '.34'}*pow(vn(vec3(a*8.0,3.0,1.0)),2.0); float k=.17+.34*u*u+(.05*sin(a*7.0+uT*1.2)+.02*sin(a*17.0))*u; return max(max(abs(e-k)-.013, abs(a)-1.25-.15*u), max(hem-p.y, p.y-${g4(top + .02)}))*.5; }`); part('ragB(p)', mat('#4a1018', 0, rag)) }
         break; }
       case 'prisoner': {
         const s = mat('#f2efe8', 0, `if(fract(lp.y*6.5)<.5) col=pow(vec3(.12,.11,.13),vec3(2.2));`), m = mat('#2a2830', 2);
@@ -608,6 +669,39 @@ float swB(vec3 p){ vec3 q=swQ(p); float b=length(q-vec3(0.,-1.2,0.))-1.5; if(b>.
         part(`min(sdCap(${q}, vec3(0.,.08,0.), vec3(0.,.44,0.), .042)+.006*sin((${q}).y*70.0+atan((${q}).x,(${q}).z)), 1e3)`, mat('#2a1418', 0, 'col*=.6+.7*vn(lp*40.0);'));
         part(`min(min(length(vec2(length((${q}).xz)-.045,(${q}).y-.1))-.018, length(vec2(length((${q}).xz)-.045,(${q}).y-.44))-.018), pe((${q})-vec3(0.,.52,0.), vec3(.075,.085,.075)))`, au);
         part(`sdEll((${q})-vec3(0.,.01,0.), vec3(.055,.055,.1))`, mat('#c00a1c', 1, 'em=.6+.2*sin(uT*2.4);')); break; }
+      case 'l_harp': { // 竪琴
+        const pk = bk(Z.pack + .42, .19), F = `frameQ(p, ${v3(pk.p)}, ${v3(pk.t)}, ${v3(pk.b)}, ${v3(pk.n)})`, q = `(vec3(mat2(.96,.26,-.26,.96)*(${F}).xy,(${F}).z)/1.18)`, g = mat('#e0a836', 2, 'col*=.8+.35*vn(lp*24.0);');
+        const m = `vec3(abs((${q}).x),(${q}).yz)`, C = [[.0, -.42], [.2, -.37], [.31, -.18], [.3, .06], [.2, .26], [.27, .43], [.38, .42]];
+        part(`${C.slice(0, -1).map((c, i) => `sdRC(${m},vec3(${f4(c[0])},${f4(c[1])},0.),vec3(${f4(C[i + 1][0])},${f4(C[i + 1][1])},0.),${f4(.052 - i * .004)},${f4(.048 - i * .005)})`).reduce((x, y) => `smin(${x},${y},.03)`)}*1.18`, g);
+        part(`min(sdCap(${m},vec3(0.,.3,0.),vec3(.2,.3,0.),.026), sdBox(${q}-vec3(0.,-.46,0.),vec3(.16,.035,.07),.015))*1.18`, g);
+        part([-.15, -.09, -.03, .03, .09, .15].map(x => `sdCap(${q},vec3(${f4(x)},.3,.0),vec3(${f4(x * .8)},-.4,0.),.007)`).reduce((x, y) => `min(${x},${y})`) + '*1.18', mat('#fff6d8', 0, 'em=.8;')); part(`sdEll(${q}-vec3(0.,-.33,.05), vec3(.05,.05,.03))*1.18`, mat('#3a9ae0', 1, 'em=.6;')); break; }
+      case 'l_sword': { // 聖剣：光の芯が通った細身の剣。つばは翼
+        const zb = RND ? -1.1 : -.9, ox = RND ? .98 : .84, oyy = Z.wing + (RND ? 1.08 : .98);
+        fns.push(`vec3 swQ(vec3 p){ return vec3(mat2(.78,.62,-.62,.78)*(p.xy-vec2(${g4(ox)},${g4(oyy)})), p.z-(${g4(zb)})); }
+float swB(vec3 p){ vec3 q=swQ(p); float b=length(q-vec3(0.,-1.2,0.))-1.5; if(b>.2) return b; float y=-q.y, x=abs(q.x); float w=.125-.02*smoothstep(.2,1.4,y)+.02*smoothstep(1.4,1.9,y); w*=clamp((2.5-y)/.6,0.,1.); float th=.045*clamp(1.0-x/max(w,.01),0.,1.)+.005; return max(max(x-w,abs(q.z)-th),max(.02-y,y-2.5))*.6; }
+float swW(vec3 p){ vec3 q=swQ(p); float b=length(q)-.75; if(b>.2) return b; q.x=abs(q.x); float d=1e3; for(int i=0;i<5;i++){ float k=float(i); vec2 c=vec2(.07+.075*k,.03+.012*k); float an=.95-.22*k; vec2 r=q.xy-c; vec2 u=vec2(dot(r,vec2(cos(an),sin(an))),dot(r,vec2(-sin(an),cos(an)))); float L=.27-.018*k; d=min(d, max(length(max(abs(u-vec2(L*.5,0.))-vec2(L*.5-.03,.0),0.))-.036*(1.0-.4*u.x/L), abs(q.z)-.03+.004*k)); } return min(d, sdRC(q,vec3(0.),vec3(.34,.06,0.),.06,.03))*.8; }`);
+        const q = 'swQ(p)', au = mat('#e0a836', 2, 'col*=.8+.35*vn(lp*30.0);');
+        part('swB(p)', mat('#e8eef8', 4, `{ vec3 q=swQ(lp); float x=abs(q.x), y=-q.y; col=vec3(.72,.78,.9); if(x<.034&&y>.12&&y<2.1){ float pu=.75+.25*sin(uT*2.6-y*5.0); float c=smoothstep(.034,.008,x); col=mix(vec3(1.,.66,.16),vec3(1.3,1.2,.9),c)*pu; kind=0.0; em=1.0; } }`));
+        part('swW(p)', au); part(`sdCap(${q}, vec3(0.,.08,0.), vec3(0.,.44,0.), .04)+.005*sin((${q}).y*80.0)`, mat('#234a8c', 0));
+        part(`min(length(vec2(length((${q}).xz)-.044,(${q}).y-.1))-.017, min(length(vec2(length((${q}).xz)-.044,(${q}).y-.43))-.017, length((${q})-vec3(0.,.51,0.))-.068))`, au); part(`sdEll((${q})-vec3(0.,.0,0.), vec3(.062,.062,.1))`, mat('#2a8cf0', 1, 'em=.65+.2*sin(uT*2.4);')); break; }
+      case 'l_nimbus': { // 日輪の光背：頭の後ろに浮かぶ金の輪と光条
+        const zc = RND ? -1.02 : -.86, yc = TY.eyeY + (RND ? .12 : .14), q = `(p-vec3(0.,${f4(yc)}+.02*sin(uT*1.6),${f4(zc)}))`;
+        fns.push(`float nimb(vec3 q){ float b=length(q)-1.5; if(b>.2) return b; float r=length(q.xy), a=atan(q.x,q.y); float d=min(abs(r-.80)-.03, abs(r-.93)-.014); float N=24.0, st=6.28318/N, id=floor(a/st+.5), m=abs(a-id*st)*r; float R=1.42-.2*step(.5,fract(id*.5)), w=.052*(1.0-(r-.95)/(R-.95)); d=min(d, max(m-max(w,.0), max(.95-r, r-R)));
+  float a2=a+.1309, i2=floor(a2/.5236), m2=abs(fract(a2/.5236)-.5)*.5236*r; d=min(d, length(vec2(m2,r-.865))-.03); return max(d, abs(q.z)-.022)*.75; }`);
+        part(`nimb(${q})`, mat('#e6ae38', 2, `{ vec3 q=lp-vec3(0.,${f4(yc)},${f4(zc)}); float r=length(q.xy); col*=.85+.3*vn(lp*16.0); if(r>.95){ col=mix(vec3(1.,.55,.08),vec3(1.2,1.05,.6),smoothstep(1.4,.95,r)); em=.6+.2*sin(uT*2.0-r*6.0); kind=0.0; } }`));
+        part(`max(abs(length((${q}).xy)-.70)-.06, abs((${q}).z)-.006)`, mat('#fff0c0', 0, 'col=vec3(1.,.82,.42); em=.85;'));
+        if (!AURA) { AURA = true; AUC = ['vec3(.5,.24,.02)', 'vec3(1.,.74,.3)']; AUK = .55; AUP = [2.4, .05, 9.0, .8]; AUW = '(.3+.4*fl)'; fns.push(`float auraD(vec3 p){ vec3 q=${q}; return length(vec2(length(q.xy)-.95,q.z))-.12; }`) } break; }
+      case 'l_seraph': { // 熾天使の六翼：上・中・下の三対。羽根の先が金に灯る
+        const o = bk(Z.wing + .1, -.02, 160).p, WK = RND ? 1.1 : 1;
+        fns.push(`vec4 serW(vec3 q, float ln, float sp, float ph){ float A=.06*sin(uT*1.8+ph); q.xy=mat2(cos(A),-sin(A),sin(A),cos(A))*q.xy; q.z+=.14*q.x; float b=max(length(q-vec3(.55*ln,.25*ln,0.))-.98*ln, abs(q.z-.03)-.13); if(b>.05) return vec4(b,0.,0.,-1.); vec4 r=vec4(1e3,0.,0.,-1.);
+  vec2 W=vec2(.42,.46)*ln; for(int i=0;i<18;i++){ float k=float(i); vec2 c0; float an,L,w,z; if(i<9){ float t=k/8.0; c0=mix(W,W*.5,t); an=mix(1.28,1.28-sp*1.05,t); L=(1.10-.12*pow(1.0-t,3.0)-.38*t*t)*ln; w=.074; z=.012*k-.05; } else if(i<14){ float t=(k-9.0)/4.0; c0=mix(W*1.02,W*.3,t); an=mix(1.12,1.0-sp*.95,t); L=mix(.62,.46,t)*ln; w=.078; z=.058+.009*(k-9.0); } else { float t=(k-14.0)/3.0; c0=mix(W*1.04,W*.15,t); an=mix(1.05,.9-sp*.9,t); L=mix(.34,.26,t)*ln; w=.07; z=.108; }
+    vec2 l=q.xy-c0; float rl=length(l)-L; if(rl>r.x) continue; vec2 d=vec2(cos(an),sin(an)); float a=dot(l,d), u=clamp(a/L,0.,1.), c=dot(l,vec2(-d.y,d.x))+.12*L*u*u; float ww=w*sqrt(clamp(u*6.0+.2,0.,1.))*(u<.5?1.0:pow(max(1.0-pow((u-.5)/.5,2.3),0.),.72)); ww*=c>0.?.72:1.12; float e=max(max(abs(c)-ww,-a-.02),a-L*.975), dz=abs(q.z-z-.10*c*c)-.0075-.006*smoothstep(.02,.0,abs(c))*smoothstep(.9,.6,u); float dd=e>0.?length(vec2(e,max(dz,0.))):max(e,dz); if(dd<r.x) r=vec4(dd,u,c/w,k); }
+  float bn=sdRC(q,vec3(-.02,.0,.03),vec3(W,.03),.06,.045); if(bn<r.x) r=vec4(bn,0.,0.,-1.); return r; }
+vec4 serF(vec3 p){ vec3 q=(vec3(abs(p.x),p.yz)-${v3([Math.abs(o[0]) * .8, o[1], o[2]])})/${g4(WK)}; float b=length(q-vec3(.6,.1,0.))-1.9; if(b>.3) return vec4(b,0.,0.,-1.);
+  vec3 u=q-vec3(0.,.10,.0); u.xy=mat2(.90,-.44,.44,.90)*u.xy; vec4 r=serW(u,1.12,1.0,0.); vec3 m=q-vec3(.02,-.06,-.05); m.xy=mat2(.88,.48,-.48,.88)*m.xy; vec4 t=serW(m,1.0,1.05,.7); if(t.x<r.x) r=t; vec3 l=q-vec3(.02,-.24,-.1); l.xy=mat2(.34,.94,-.94,.34)*l.xy; t=serW(l,.86,.95,1.4); if(t.x<r.x) r=t; r.x*=${g4(WK * .62)}; return r; }`);
+        part('serF(p).x', mat('#fbf4e4', 0, `{ vec4 f=serF(lp); float u=f.y, c=f.z, k=f.w; col=vec3(.97,.94,.88); if(k>-.5){ float bb=.5+.5*sin(u*70.0-abs(c)*16.0); float sd=smoothstep(-1.15,-.3,c)*smoothstep(1.02,.45,c); col*=mix(1.0,.80+.24*bb,smoothstep(450.0,900.0,uRes.y*uZoom)); col*=mix(vec3(.60,.52,.56),vec3(1.),.22+.78*sd); col=mix(col*vec3(.66,.62,.70),col,smoothstep(.0,.40,u)); float tp=smoothstep(k<9.0?.66:.74,.99,u); vec3 gd=mix(vec3(.98,.50,.07),vec3(1.2,.88,.36),sd); col=mix(col, gd, tp*.95); em=.16+tp*.45*(.85+.15*sin(uT*2.2+k)); col=mix(col,vec3(1.15,.95,.6),smoothstep(.07,.025,abs(c))*.75); } else { col=vec3(.86,.62,.22); kind=2.0; } }`));
+        break; }
+      case 'l_wings': // 大天使の翼（羽根の作りは同じ。白と金）
       case 'd_wings': { // 堕天使の翼：羽根を1枚ずつ重ねる（風切り羽・雨おおい羽・翼の骨）
         const o = bk(Z.wing + .1, -.04, 180 - 20).p, WK = RND ? 1.12 : 1;
         fns.push(`vec4 wingF(vec3 p){ vec3 q=(vec3(abs(p.x),p.yz)-${v3([Math.abs(o[0]), o[1], o[2]])})/${g4(WK)}; float A=.07*sin(uT*2.0)*clamp(length(q.xy),0.,1.); q.xy=mat2(cos(A),-sin(A),sin(A),cos(A))*q.xy; q.z+=.16*q.x-.1*q.x*q.x;
@@ -619,11 +713,11 @@ float swB(vec3 p){ vec3 q=swQ(p); float b=length(q-vec3(0.,-1.2,0.))-1.5; if(b>.
     else { float t=(k-16.0)/6.0; c0=t<.5?mix(W+vec2(.03,.06),E,t*2.0):mix(E,vec2(.05,.08),t*2.0-1.0); an=mix(.55,-1.15,t); L=mix(.42,.3,t); w=.105; z=.02; th=.055*(1.0-.4*t); }
     vec2 d=vec2(cos(an),sin(an)), rl=q.xy-c0; float a=dot(rl,d), u=clamp(a/L,0.,1.); float c=dot(rl,vec2(-d.y,d.x))+.13*L*u*u;
     float pw=sqrt(clamp(u*7.0+.15,0.,1.))*(u<.55?1.0:pow(max(1.0-pow((u-.55)/.45,2.2),0.),.8)); float ww=w*pw*(c>0.?.62:1.12); ww-=.03*smoothstep(.05,.0,abs(fract(u*3.0+k*.37)-.5))*step(.35,u)*step(c,0.);
-    float e=max(max(abs(c)-ww,-a-.02),a-L); float dz=abs(q.z-z)-th*(1.0-.75*clamp(abs(c)/max(w,.01),0.,1.))-.0035; float dd=e>0.?length(vec2(e,max(dz,0.))):max(e,dz); if(dd<r.x) r=vec4(dd,u,c/w,k); }
+    float e=max(max(abs(c)-ww,-a-.02),a-L*.965); float dz=abs(q.z-z)-th*(1.0-.75*clamp(abs(c)/max(w,.01),0.,1.))-.0035; float dd=e>0.?length(vec2(e,max(dz,0.))):max(e,dz); if(dd<r.x) r=vec4(dd,u,c/w,k); }
   float bn=min(sdRC(q,vec3(-.03,.0,.03),vec3(E,.03),.075,.062), sdRC(q,vec3(E,.03),vec3(W,.02),.062,.05)); bn=min(bn, sdRC(q,vec3(W,.02),vec3(W+vec2(.1,.17),.0),.05,.018)); if(bn<r.x) r=vec4(bn,0.,0.,-1.);
   r.x*=${g4(WK * .62)}; return r; }`);
-        part('wingF(p).x', mat('#14121c', 0, `{ vec4 f=wingF(lp); float u=f.y, c=f.z, k=f.w; float h=hash(vec3(k,2.0,4.0)); col=pow(vec3(.105,.10,.14),vec3(2.2))*(.75+.6*h);
-          if(k>-.5){ float bb=.5+.5*sin((u*46.0-abs(c)*11.0)*(k<16.0?1.7:1.1)); col*=.62+.7*bb; col+=pow(vec3(.40,.38,.48),vec3(2.2))*smoothstep(.09,.03,abs(c))*(1.0-u*.6); col*=.45+.75*smoothstep(.0,.35,u);
+        part('wingF(p).x', a.back === 'l_wings' ? mat('#f6f1e6', 0, `{ vec4 f=wingF(lp); float u=f.y, c=f.z, k=f.w; float h=hash(vec3(k,2.0,4.0)); col=vec3(.93,.92,.90)*(.94+.08*h); if(k>-.5){ float bb=.5+.5*sin((u*58.0-abs(c)*15.0)*(k<16.0?1.6:1.0)); col*=mix(1.0,.90+.12*bb,smoothstep(500.0,1000.0,uRes.y*uZoom)); float sd=smoothstep(-1.15,-.35,c)*smoothstep(1.0,.45,c); col*=mix(vec3(.50,.55,.70),vec3(1.),.30+.70*sd); col*=mix(vec3(.62,.66,.78),vec3(1.),smoothstep(.0,.42,u)); col=mix(col,vec3(1.05,1.0,.9),smoothstep(.075,.03,abs(c+.02))*.7); float tp=k<9.0?smoothstep(.70,1.05,u):k<16.0?smoothstep(.78,1.05,u)*.8:0.0; col=mix(col, vec3(.95,.58,.14)*(.86+.2*sd), tp*.9); } else col*=.9+.2*vn(lp*34.0); col+=vec3(.10,.13,.2)*pow(1.0-abs(n.z),2.0); em=.14; }`) : mat('#14121c', 0, `{ vec4 f=wingF(lp); float u=f.y, c=f.z, k=f.w; float h=hash(vec3(k,2.0,4.0)); col=pow(vec3(.105,.10,.14),vec3(2.2))*(.75+.6*h);
+          if(k>-.5){ float bb=.5+.5*sin((u*46.0-abs(c)*11.0)*(k<16.0?1.7:1.1)); col*=mix(1.0,.72+.5*bb,smoothstep(400.0,900.0,uRes.y*uZoom)); col*=.45+.75*smoothstep(-1.15,-.3,c)*smoothstep(1.0,.4,c); col+=pow(vec3(.46,.44,.56),vec3(2.2))*smoothstep(.08,.03,abs(c))*(1.0-u*.5); col*=.45+.75*smoothstep(.0,.35,u);
             float tp=k<9.0?smoothstep(.62,1.05,u+.08*sin(k*5.0)):k<16.0?smoothstep(.72,1.05,u)*.7:0.0; col=mix(col, pow(vec3(.62,.03,.07),vec3(2.2))*(.55+.7*bb), tp*.9); em=tp*.22; }
           else col*=.7+.9*vn(lp*vec3(34.0,34.0,34.0));
           float fr=pow(1.0-abs(n.z),2.0); col+=vec3(.045,.05,.14)*fr+vec3(.03,.035,.085)*clamp(n.y,0.,1.); kd=1.0; }`)); break; }
@@ -961,6 +1055,46 @@ float swB(vec3 p){ vec3 q=swQ(p); float b=length(q-vec3(0.,-1.2,0.))-1.5; if(b>.
       case 'd_skull': { // しゃれこうべ
         const b = mat('#d9cfba', 0, `{ vec3 q=pp(lp); col*=.75+.35*vn(lp*18.0); float ax=abs(q.x); float so=length((vec2(ax,q.y)-vec2(.072,.2))*vec2(1.,.92))-.052; float no=max(abs(q.x)*1.5+(q.y-.135)*.9-.02,-(q.y-.108)); if(q.z>0.){ if(so<0.){ col=mix(vec3(.55,.12,1.)*1.6,vec3(.01,.0,.02),smoothstep(.0,.034,length(vec2(ax,q.y)-vec2(.072,.195)))); em=1.0; } if(no<0.) {col=vec3(.01);em=1.0;} if(q.y<.085&&q.y>.0&&ax<.085){ if(abs(fract(q.x*26.0)-.5)>.4||abs(q.y-.048)<.006) col*=.12; } } float ck=abs(q.x-.05-.03*sin(q.y*40.0)); if(q.y>.27&&ck<.004) col*=.15; }`);
         ppart(SU('.045', E('0.,.225,-.02', '.17,.155,.175'), `sdBox(${Q}-vec3(0.,.07,.05), vec3(.085,.07,.08), .03)`, E('-.12,.15,.07', '.045,.035,.05'), E('.12,.15,.07', '.045,.035,.05')), b); break; }
+      case 'l_firefly': { // 蛍
+        const F = `(${Q}-vec3(.02*sin(uT*1.7),.36+.04*sin(uT*2.3),0.))`, bd = mat('#3a2c2a', 1, 'col*=.8+.4*vn(lp*40.0);'), gl = mat('#e8ff6a', 0, `{ vec3 q=pp(lp); col=mix(vec3(.45,.95,.05),vec3(1.2,1.25,.6),smoothstep(-.2,.9,n.z)); em=1.0; }`), rd = mat('#e0503a', 1), wg = mat('#eef6ff', 0, 'em=.55; col=mix(vec3(.75,.88,1.),vec3(1.),.4);');
+        ppart(E('0.,-.09,-.03', '.115,.13,.11', F), gl); ppart(SU('.03', E('0.,.06,0.', '.1,.085,.095', F), E('0.,.15,.03', '.088,.075,.08', F)), bd); ppart(E('0.,.075,.02', '.104,.045,.095', F), rd);
+        ppart(U(...[-1, 1].map(g => `min(sdEll(vec3(mat2(.62,${f4(g * .78)},${f4(-g * .78)},.62)*((${F}).xy-vec2(${f4(g * .17)},.12)),(${F}).z+.09+.05*sin(uT*22.0)*abs((${F}).x)), vec3(.055,.18,.012)), sdEll(vec3(mat2(.25,${f4(g * .97)},${f4(-g * .97)},.25)*((${F}).xy-vec2(${f4(g * .16)},.01)),(${F}).z+.09), vec3(.042,.14,.012)))`)), wg);
+        ppart(U(...[-1, 1].map(g => `min(sdCap(${F},vec3(${f4(g * .035)},.2,.04),vec3(${f4(g * .09)},.3,.07),.009), length((${F})-vec3(${f4(g * .09)},.3,.07))-.018)`)), bd); petEyes(.037, '.155', .095, .026, F, '#fff7d8', '.9');
+        if (!a.paura) { AURA = true; AUC = ['vec3(.12,.3,.0)', 'vec3(.75,1.,.25)']; AUK = 1.1; AUP = [3.0, .12, 7.5, .8]; AUW = '(.3+.5*fl)'; const c = `vec3(${f4(TY.PX)},${f4(TY.GY + .27 * 1.6)},${f4(TY.PZ)})`; fns.push(`float auraD(vec3 p){ return length(p-${c})-.2; }`) } break; }
+      case 'l_sheep': { // 雲ひつじ
+        const F = `(${Q}-vec3(0.,.05+.02*sin(uT*1.8),0.))`, w = mat('#f7f8ff', 0, `{ col=vec3(.86,.88,.95)*(.82+.2*n.y+.1*vn(lp*8.0)); em=.2; }`), fc = mat('#e9b98f', 0), hn = mat('#e0a836', 2), ck = mat('#f08a8a', 0, 'em=.2;');
+        const b = [[0, .25, -.03, .165], [-.14, .22, -.04, .115], [.14, .22, -.04, .115], [-.08, .35, -.04, .115], [.09, .35, -.05, .11], [0, .15, .03, .13], [-.1, .13, -.06, .1], [.1, .13, -.06, .1], [0, .41, .0, .1], [0, .26, -.17, .12]];
+        ppart(SU('.022', ...b.map(q => S(`${f4(q[0])},${f4(q[1])},${f4(q[2])}`, f4(q[3]), F))), w);
+        ppart(SU('.03', E('0.,.285,.125', '.088,.095,.065', F), ...[-1, 1].map(g => `sdEll(vec3(mat2(.8,${f4(g * -.6)},${f4(g * .6)},.8)*((${F}).xy-vec2(${f4(g * .13)},.33)),(${F}).z-.08), vec3(.055,.026,.022))`)), fc);
+        ppart(U(...[-1, 1].map(g => { const H = `((${F})-vec3(${f4(g * .15)},.385,.06))`; return `(length(vec2(length((${H}).yz*mat2(1.,0.,0.,1.))-.05,(${H}).x))-.024+.004*sin(atan((${H}).y,(${H}).z)*9.0))` })), hn);
+        ppart(U(E('-.062,.262,.168', '.018,.012,.012', F), E('.062,.262,.168', '.018,.012,.012', F)), ck); petEyes(.036, '.3', .178, .0165, F); ppart(S('0.,.262,.192', '.012', F), mat('#7a3a34')); break; }
+      case 'l_sprite': { // 光の精霊：四枚の羽と、めぐる光の粒
+        const F = `(${Q}-vec3(0.,.34+.04*sin(uT*2.0),0.))`, b = mat('#fff2b0', 0, `{ col=mix(vec3(1.25,1.15,.8),vec3(1.,.52,.06),pow(1.0-clamp(n.z,0.,1.),1.1)); em=.95; }`), wg = mat('#cfe8ff', 0, `{ float e=vn(lp*30.0); col=mix(vec3(.45,.75,1.),vec3(1.,.95,.8),clamp(n.y*.5+.5+e*.3,0.,1.)); em=.62; }`);
+        ppart(`smin(length(${F})-.13, sdConeS((${F})-vec3(.02*sin(uT*2.5),.17,-.01), .1, .06, .003), .05)`, b);
+        ppart(U(...[-1, 1].flatMap(g => [[.8, .24, .06], [-.35, .16, -.07]].map(([t, l, y]) => `sdEll(vec3(mat2(${f4(Math.cos(t))},${f4(g * Math.sin(t))},${f4(-g * Math.sin(t))},${f4(Math.cos(t))})*(vec2((${F}).x,(${F}).y)-vec2(${f4(g * (.1 + l * .5 * Math.cos(t)))},${f4(y + l * .5 * Math.sin(t))})),(${F}).z+.05+.35*abs((${F}).x)*sin(uT*5.0)*.25), vec3(${f4(l * .55)},${f4(l * .24)},.012))`))), wg);
+        ppart(U(...[0, 1, 2, 3].map(i => { const A = `(uT*1.3+${f4(i * 1.57)})`; return `(length((${F})-vec3(.27*cos(${A}),.12*sin(${A}*1.0+${f4(i)}),.2*sin(${A})))-.021)` })), b);
+        petEyes(.045, '.015', .11, .024, F, '#5a2a04', '.6'); ppart(`max(abs(length((${F}).xy-vec2(0.,-.02))-.022)-.005, max((${F}).y+.025, abs((${F}).z-.123)-.02))`, mat('#5a2a04', 0, 'em=.6;'));
+        if (!a.paura) { AURA = true; AUC = ['vec3(.5,.26,.03)', 'vec3(1.,.8,.4)']; AUK = 1.2; AUP = [3.4, .14, 8.0, 1.4]; AUW = '(.22+.7*fl)'; fns.push(`float auraD(vec3 p){ return length(p-vec3(${f4(TY.PX)},${f4(TY.GY + .34 * 1.75)},${f4(TY.PZ)}))-.22; }`) } break; }
+      case 'l_unicorn': { // 一角獣：らせんの金の角と、暁色のたてがみ
+        const w = mat('#f7f4ff', 0, `{ col=vec3(.88,.86,.92)*(.86+.12*vn(lp*20.0)); col+=vec3(.16,.10,.26)*pow(1.0-abs(n.z),2.4); em=.1; }`), gd = mat('#e6ac34', 2), mn = mat('#ff9ac0', 0, `{ vec3 q=pp(lp); float t=clamp(q.y*1.5+.25*sin(q.x*14.0+q.y*22.0+uT*1.2),0.,1.); col=mix(vec3(.38,.42,1.),mix(vec3(1.,.34,.55),vec3(1.,.74,.3),smoothstep(.45,1.,t)),smoothstep(.1,.55,t)); col*=.72+.4*sin(q.x*70.0+q.y*42.0+q.z*50.0)*.5+.2; em=.35; }`), pk = mat('#f3b8c4', 0);
+        ppart(SU('.05', `sdRC(${Q},vec3(0.,.24,.07),vec3(0.,.24,-.14),.112,.105)`, `sdRC(${Q},vec3(0.,.28,.08),vec3(0.,.44,.15),.085,.06)`, ...[[-.062, .1], [.062, .1], [-.062, -.17], [.062, -.17]].map(([x, z]) => `sdRC(${Q},vec3(${x},.2,${z}),vec3(${x},.045,${z}),.046,.03)`)), w);
+        ppart(U(...[[-.062, .1], [.062, .1], [-.062, -.17], [.062, -.17]].map(([x, z]) => `sdCyl(${Q}-vec3(${x},.022,${z}), .04, .024, .008)`)), gd);
+        const H = `(${Q}-vec3(0.,.5+.008*sin(uT*2.2),.17))`;
+        ppart(SU('.035', E('0.,.02,0.', '.082,.085,.09', H), `sdRC(${H},vec3(0.,.0,.05),vec3(0.,-.045,.15),.062,.045)`, ...[-1, 1].map(g => `sdConeS(vec3(mat2(.94,${f4(g * .34)},${f4(-g * .34)},.94)*((${H}).xy-vec2(${f4(g * .055)},.12)),(${H}).z+.02), .05, .026, .003)`)), w); ppart(E('0.,-.052,.165', '.043,.036,.036', H), pk);
+        ppart(`sdConeS(vec3((${H}).x,mat2(.9,.43,-.43,.9)*((${H}).yz-vec2(.19,.085))), .13, .027, .002)+.0035*sin((${H}).y*120.0+atan((${H}).x,(${H}).z-.08)*1.0)`, mat('#ffca50', 2, 'em=.3;'));
+        petEyes(.058, '.025', .062, .021, H, '#2a1a5a'); 
+        ppart(SU('.03', ...[[0, .62, .11, .06], [-.05, .6, .1, .055], [-.09, .53, .08, .062], [-.105, .45, .09, .06], [-.12, .37, .1, .052], [-.13, .3, .12, .038], [.04, .6, .06, .055], [.07, .52, .02, .058], [.085, .43, .02, .05], [0, .56, .02, .07], [0, .46, .02, .07], [-.035, .6, .2, .036], [-.05, .555, .235, .024]].map(([x, y, z, r], i) => S(`${f4(x)}+.008*sin(uT*2.0+${i}.),${f4(y)},${f4(z)}`, f4(r)))), mn);
+        ppart(SU('.03', `sdRC(${Q},vec3(0.,.3,-.22),vec3(.13+.03*sin(uT*2.0),.3,-.3),.035,.065)`, `sdRC(${Q},vec3(.13+.03*sin(uT*2.0),.3,-.3),vec3(.24+.04*sin(uT*2.0),.08,-.28),.065,.012)`), mn); break; }
+      case 'l_phoenix': { // 不死鳥：燃える翼と長い尾羽
+        const F = `(${Q}-vec3(0.,.4+.025*sin(uT*2.6),.02))`, FC = (a0, b0, c0, k = '1.0') => `{ vec3 q=pp(lp)-vec3(0.,.4,0.); float t=clamp(length(q*vec3(1.,1.,.8))*${k}+.18*vn(lp*9.0-vec3(0.,uT*2.4,0.)),0.,1.); col=t<.5?mix(${a0},${b0},t*2.0):mix(${b0},${c0},t*2.0-1.0); col*=.82+.3*vn(lp*vec3(40.0,18.0,40.0)); em=.82; }`;
+        const b = mat('#ff9a2a', 0, FC('vec3(1.2,.95,.42)', 'vec3(1.,.5,.05)', 'vec3(.92,.2,.02)', '3.0')), w = mat('#ff7a1a', 0, FC('vec3(1.,.42,.04)', 'vec3(.95,.14,.02)', 'vec3(1.2,.82,.22)', '1.35')), gd = mat('#e6ac34', 2), ey = mat('#2a0a04', 1);
+        ppart(SU('.05', `sdEll(vec3((${F}).x,mat2(.9,.43,-.43,.9)*(${F}).yz), vec3(.1,.14,.1))`, `sdRC(${F},vec3(0.,.08,.04),vec3(0.,.2,.08),.062,.05)`, S('0.,.235,.09', '.068', F)), b);
+        fns.push(`float phxW(vec3 q){ q.x=abs(q.x); float A=.22*sin(uT*2.6); q.xy=mat2(cos(A),-sin(A),sin(A),cos(A))*q.xy; float b=length(q-vec3(.24,.14,0.))-.34; if(b>.12) return b; float d=sdRC(q,vec3(.05,.05,0.),vec3(.2,.17,-.02),.045,.03); for(int i=0;i<8;i++){ float t=float(i)/7.0; vec2 c=mix(vec2(.2,.18),vec2(.07,.05),t), l=q.xy-c; float an=mix(1.25,-.75,t), L=mix(.32,.2,t); vec2 u=vec2(dot(l,vec2(cos(an),sin(an))),dot(l,vec2(-sin(an),cos(an)))); u.y+=.25*u.x*u.x; float w=.036*sqrt(clamp(u.x*14.0+.2,0.,1.))*sqrt(clamp((L-u.x)/L*1.5,0.,1.)); d=min(d, max(max(abs(u.y)-w,-u.x),max(u.x-L, abs(q.z+.02-.005*float(i))-.012))); } return d*.8; }
+float phxT(vec3 q){ float d=1e3; for(int i=0;i<3;i++){ float k=float(i)-1.0; vec3 l=q-vec3(0.,-.08,-.07); float y=clamp(-l.y,0.,.42); vec2 c=vec2(k*(.05+.5*y*y*1.6)+.02*sin(uT*2.4-y*9.0+k), -.12*sin(y*4.0)); float w=.022+.03*exp(-pow((y-.33)/.05,2.0)); d=min(d, max(length((l.xz-c)*vec2(1.,1.8))-w, max(l.y,-l.y-.42))); } return d*.7; }`);
+        ppart(`phxW(${F}-vec3(0.,.03,-.03))`, w); ppart(`phxT(${F})`, w);
+        ppart(U(...[-1, 0, 1].map(g => `sdRC(${F},vec3(${f4(g * .012)},.285,.07),vec3(${f4(g * .05)}+.01*sin(uT*3.0),${f4(g ? .37 : .41)},.0),.013,.022)`)), w);
+        ppart(`sdConeS(vec3((${F}).x,(${F}).z-.175,(${F}).y-.225+3.0*max((${F}).z-.16,0.)*((${F}).z-.16)), .04, .026, .003)`, gd); ppart(U(S('-.05,.252,.135', '.0135', F), S('.05,.252,.135', '.0135', F)), ey);
+        if (!a.paura) { AURA = true; AUC = ['vec3(.5,.10,.0)', 'vec3(1.,.55,.12)']; AUK = 1.2; AUP = [4.0, .26, 8.0, 2.8]; AUW = '(.05+1.6*fl*fl)'; fns.push(`float auraD(vec3 p){ return sdEll(p-vec3(${f4(TY.PX)},${f4(TY.GY + .75)},${f4(TY.PZ - .06)}), vec3(.42,.5,.16)); }`) } break; }
       case 'd_wisp': { // 人魂
         const F = `(${Q}-vec3(0.,.3+.05*sin(uT*2.1),0.))`, Wv = `(${F}+vec3(.05*sin(uT*3.2+(${F}).y*9.0)*clamp((${F}).y*4.0,0.,1.),0.,0.))`;
         const b = mat('#5fd6ff', 0, `{ vec3 q=pp(lp)-vec3(0.,.3+.05*sin(uT*2.1),0.); col=mix(vec3(.75,.98,1.),vec3(.04,.32,.95),smoothstep(-.06,.34,q.y+.12*vn(lp*9.0-vec3(0.,uT*2.0,0.)))); col=mix(col,vec3(.02,.12,.7),pow(1.0-abs(n.z),2.0)*.7); em=.95; }`);
@@ -970,6 +1104,13 @@ float swB(vec3 p){ vec3 q=swQ(p); float b=length(q-vec3(0.,-1.2,0.))-1.5; if(b>.
         if (!a.paura) { AURA = true; AUC = ['vec3(.0,.08,.5)', 'vec3(.25,.8,1.)']; AUK = 1.7; AUP = [4.6, .24, 12.0, 3.0]; AUW = '(.03+2.2*fl*fl*fl)';
           const RP = `vec3(${f4(TY.PX)},${f4(TY.GY + .52)},${f4(TY.PZ)})`; fns.push(`float auraD(vec3 p){ return sdEll(p-${RP}-vec3(0.,.14,0.), vec3(.36,.52,.36)); }`) }
         break; }
+      case 'l_dove': { // 白鳩：雲にとまり、オリーブの枝をくわえる
+        ppart(SU('.03', S('0.,.09,0.', '.12'), S('-.14,.07,.0', '.09'), S('.14,.075,.0', '.095'), S('.05,.1,.09', '.085'), S('-.07,.1,.08', '.08')), mat('#f2f6ff', 0, 'col=vec3(.82,.88,.97)*(.88+.14*n.y); em=.2;'));
+        const F0 = `(${Q}-vec3(0.,.36+.008*sin(uT*2.4),-.02))`, F = `vec3(.96*(${F0}).x+.28*(${F0}).z,(${F0}).y,-.28*(${F0}).x+.96*(${F0}).z)`, k = mat('#ffffff', 0, `{ col=vec3(.90,.90,.92)*(.84+.18*vn(lp*vec3(50.0,30.0,50.0))); col+=vec3(.10,.14,.22)*pow(1.0-abs(n.z),2.0); em=.12; }`), gr = mat('#6a9a3a', 0);
+        ppart(SU('.05', `sdEll(vec3((${F}).x,mat2(.8,.6,-.6,.8)*(${F}).yz), vec3(.105,.165,.11))`, S('0.,.17,.085', '.078', F), `sdEll(vec3((${F}).x,mat2(.4,.92,-.92,.4)*((${F}).yz-vec2(-.06,-.2))), vec3(.085,.13,.018))`), k);
+        ppart(U(...[-1, 1].map(sg => `sdEll(vec3((${F}).x-(${f4(sg * .1)}),mat2(.55,.83,-.83,.55)*((${F}).yz-vec2(.02,-.09))), vec3(.028,.19,.085))`)), k);
+        ppart(`sdConeS(vec3((${F}).x,(${F}).z-.18,(${F}).y-.155), .035, .022, .003)`, mat('#f0a04a', 1)); ppart(U(S('-.05,.195,.137', '.0165', F), S('.05,.195,.137', '.0165', F)), mat('#1c1420', 1));
+        ppart(U(`sdCap(${F},vec3(-.09,.095,.2),vec3(.1,.115,.2),.006)`, ...[[-.085, .118, .7], [-.05, .078, -.6], [-.01, .13, .8], [.04, .085, -.6], [.085, .135, .7], [.115, .1, -.2]].map(([x, y, t]) => `sdEll(vec3(mat2(${f4(Math.cos(t))},${f4(Math.sin(t))},${f4(-Math.sin(t))},${f4(Math.cos(t))})*((${F}).xy-vec2(${x},${y})),(${F}).z-.2), vec3(.027,.0115,.009))`)), gr); break; }
       case 'd_raven': { // 大鴉：墓石にとまる
         const st = mat('#6d6a78', 0, `{ vec3 q=pp(lp); col*=.55+.6*vn(lp*13.0)*.7+.2*vn(lp*50.0); float cr=min(max(abs(q.x)-.014,abs(q.y-.16)-.075),max(abs(q.x)-.045,abs(q.y-.19)-.013)); if(q.z>0.&&cr<0.) col*=.2; col=mix(col,pow(vec3(.25,.35,.2),vec3(2.2)),smoothstep(.55,.8,vn(lp*7.0))*smoothstep(.2,.0,q.y)); }`);
         ppart(U(`sdBox(${Q}-vec3(0.,.13,-.03), vec3(.15,.13,.055), .015)`, `max(length((${Q}).xy-vec2(0.,.25))-.15, abs((${Q}).z+.03)-.055)`, `sdBox(${Q}-vec3(0.,.015,-.03), vec3(.2,.025,.1), .015)`), st);
@@ -1124,7 +1265,7 @@ float auraF(vec3 p){ vec3 g=(p-${RP})/${f4(RK)}; return smoothstep(2.3,.6,g.y)*s
 
     // ---- 無貌：長身の人型。頭・服・背中は今のアイテムを縮めて体に合わせる ----
     if (TALL) {
-      const robe = a.cloth === 'd_robe', arm = a.cloth === 'd_armor', cov = a.hat === 'd_hood' || (arm && (!a.hat || a.hat === 'none')), G = TY.GY, M = 'vec3(abs(p.x),p.yz)', special = gal || rbw || plat || aur || abyss || metalB || a.color === 'd_iron';
+      const robe = a.cloth === 'd_robe' || VST, arm = a.cloth === 'd_armor' || PAL, cov = a.hat === 'd_hood' || (a.cloth === 'd_armor' && (!a.hat || a.hat === 'none')), G = TY.GY, M = 'vec3(abs(p.x),p.yz)', special = gal || rbw || plat || aur || abyss || metalB || a.color === 'd_iron' || /^l_(pearl|amber|glass|dawn)$/.test(a.color);
       pre.push(`float smax(float a,float b,float k){ return -smin(-a,-b,k); }
 float headH(vec3 q){ float b=length(q-vec3(0.,.66,0.))-1.0; if(b>.5) return b; vec3 m=vec3(abs(q.x),q.yz);
   float d=sdEll(q-vec3(0.,.88,-.1),vec3(.50,.55,.62));
@@ -1170,7 +1311,7 @@ pre.push(`float tallB(vec3 p){ vec3 m=${M}; float b=min(sdRC(p,vec3(0.,1.45,0.),
       part('tallB(p)', sk);
       const cl = { suit: '#2a2f45', prisoner: '#f2efe8', shirt_tie: '#3b3f4d', shirt_bow: '#2b2a33', apron: '#4a4452', simple: '#3a3d4a', c_hold: '#3a3d4a' }[a.cloth];
       if (robe) {
-        const sl = mat('#15111d', 0, `{ float w=vn(lp*vec3(70.0,110.0,70.0)); col=pow(vec3(.11,.095,.15),vec3(2.2))*(.5+1.0*w)+pow(vec3(.32,.27,.46),vec3(2.2))*pow(1.0-abs(n.z),2.6)*.8; }`);
+        const sl = VST ? mat('#e9e4d8', 0, `{ float w=vn(lp*vec3(70.0,110.0,70.0)); col=vec3(.80,.77,.70)*(.80+.3*w); if(lp.y<.36||abs(lp.y-(.93+.05*sin(atan(lp.x,lp.z)*7.0)))<.018){ col=vec3(.70,.40,.05); kind=2.0; } }`) : mat('#15111d', 0, `{ float w=vn(lp*vec3(70.0,110.0,70.0)); col=pow(vec3(.11,.095,.15),vec3(2.2))*(.5+1.0*w)+pow(vec3(.32,.27,.46),vec3(2.2))*pow(1.0-abs(n.z),2.6)*.8; }`);
         part(`max(min(sdRC(${M},vec3(.34,1.26,-.02),vec3(.455,.70,-.05),.135,.115), sdRC(${M},vec3(.455,.70,-.05),vec3(.49,.24,.1),.115,.18))+.012*sin(p.y*20.0+p.x*30.0), .27+.05*sin(p.x*40.0)-p.y)*.8`, sl);
         // 肩から胸をおおう外套（首もとまで）
         fns.push(`float mantle(vec3 p){ if(p.y<.6) return .15+(.6-p.y); if(p.y>1.8) return p.y-1.65; float a=atan(p.x,p.z), u=clamp((1.54-p.y)/.70,0.,1.); float r=.12+.45*smoothstep(-.04,.36,u)+.05*u+(.022*sin(a*9.0+.8*sin(p.y*6.0))+.010*sin(a*21.0))*smoothstep(.2,.9,u); float d=(length(vec2(p.x,(p.z+.01)*1.32))-r)*.62; return max(max(d,p.y-1.55), .84+.05*sin(a*7.0)+.09*vn(vec3(a*8.0,1.,1.))-p.y)*.9; }`);
@@ -1180,14 +1321,22 @@ pre.push(`float tallB(vec3 p){ vec3 m=${M}; float b=min(sdRC(p,vec3(0.,1.45,0.),
         pre.push(`float pant(vec3 p){ vec3 m=${M}; float pb=sdRC(p,vec3(0.,.36,0.),vec3(0.,-.45,.02),.31,.31); if(pb>.12) return pb; float a=atan(m.x-.16,m.z); float hip=sdRC(p,vec3(0.,.44,0.),vec3(0.,.33,0.),.21,.225); float lg=sdRC(m,vec3(.125,.30,0.),vec3(.172,-.34,.03),.168,.115); float d=smin(hip,lg,.07)+.007*sin(p.y*42.0+a*2.0)*smoothstep(.2,-.3,p.y)+.006*sin(a*6.0+p.y*7.0); d=max(d,p.y-.485-.012*sin(p.x*9.0)); return max(d, -.30+.15*vn(vec3(a*4.0,sign(p.x)*3.0,2.0))-.09*sin(a*5.0+sign(p.x))-p.y)*.7; }`)
         if (!cl && !arm) part('pant(p)', mat('#1e1a24', 0, `{ float w=vn(lp*vec3(80.0,130.0,80.0)); col=pow(vec3(.17,.15,.19),vec3(2.2))*(.45+.9*w)*(.7+.6*vn(lp*6.0)); col+=pow(vec3(.32,.28,.36),vec3(2.2))*pow(1.0-abs(n.z),2.5)*.5; if(lp.y>.435) col=pow(vec3(.24,.15,.10),vec3(2.2))*(.6+.6*w); }`));
         else {
-          const steel = `{ float g1=vn(lp*vec3(16.0,60.0,16.0)); col=pow(vec3(.40,.41,.47),vec3(2.2))*(.5+.8*g1); float r=abs(fract(lp.y*6.0)-.5); if(r>.455) col*=.2; }`;
+          const steel = PAL ? `{ float g1=vn(lp*vec3(16.0,60.0,16.0)); col=vec3(.86,.90,1.)*(.80+.25*g1); kind=2.0; em=.1; float r=abs(fract(lp.y*4.0)-.5); if(r>.44){ col=vec3(.72,.40,.05); } else if(r>.42) col*=.3; }` : `{ float g1=vn(lp*vec3(16.0,60.0,16.0)); col=pow(vec3(.40,.41,.47),vec3(2.2))*(.5+.8*g1); float r=abs(fract(lp.y*6.0)-.5); if(r>.455) col*=.2; }`;
           fns.push(`float slack(vec3 p){ float pb=sdRC(p,vec3(0.,.36,0.),vec3(0.,-.75,.0),.31,.31); if(pb>.12) return pb; vec3 m=${M}; float a=atan(m.x-.16,m.z); float lg=min(sdRC(m,vec3(.125,.30,.012),vec3(.172,-.30,.03),.192,.124), sdRC(m,vec3(.172,-.30,.03),vec3(.172,-.90,-.04),.118,.092)); float d=smin(sdRC(p,vec3(0.,.48,0.),vec3(0.,.34,0.),.232,.246),lg,.07)+.004*sin(p.y*34.0+a*2.0); return max(max(d,p.y-.535),-.90-p.y)*.75; }`);
           part('slack(p)', arm ? mat('#5a5c68', 4, steel) : mat(cl, 0, a.cloth === 'prisoner' ? `if(fract(lp.y*7.7)<.5) col=pow(vec3(.12,.11,.13),vec3(2.2));` : `col*=.88+.2*vn(lp*vec3(40.0,90.0,40.0)); if(lp.y>.49) col*=.45;`));
           if (arm) { part(`min(sdRC(${M},vec3(.385,1.14,-.02),vec3(.45,.76,-.05),.105,.085), sdRC(${M},vec3(.46,.63,-.03),vec3(.49,.2,.11),.09,.074))`, mat('#5a5c68', 4, steel));
-            part(`min(pe(${M}-vec3(.172,-.28,.13),vec3(.085,.115,.06)),pe(${M}-vec3(.46,.70,-.12),vec3(.07,.09,.06)))`, mat('#8f6d34', 2)); part(`max(sdEll(${M}-vec3(.198,${f4(G + .06)},.085),vec3(.12,.11,.265)), ${f4(G)}-p.y)`, mat('#4a4c57', 4, steel)) }
+            part(`min(pe(${M}-vec3(.172,-.28,.13),vec3(.085,.115,.06)),pe(${M}-vec3(.46,.70,-.12),vec3(.07,.09,.06)))`, mat(PAL ? '#e0a836' : '#8f6d34', 2)); part(`max(sdEll(${M}-vec3(.198,${f4(G + .06)},.085),vec3(.12,.11,.265)), ${f4(G)}-p.y)`, mat('#4a4c57', 4, steel)) }
           else if (a.cloth === 'suit' || a.cloth.startsWith('shirt')) part(`max(sdEll(${M}-vec3(.198,${f4(G + .06)},.085),vec3(.115,.105,.26)), ${f4(G)}-p.y)`, mat('#17151c', 1));
         }
       }
+    }
+    if (STAR) {
+      parts.find(q => q.id === BODY).d = 'body0(p)';
+      const special0 = gal || rbw || plat || aur || abyss || metalB || a.color === 'd_iron' || /^l_(pearl|amber|glass|dawn)$/.test(a.color);
+      if (!['fx_blush', 'fx_whisker'].includes(a.fx)) { const ck = mat('#ff8a7a', 0, 'em=.35;'); [-1, 1].forEach(g => { const e = surf(g * 29, -.02, 0); part(`sdEll(p-${v3(e.p)}, vec3(.075,.045,.025))`, ck) }) }
+      if (a.acc !== 'mustache' && !['fx_tongue', 'fx_mustache', 'd_stitch', 'fx_whisker'].includes(a.fx)) { const m1 = surf(0, -.03, 0); part(`max(length((p-${v3(m1.p)}).xy-vec2(0.,.035))-.058, max((p.y-${f4(m1.p[1] + .035)}), abs(p.z-${f4(m1.p[2])})-.05))`, mat('#8a2a2a', 0, 'if(lp.y<-.075) col=vec3(.9,.35,.35);')) }
+      mats[BODY].code += `{ vec3 q=lp-vec3(0.,.06,0.); col=mix(col, col*.7+vec3(.36,.30,.17), .45*exp(-dot(q.xy,q.xy)*2.4)); ${special0 ? '' : 'col*=mix(vec3(1.), vec3(1.0,.88,.66), smoothstep(.62,1.12,length(q.xy)));'} col+=col*pow(1.0-clamp(n.z,0.,1.),2.5)*.35; em=max(em,.30); }`;
+      if (!AURA) { AURA = true; AUC = ['vec3(.55,.30,.03)', 'vec3(1.,.85,.4)']; AUK = .7; AUP = [2.4, .05, 9.0, .9]; AUW = '(.4+.3*fl)'; fns.push(`float auraD(vec3 p){ return body0(p)*1.3; }`) }
     }
     if (decals.length) mats[BODY].code += decals.join('\n');
     const mapCode = pre.join('\n') + '\n' + fns.join('\n') + '\n' + (capeCode ? capeFn : '') + `vec2 map(vec3 p){ float d=1e3, id=-1.0, e;\n${parts.filter(q => !q.pet).map(q => `  e=${q.d}; if(e<d){d=e;id=${q.id}.0;}`).join('\n')}\n${parts.some(q => q.pet) ? `  e=(length(pp(p)-vec3(0.,.4,-.02))-.6)*${f4(PSC)}; if(e>.12) d=min(d,e); else {\n${parts.filter(q => q.pet).map(q => `  e=${q.d}; if(e<d){d=e;id=${q.id}.0;}`).join('\n')} }` : ''}\n  return vec2(d*.85, id); }`;
@@ -1197,12 +1346,12 @@ pre.push(`float tallB(vec3 p){ vec3 m=${M}; float b=min(sdRC(p,vec3(0.,1.45,0.),
 
   const MAIN = () => `
 vec2 sceneW(vec3 p){ vec2 r=map(toLocal(p)); r.x*=min(uSq,1.0/sqrt(uSq)); return r; }
-vec3 nrm(vec3 p){ const vec2 k=vec2(1,-1); float h=.002;
+vec3 nrm(vec3 p){ const vec2 k=vec2(1,-1); float h=clamp(1.0/(uRes.y*uZoom),.0009,.0028);
   return normalize(k.xyy*sceneW(p+k.xyy*h).x+k.yyx*sceneW(p+k.yyx*h).x+k.yxy*sceneW(p+k.yxy*h).x+k.xxx*sceneW(p+k.xxx*h).x); }
 float shadow(vec3 ro, vec3 rd){ float res=1.0, t=.03; for(int i=0;i<26;i++){ float h=sceneW(ro+rd*t).x; res=min(res, 9.0*h/t); t+=clamp(h,.03,.25); if(res<.02||t>5.0) break; } return clamp(res,0.,1.); }
 float ao(vec3 p, vec3 n){ float o=0., s=1.; for(int i=1;i<=5;i++){ float h=.04*float(i); o+=(h-sceneW(p+n*h).x)*s; s*=.75; } return clamp(1.0-1.6*o,0.,1.); }
 void main(){
-  vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+  vec2 uv=(gl_FragCoord.xy+uJit-.5*uRes)/uRes.y;
   vec3 ro=vec3(0.,${f4(TY.RO)},7.2)+uFoc, ta=vec3(0.,${f4(TY.TA)},0.)+uFoc;
   vec3 ww=normalize(ta-ro), uu=normalize(cross(ww,vec3(0,1,0))), vv=cross(uu,ww);
   vec3 rd=normalize(uv.x*uu+uv.y*vv+${f4(TY.F)}*uZoom*ww);
@@ -1252,9 +1401,9 @@ void main(){
     try { const c = document.createElement('canvas'); support = !!(c.getContext('webgl')) } catch (e) { support = false }
     return support;
   }
-  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.fx || 'none', a.pet || 'none', 'S' + (a.pshiny ? 1 : 0) + (a.paura ? 1 : 0), a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : (a.color === 'gold' || a.color === 'silver' || a.color === 'bronze') ? 'm' : a.color === 'd_iron' ? 'ir' : a.color === 'd_abyss' ? 'ab' : a.color === 'rainbow' ? 'r' : a.color === 'platinum' ? 'p' : a.color === 'aurora' ? 'au' : ''].join('|');
+  const progKey = a => [a.body || 'rock', a.hat, a.acc, a.face, a.fx || 'none', a.pet || 'none', 'S' + (a.pshiny ? 1 : 0) + (a.paura ? 1 : 0), a.cloth || 'none', a.back || 'none', a.cloth === 'simple' ? a.cc || '' : '', a.color === 'galaxy' ? 'g' : (a.color === 'gold' || a.color === 'silver' || a.color === 'bronze') ? 'm' : a.color === 'd_iron' ? 'ir' : a.color === 'd_abyss' ? 'ab' : a.color === 'rainbow' ? 'r' : a.color === 'platinum' ? 'p' : a.color === 'aurora' ? 'au' : /^l_(pearl|amber|glass|dawn)$/.test(a.color) ? a.color : ''].join('|');
   function colorsOf(a) {
-    const hex = COLS[a.color] || COLS.white, base = hx(hex);
+    const hex = a.body === 'l_starkid' && (!a.color || a.color === 'white') ? '#ffdf6e' : COLS[a.color] || COLS.white, base = hx(hex);
     const h = hex.replace('#', ''), lum = [0, 2, 4].reduce((t, i, j) => t + parseInt(h.substr(i, 2), 16) * [.3, .59, .11][j], 0);
     return { base, lid: base.map(x => Math.min(1, x * 1.08 + .02)), ink: lum < 95 ? hx('#f1e8ff') : base.map(x => x * .12) };
   }
@@ -1267,7 +1416,7 @@ void main(){
       const k = progKey(av); if (progs.has(k)) return progs.get(k);
       const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, build(av))); gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      const U = { a: gl.getAttribLocation(p, 'a') };['uRes', 'uYaw', 'uBlink', 'uBob', 'uSq', 'uT', 'uWave', 'uBase', 'uLid', 'uInk', 'uFoc', 'uZoom', 'uTex'].forEach(n => U[n] = gl.getUniformLocation(p, n));
+      const U = { a: gl.getAttribLocation(p, 'a') };['uRes', 'uYaw', 'uBlink', 'uBob', 'uSq', 'uT', 'uWave', 'uBase', 'uLid', 'uInk', 'uFoc', 'uZoom', 'uTex', 'uJit'].forEach(n => U[n] = gl.getUniformLocation(p, n));
       // 文字入りの柄（はちまきの「必勝」など）は、文字を描いた画像を貼る
       let tex = null;
       if (TEX.hat || TEX.pet) {
@@ -1288,7 +1437,7 @@ void main(){
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(U.a); gl.vertexAttribPointer(U.a, 2, gl.FLOAT, false, 0, 0);
       const c = colorsOf(av);
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uYaw, s.yaw); gl.uniform1f(U.uBlink, s.blink); gl.uniform1f(U.uBob, s.bob); gl.uniform1f(U.uSq, s.sq); gl.uniform1f(U.uT, s.t); gl.uniform1f(U.uWave, s.wave);
+      gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uJit, s.jx || 0, s.jy || 0); gl.uniform1f(U.uYaw, s.yaw); gl.uniform1f(U.uBlink, s.blink); gl.uniform1f(U.uBob, s.bob); gl.uniform1f(U.uSq, s.sq); gl.uniform1f(U.uT, s.t); gl.uniform1f(U.uWave, s.wave);
       gl.uniform3fv(U.uFoc, s.foc || [0, 0, 0]); gl.uniform1f(U.uZoom, s.zoom || 1); gl.uniform3fv(U.uBase, c.base); gl.uniform3fv(U.uLid, c.lid); gl.uniform3fv(U.uInk, c.ink);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
@@ -1297,7 +1446,7 @@ void main(){
   // 大きく見せるアバター（回せる・動く）
   function mount(el, getAv, size = 170, opts = {}) {
     if (!supported()) return null;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(size), H = Math.round(size * 1.15);
+    const DP = window.devicePixelRatio || 1; let dpr = Math.min(2, DP), qn = 0, qs = 0, qLock = false; const W = Math.round(size), H = Math.round(size * 1.15);
     const cv = document.createElement('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.cssText = `width:${W}px;height:${H}px;display:block;touch-action:pan-y;cursor:grab`;
     cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', opts.title || 'アバター');
@@ -1314,6 +1463,8 @@ void main(){
     const frame = now => {
       if (!alive) return; requestAnimationFrame(frame);
       const dt = Math.min(.05, (now - last) / 1000); if (dt < 1 / 40 && !drag) return; last = now;
+      // 余裕があれば画面の実解像度まで上げ、カクついたら下げて固定する
+      if (visible && !document.hidden && !drag && ++qn > 12) { qs += dt; if (qn >= 42) { const av0 = qs / 30, set = d => { dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr) }; if (av0 > .046 && dpr > 1.3) { set(Math.max(1.25, dpr * .78)); qLock = true } else if (av0 < .038 && !qLock && dpr < Math.min(3, Math.max(1.5, DP))) set(Math.min(3, Math.max(1.5, DP), dpr + .5)); qn = 0; qs = 0 } }
       if (!visible || document.hidden) return;
       if (!drag) { yaw += vel; vel *= .93; if (Math.abs(vel) < .0008) { vel = 0; idle += dt; if (idle > 1.5 && opts.auto !== false) yaw += dt * .45 } }
       const T = (now - t0) / 1000, mode = opts.mode || 'idle';
@@ -1321,7 +1472,7 @@ void main(){
       const jt = T - jumpAt; if (mode === 'win' || jt < .9) { const ph = mode === 'win' ? (T % 1.1) / 1.1 : jt / .9; const up = Math.sin(Math.min(1, ph / .8) * Math.PI); bob = up * .5; sq = ph < .12 ? 1 - ph * 1.4 : ph > .8 ? .84 + (ph - .8) * .8 : 1 + up * .06 }
       const bc = T % 3.7, blink = bc < .12 ? Math.max(.08, Math.abs(bc - .06) / .06) : 1;
       const wc = T % 6.5, wave = mode === 'win' ? Math.sin(T * 9) : wc < 1.6 ? Math.sin(wc * 10) * Math.sin(wc / 1.6 * Math.PI) : 0;
-      let foc = null, zoom = 1; if (opts.focus === 'pet' && !BIGPET.includes(getAv().pet)) { const av0 = getAv(), ty = TYPES[av0.body === 'round' ? 'round' : 'rock'], c0 = Math.cos(yaw), s0 = Math.sin(yaw); foc = [ty.PX * c0 + ty.PZ * s0, ty.GY + .42 - ty.TA, -ty.PX * s0 + ty.PZ * c0]; zoom = 2.6 }
+      let foc = null, zoom = 1; if (opts.focus === 'pet' && !BIGPET.includes(getAv().pet)) { const av0 = getAv(), ty = TYPES[av0.body === 'round' ? 'round' : av0.body === 'l_starkid' ? 'star' : 'rock'], c0 = Math.cos(yaw), s0 = Math.sin(yaw); foc = [ty.PX * c0 + ty.PZ * s0, ty.GY + .42 - ty.TA, -ty.PX * s0 + ty.PZ * c0]; zoom = 2.6 }
       try { draw(getAv(), cv.width, cv.height, { yaw, blink, bob, sq, t: T, wave, foc, zoom }) }
       catch (e) { if (!failed) { failed = true; console.warn('3D avatar', e); stop(); opts.onFail && opts.onFail() } }
     };
@@ -1331,28 +1482,39 @@ void main(){
   }
 
   // 小さい表示用：同じ3Dモデルを1枚の画像にして使い回す
-  const SK = 'av3:p37:', SW = 176, SH = Math.round(176 * 1.15), cache = new Map(), bad = new Set(), queue = [];
+  const SK = 'av3:p41:', cache = new Map(), bad = new Set(), queue = [];
+  const JIT = [[.125, .375], [-.375, .125], [.375, -.125], [-.125, -.375]];
   let sgl = null, sdraw = null, scv = null, busy = false;
   const keyOf = a => [a.body || 'rock', a.color, a.hat, a.acc, a.face, a.pet || 'none', 'S' + (a.pshiny ? 1 : 0) + (a.paura ? 1 : 0), a.cloth || 'none', a.back || 'none', a.cc || '', a.fx || 'none'].join('-');
-  const snapKey = (a, view) => keyOf(a) + (view ? '@' + view : '');
-  function snap(a, view = '') {
-    const k = snapKey(a, view); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;
+  const snapKey = (a, view, big) => keyOf(a) + (view ? '@' + view : '') + (big ? '~L' : '');
+  function snap(a, view = '', big = false) {
+    const k = snapKey(a, view, big); if (cache.has(k)) return cache.get(k); if (bad.has(k) || !supported()) return null;
     try { const v = sessionStorage.getItem(SK + k); if (v) { cache.set(k, v); return v } } catch (_) {}
-    if (!queue.some(q => q.k === k)) queue.push({ k, a, view }); pump(); return null;
+    if (!queue.some(q => q.k === k)) queue.push({ k, a, view, big }); pump(); return null;
   }
   function pump() {
     if (busy || !queue.length) return; busy = true;
-    setTimeout(() => {
-      const { k, a, view } = queue.shift();
+    const { k, a, view, big } = queue.shift(), W = big ? 512 : 256, H = Math.round(W * 1.15), N = big ? 4 : 2;
+    const next = () => { busy = false; pump() }, fail = e => { bad.add(k); console.warn('3D snapshot', e); next() };
+    const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 / N;
+    let i = 0;
+    const pass = () => {
       try {
-        if (!sgl) { scv = document.createElement('canvas'); scv.width = SW; scv.height = SH; sgl = scv.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: true, alpha: true }); if (!sgl) throw new Error('no gl'); sdraw = makeRenderer(sgl) }
-        sdraw(a, SW, SH, { yaw: view === 'back' ? 2.75 : .35, blink: 1, bob: 0, sq: 1, t: 0, wave: .8, ...(view === 'face' ? { foc: [0, .99, 0], zoom: 3.3 } : {}) });
-        const url = scv.toDataURL('image/png'); cache.set(k, url);
-        try { sessionStorage.setItem(SK + k, url) } catch (_) { try { Object.keys(sessionStorage).filter(x => x.startsWith('av3:')).slice(0, 20).forEach(x => sessionStorage.removeItem(x)) } catch (__) {} }
+        if (!sgl) { scv = document.createElement('canvas'); sgl = scv.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: true, alpha: true, antialias: false }); if (!sgl) throw new Error('no gl'); sdraw = makeRenderer(sgl) }
+        if (scv.width !== W) { scv.width = W; scv.height = H }
+        const [jx, jy] = N === 4 ? JIT[i] : i ? [-.25, -.25] : [.25, .25];
+        sdraw(a, W, H, { yaw: view === 'back' ? 2.75 : .35, blink: 1, bob: 0, sq: 1, t: 0, wave: .8, jx, jy, ...(view === 'face' ? { foc: [0, .99, 0], zoom: 3.3 } : {}) });
+        g.drawImage(scv, 0, 0);
+        if (++i < N) { setTimeout(pass, 0); return }
+        let url = out.toDataURL('image/webp', .93); if (!url.startsWith('data:image/webp')) url = out.toDataURL('image/png');
+        if (big) { const L = [...cache.keys()].filter(x => x.endsWith('~L')); if (L.length > 14) cache.delete(L[0]) }
+        cache.set(k, url);
+        if (!big) try { sessionStorage.setItem(SK + k, url) } catch (_) { try { Object.keys(sessionStorage).filter(x => x.startsWith('av3:')).slice(0, 20).forEach(x => sessionStorage.removeItem(x)) } catch (__) {} }
         window.dispatchEvent(new CustomEvent('av3ready', { detail: { key: k, url } }));
-      } catch (e) { bad.add(k); console.warn('3D snapshot', e) }
-      busy = false; pump();
-    }, 0);
+      } catch (e) { fail(e); return }
+      next();
+    };
+    setTimeout(pass, 0);
   }
   window.Avatar3D = { mount, supported, snap, keyOf, snapKey, _build: build };
 })();
