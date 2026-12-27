@@ -761,7 +761,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       document.addEventListener('pointerdown', e => { const d = hit(e); if (!d || held || calmQ.matches || !can()) return; st = { d, id: e.pointerId, x: e.clientX, y: e.clientY, a: at(d), P: null, vx: 0, vy: 0, b: 0 }; });
       document.addEventListener('pointermove', e => {
         if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y, L = Math.hypot(dx, dy); if (!st.P && L < 7) return;
-        if (!st.P) { st.P = paper(back); st.lx = e.clientX; st.ly = e.clientY; held = st;
+        if (!st.P) { st.P = paper(typeof back === 'function' ? back() : back); st.lx = e.clientX; st.ly = e.clientY; held = st;
           const me0 = st, loop = () => { const st = me0; if (held !== st || !st.P) return; st.vy *= .86; st.vx *= .86; const D = Math.hypot(st.dx, st.dy), pull = Math.min(1, D / 90); st.b += ((Math.max(-95, Math.min(95, st.vy * 4)) + 34 * pull) - st.b) * .2;
             st.k = { p: { cx: st.a.cx + st.dx * (D < 40 ? .55 + D / 90 : 1), cy: st.a.cy + st.dy * (D < 40 ? .55 + D / 90 : 1) }, s: 1 + .3 * pull, r: Math.max(-16, Math.min(16, st.vx * .8)), b: st.b, v: Math.max(-34, Math.min(34, -12 - st.dx * .22)), c: 120 * Math.max(0, Math.min(1, D / 26)) * (1 - pull * .82), z: 10 + 40 * pull, x: -10 * pull }; st.P.set(st.k); requestAnimationFrame(loop) };
           st.dx = dx; st.dy = dy; requestAnimationFrame(loop) }
@@ -770,7 +770,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       const up = e => {
         if (!st || e.pointerId !== st.id) return; const s = st; st = null; if (!s.P) return; swallow = Date.now() + 400;
         const ok = e.type === 'pointerup' && Math.hypot(s.dx, s.dy) > 46 && can();
-        const back0 = () => { if (held !== s) return; held = null; s.P.el.remove(); s.P = null; run(back, [{ ...s.k, t: 0 }, { p: s.a, b: 0, t: 1 }], 220, 0) };
+        const back0 = () => { if (held !== s) return; held = null; s.P.el.remove(); s.P = null; run(typeof back === 'function' ? back() : back, [{ ...s.k, t: 0 }, { p: s.a, b: 0, t: 1 }], 220, 0) };
         if (ok) { s.d.click(); setTimeout(back0, 3500) } else back0();
       };
       document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
@@ -1072,6 +1072,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n76', d: '2026/12/28', t: 'こねこばくはつに拡張パックが登場！', b: 'ロビーの「拡張パック」から、入れたいカードを1種類ずつ選べます。リバース、下から引く、やせいのねこ、照準アタック、別の未来、そして爆弾処理がきかない「こねこばくしゅく」の6種類。最初は「なし」なので、いままで通りにも遊べます。' },
     { id: 'n75', d: '2026/12/25', t: 'シーズン3「天光の聖域」開幕！', b: '光がテーマの新ガチャが登場。全41種類！熾天使の六翼、一角獣、不死鳥、聖騎士の鎧、バラ窓のプレイマットなど。レジェンドは2種類、そのうち1つは新しい体のアバター！姿は手に入れてからのお楽しみ。ぜんぶ集めると二つ名「暁を呼ぶ者」とガチャ券5枚。開幕記念のガチャ券30枚をプレゼントボックスに届けました。アバターの絵も、全体的にくっきり高精細になりました。' },
     { id: 'n74', d: '2026/12/25', t: 'カードが本物の紙みたいにしなるようになりました', b: '山札のカードは、手前からめくれて、しなりながら引き抜かれます。出すときは指でしならせて、はじいて、場にぺたっと落ちます。ラブレター・こねこばくはつ・UNOの山札は、指でつまんで引っぱって引くこともできます（いままで通りタップでもOK）。' },
     { id: 'n73', d: '2026/12/24', t: 'カードの動きがわかりやすくなりました', b: '山札から引くとき、カードを出す・捨てるときに、カードが飛ぶ演出が全ゲームに入りました。だれが何をしたかも表示されます。人間が全員抜けてCPUだけになったら、結果まで自動でスキップします。ラブレターの「あなたの番！」が2回出るのも直しました。' },
@@ -1907,7 +1908,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '75', openFriend, live, pacer, cardFx, skipAhead, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '76', openFriend, live, pacer, cardFx, skipAhead, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
