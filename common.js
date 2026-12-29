@@ -119,7 +119,8 @@ window.Orige = (() => {
     { id: 'm_climb', n: 'ボルダリングウォール', g: -2, gacha: 'SR' }, { id: 'm_gold', n: '黄金の盤', g: -2, gacha: 'SR' },
     { id: 'm_galaxy', n: '銀河', g: -2, gacha: 'SSR' },
     { id: 'd_ruin', n: '廃城の石畳', g: -2, gacha: 'R', s2: true }, { id: 'd_altar', n: '血月の祭壇', g: -2, gacha: 'SR', s2: true },
-    { id: 'l_cloud', n: '雲海', g: -2, gacha: 'N', s3: true }, { id: 'l_temple', n: '白亜の神殿', g: -2, gacha: 'R', s3: true }, { id: 'l_rose', n: '聖堂のばら窓', g: -2, gacha: 'SR', s3: true }
+    { id: 'l_cloud', n: '雲海', g: -2, gacha: 'N', s3: true }, { id: 'l_temple', n: '白亜の神殿', g: -2, gacha: 'R', s3: true }, { id: 'l_rose', n: '聖堂のばら窓', g: -2, gacha: 'SR', s3: true },
+    { id: 'w_ichimatsu', n: '市松', g: -2, gacha: 'N', s35: true }, { id: 'w_seigaiha', n: '青海波', g: -2, gacha: 'N', s35: true }, { id: 'w_asanoha', n: '麻の葉', g: -2, gacha: 'N', s35: true }, { id: 'w_shippo', n: '七宝', g: -2, gacha: 'N', s35: true }, { id: 'w_karesansui', n: '枯山水', g: -2, gacha: 'N', s35: true }, { id: 'w_fuji', n: '藤', g: -2, gacha: 'R', s35: true }, { id: 'w_kintsugi', n: '金継ぎ', g: -2, gacha: 'R', s35: true }, { id: 'w_momiji', n: '紅葉流し', g: -2, gacha: 'R', s35: true }, { id: 'w_sansui', n: '月夜山水', g: -2, gacha: 'R', s35: true }, { id: 'w_koi', n: '錦鯉', g: -2, gacha: 'SR', s35: true }, { id: 'w_tsuru', n: '月下の鶴', g: -2, gacha: 'SR', s35: true }, { id: 'w_sakura', n: '夜桜', g: -2, gacha: 'SR', s35: true }, { id: 'w_hanabi', n: '大花火', g: -2, gacha: 'SR', s35: true }, { id: 'w_unryu', n: '雲龍', g: -2, gacha: 'SSR', s35: true }, { id: 'w_houou', n: '鳳凰', g: -2, gacha: 'SSR', s35: true }
   ];
   // ---------- カードの裏面デザイン（ゲームごと・自分の画面だけ） ----------
   const CBACKS = [
@@ -166,6 +167,39 @@ window.Orige = (() => {
 #felt.mat-l_rose,.matpv.mat-l_rose{background:radial-gradient(ellipse at 42% 26%,rgb(255 246 214/.2),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 55%,rgb(0 0 0/.38) 100%),url(mats/l_rose.webp) center/cover no-repeat,#111!important;border-color:#c9922e!important;box-shadow:0 0 0 3px rgb(255 205 100/.55),0 0 34px rgb(255 190 90/.45),0 24px 50px rgb(0 0 0/.5)!important}
 #felt.mat-d_ruin,.matpv.mat-d_ruin{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.1),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/d_ruin.webp) center/cover no-repeat,#111!important;border-color:#24212c!important}
 #felt.mat-d_altar,.matpv.mat-d_altar{background:radial-gradient(ellipse at 42% 30%,rgb(255 255 255/.1),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0/.5) 100%),url(mats/d_altar.webp) center/cover no-repeat,#111!important;border-color:#7a1a34!important;box-shadow:0 0 0 3px rgb(220 50 80/.5),0 0 30px rgb(200 20 60/.45),0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_ichimatsu,.matpv.mat-w_ichimatsu{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_ichimatsu_t.webp) center/cover no-repeat,#111!important;border-color:#1a100a!important;box-shadow:0 0 0 3px #d9a744,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_ichimatsu::after{border-color:rgb(255 220 140/.4)}
+#felt.mat-w_seigaiha,.matpv.mat-w_seigaiha{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_seigaiha_t.webp) center/cover no-repeat,#111!important;border-color:#06181e!important;box-shadow:0 0 0 3px #d9a744,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_seigaiha::after{border-color:rgb(200 240 235/.35)}
+#felt.mat-w_asanoha,.matpv.mat-w_asanoha{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_asanoha_t.webp) center/cover no-repeat,#111!important;border-color:#30060d!important;box-shadow:0 0 0 3px #e0ae50,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_asanoha::after{border-color:rgb(255 215 150/.4)}
+#felt.mat-w_shippo,.matpv.mat-w_shippo{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_shippo_t.webp) center/cover no-repeat,#111!important;border-color:#0c0a24!important;box-shadow:0 0 0 3px #d9a744,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_shippo::after{border-color:rgb(220 215 255/.35)}
+#felt.mat-w_karesansui,.matpv.mat-w_karesansui{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_karesansui_t.webp) center/cover no-repeat,#111!important;border-color:#120d0a!important;box-shadow:0 0 0 3px #b98c3a,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_karesansui::after{border-color:rgb(255 225 160/.28)}
+#felt.mat-w_fuji,.matpv.mat-w_fuji{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_fuji_t.webp) center/cover no-repeat,#111!important;border-color:#150a26!important;box-shadow:0 0 0 3px #c9a0f0,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_fuji::after{border-color:rgb(225 200 255/.4)}
+#felt.mat-w_kintsugi,.matpv.mat-w_kintsugi{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_kintsugi_t.webp) center/cover no-repeat,#111!important;border-color:#061a1a!important;box-shadow:0 0 0 3px #e6b84e,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_kintsugi::after{border-color:rgb(255 220 130/.35)}
+#felt.mat-w_momiji,.matpv.mat-w_momiji{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_momiji_t.webp) center/cover no-repeat,#111!important;border-color:#0a0c10!important;box-shadow:0 0 0 3px #e8703a,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_momiji::after{border-color:rgb(255 200 140/.35)}
+#felt.mat-w_sansui,.matpv.mat-w_sansui{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_sansui_t.webp) center/cover no-repeat,#111!important;border-color:#080c14!important;box-shadow:0 0 0 3px #d9b45a,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_sansui::after{border-color:rgb(255 225 160/.3)}
+#felt.mat-w_koi,.matpv.mat-w_koi{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_koi_t.webp) center/cover no-repeat,#111!important;border-color:#e8563a!important;box-shadow:0 0 0 3px #e8563a,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_koi::after{border-color:rgb(255 220 170/.35)}
+#felt.mat-w_tsuru,.matpv.mat-w_tsuru{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_tsuru_t.webp) center/cover no-repeat,#111!important;border-color:#f0c050!important;box-shadow:0 0 0 3px #f0c050,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_tsuru::after{border-color:rgb(255 224 150/.35)}
+#felt.mat-w_sakura,.matpv.mat-w_sakura{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_sakura_t.webp) center/cover no-repeat,#111!important;border-color:#ffc8b0!important;box-shadow:0 0 0 3px #ffc8b0,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_sakura::after{border-color:rgb(255 220 190/.4)}
+#felt.mat-w_hanabi,.matpv.mat-w_hanabi{background:radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_hanabi_t.webp) center/cover no-repeat,#111!important;border-color:#b8a0ff!important;box-shadow:0 0 0 3px #b8a0ff,0 24px 50px rgb(0 0 0/.55)!important}
+#felt.mat-w_hanabi::after{border-color:rgb(230 215 255/.32)}
+#felt.mat-w_unryu,.matpv.mat-w_unryu{background:linear-gradient(112deg,transparent 44%,rgb(255 244 200/.30) 50%,transparent 56%) 130% 0/320% 100% no-repeat,radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_unryu_t.webp) center/cover no-repeat,#111!important;border-color:#ffce54!important;box-shadow:0 0 0 3px #ffce54,0 0 38px #ffce5488,0 24px 50px rgb(0 0 0/.55)!important;animation:matGlint 9s ease-in-out infinite}
+#felt.mat-w_unryu::after{border-color:rgb(255 220 130/.4)}
+#felt.mat-w_houou,.matpv.mat-w_houou{background:linear-gradient(112deg,transparent 44%,rgb(255 244 200/.30) 50%,transparent 56%) 130% 0/320% 100% no-repeat,radial-gradient(ellipse at 42% 26%,rgb(255 250 235/.08),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgb(0 0 0/.36) 100%),url(mats/w_houou_t.webp) center/cover no-repeat,#111!important;border-color:#ffce54!important;box-shadow:0 0 0 3px #ffce54,0 0 38px #ffce5488,0 24px 50px rgb(0 0 0/.55)!important;animation:matGlint 9s ease-in-out infinite}
+#felt.mat-w_houou::after{border-color:rgb(255 226 150/.45)}
+.matpv[class*=mat-w_]{box-shadow:inset 0 0 0 1px rgb(255 255 255/.15)!important}
+@keyframes matGlint{0%,62%{background-position:130% 0,center,center,center}92%,100%{background-position:-30% 0,center,center,center}}
+@media(prefers-reduced-motion:reduce){[class*=mat-w_],[class*=gm-w_]{animation:none!important}}
 @keyframes matGal{0%{background-position:center,center,0% 50%}50%{background-position:center,center,100% 50%}100%{background-position:center,center,0% 50%}}
 #felt.mat-m_casino::after{border:3px double rgb(216 176 74/.75)}#felt.mat-m_gold::after{border:2px solid rgb(255 241 184/.4)}
 .matpv{display:block;width:44px;height:60px;border-radius:7px;border:4px solid #120e2b;box-shadow:inset 0 0 0 1px rgb(255 255 255/.15);background:radial-gradient(ellipse at 50% 42%,#4a37a8,#221a5e)}`;
@@ -174,15 +208,21 @@ window.Orige = (() => {
     m_denim: ['#1c2a44', '#c9a45c', 'rgb(232 196 120/.6)'], m_marble: ['#2a2622', '#c9a45c', 'rgb(201 164 92/.35)'], m_night: ['#141a3c', '#6a7cff', 'rgb(160 172 255/.35)'],
     m_sakura: ['#4a2030', '#f28ab4', 'rgb(255 200 220/.4)'], m_climb: ['#2a2e34', '#ffcf3f', 'rgb(255 255 255/.2)'], m_gold: ['#5a3c0c', '#fff1b8', 'rgb(255 241 184/.45)'], m_galaxy: ['#1a1036', '#a080ff', 'rgb(190 170 255/.4)'],
     d_ruin: ['#1d1a24', '#5d576c', 'rgb(190 185 210/.2)'], d_altar: ['#1c0a14', '#c22a4a', 'rgb(255 110 140/.35)'],
-    l_cloud: ['#3a4a78', '#ffd9a0', 'rgb(255 230 190/.4)'], l_temple: ['#5a4a30', '#f0c050', 'rgb(255 236 190/.45)'], l_rose: ['#141a3c', '#f0b840', 'rgb(255 220 140/.4)'] };
+    l_cloud: ['#3a4a78', '#ffd9a0', 'rgb(255 230 190/.4)'], l_temple: ['#5a4a30', '#f0c050', 'rgb(255 236 190/.45)'], l_rose: ['#141a3c', '#f0b840', 'rgb(255 220 140/.4)'],
+    w_ichimatsu: ['#1a100a', '#d9a744', 'rgb(255 220 140/.4)'], w_seigaiha: ['#06181e', '#d9a744', 'rgb(200 240 235/.35)'], w_asanoha: ['#30060d', '#e0ae50', 'rgb(255 215 150/.4)'], w_shippo: ['#0c0a24', '#d9a744', 'rgb(220 215 255/.35)'], w_karesansui: ['#120d0a', '#b98c3a', 'rgb(255 225 160/.28)'], w_fuji: ['#150a26', '#c9a0f0', 'rgb(225 200 255/.4)'], w_kintsugi: ['#061a1a', '#e6b84e', 'rgb(255 220 130/.35)'], w_momiji: ['#0a0c10', '#e8703a', 'rgb(255 200 140/.35)'], w_sansui: ['#080c14', '#d9b45a', 'rgb(255 225 160/.3)'], w_koi: ['#04181b', '#e8563a', 'rgb(255 220 170/.35)'], w_tsuru: ['#0e0907', '#f0c050', 'rgb(255 224 150/.35)'], w_sakura: ['#0a0706', '#ffc8b0', 'rgb(255 220 190/.4)'], w_hanabi: ['#0a0a20', '#b8a0ff', 'rgb(230 215 255/.32)'], w_unryu: ['#08080c', '#ffce54', 'rgb(255 220 130/.4)'], w_houou: ['#3c0608', '#ffce54', 'rgb(255 226 150/.45)'] };
   const MAT_FULL_CSS = Object.keys(MAT_FRAME).map(id => { const [f, r, st] = MAT_FRAME[id];
-    return `#game.matfull.gm-${id}{background:radial-gradient(ellipse 90% 70% at 45% 35%,rgb(255 255 255/.12),transparent 60%),radial-gradient(ellipse 120% 100% at 50% 50%,transparent 55%,rgb(0 0 0/.55) 100%),url(mats/${id}.webp) center/${id === 'm_galaxy' ? '170% 170%' : 'cover'} no-repeat,#16121c!important${id === 'm_galaxy' ? ';animation:matGal 60s ease-in-out infinite' : ''}}
-#game.matfull.gm-${id}::before{border-color:${f};box-shadow:inset 0 0 0 2px ${r},inset 0 6px 24px rgb(0 0 0/.55),0 0 0 2px ${r},0 0 0 60px #0a0810${id === 'm_gold' || id === 'm_galaxy' || id === 'm_night' ? `,inset 0 0 30px ${r}55` : ''}}
+    const LG = id === 'w_unryu' || id === 'w_houou';
+    return `#game.matfull.gm-${id}{background:${LG ? 'linear-gradient(112deg,transparent 44%,rgb(255 244 200/.26) 50%,transparent 56%) 130% 0/320% 100% no-repeat,' : ''}radial-gradient(ellipse 90% 70% at 45% 35%,rgb(255 255 255/.12),transparent 60%),radial-gradient(ellipse 120% 100% at 50% 50%,transparent 55%,rgb(0 0 0/.55) 100%),url(mats/${id}.webp) center/${id === 'm_galaxy' ? '170% 170%' : 'cover'} no-repeat,#16121c!important${id === 'm_galaxy' ? ';animation:matGal 60s ease-in-out infinite' : LG ? ';animation:matGlint 9s ease-in-out infinite' : ''}}
+#game.matfull.gm-${id}::before{border-color:${f};box-shadow:inset 0 0 0 2px ${r},inset 0 6px 24px rgb(0 0 0/.55),0 0 0 2px ${r},0 0 0 60px #0a0810${id === 'm_gold' || id === 'm_galaxy' || id === 'm_night' || LG ? `,inset 0 0 30px ${r}55` : ''}}
 #game.matfull.gm-${id}::after{border-color:${st}}` }).join('\n') + `
 #game.matfull::before{content:"";position:absolute;inset:4px;border-radius:22px;border:10px solid;pointer-events:none;z-index:-1}
 #game.matfull::after{content:"";position:absolute;inset:20px;border-radius:12px;border:2px dashed;pointer-events:none;z-index:-1}
 #game.matfull #felt{display:none!important}
-#game.matfull{isolation:isolate}`;
+#game.matfull{isolation:isolate}
+#game.matfull[class*=gm-w_] :is(#turn,#log,#dirTag,#dcount,figcaption,.plate,.seat b,.seat small,.top b,#roomTag){text-shadow:0 0 3px #000,0 0 5px #000,0 1px 2px #000}
+#game.matfull[class*=gm-w_] :is(figcaption,#log,.plate span,#roomTag,#dirTag){color:#fff6e4}
+#game.matfull[class*=gm-w_] .seat small em{text-shadow:none}
+#game.matfull[class*=gm-w_] .plate{background:rgb(10 7 16/.62);border-radius:12px;padding:4px 10px}#game.matfull[class*=gm-w_] #log:not(:empty){background:rgb(10 7 16/.55);border-radius:12px;padding:4px 10px}#game.matfull[class*=gm-w_] #turn:not(:empty){background:rgb(10 7 16/.62);border-radius:99px;padding:4px 16px}`;
   const NP_CSS = `.np{display:inline-block;max-width:100%;padding:1px 9px;border-radius:5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-weight:800;position:relative}
 .np-gold{background:linear-gradient(180deg,#fff6cf 0%,#f0c85a 38%,#b07e22 52%,#f4d683 100%);color:#3a2208;border:1px solid #6b4a10;text-shadow:0 1px 0 rgb(255 246 214/.8);box-shadow:0 0 8px rgb(242 199 90/.55),inset 0 1px 0 #fff8dc}
 .np-sakura{background:radial-gradient(circle at 12% 30%,#fff 0 1.6px,transparent 2.4px),radial-gradient(circle at 78% 70%,#fff 0 1.4px,transparent 2.2px),radial-gradient(circle at 52% 20%,#ffe4ef 0 1.8px,transparent 2.6px),linear-gradient(100deg,#ffd9e8,#ff9cc3 60%,#f77fb0);color:#5a1230;border:1px solid #e05a90;text-shadow:0 1px 0 rgb(255 255 255/.7)}
@@ -270,7 +310,7 @@ window.Orige = (() => {
     { id: 'gachaholic', n: 'ガチャ中毒', g: -1, ach: 'gacha10' }, { id: 'collector', n: '収集家', g: -1, ach: 'own20' },
     { id: 'gachaluck', n: '引き強', g: -2, gacha: 'R' },
     { id: 'xmas_comp', n: '聖夜のコンプリーター', g: -1 },
-    { id: 'table_comp', n: 'テーブルの支配者', g: -1 }, { id: 'dark_comp', n: '深淵歩き', g: -1 }, { id: 'light_comp', n: '暁を呼ぶ者', g: -1 },
+    { id: 'table_comp', n: 'テーブルの支配者', g: -1 }, { id: 'dark_comp', n: '深淵歩き', g: -1 }, { id: 'light_comp', n: '暁を呼ぶ者', g: -1 }, { id: 'wa_comp', n: '雅を極めし者', g: -1 },
     { id: 'jousho', n: '常勝の剣', g: -1, ach: 'wins10' }, { id: 'ikiden', n: '生ける伝説', g: -1, ach: 'wins30' }, { id: 'mukizu', n: '無傷の英雄', g: -1, ach: 'clean' }
   ];
   // ゴブレットで買えるのは「基本の色」と、ペットのまるた・ぽんた・ろんただけ。ほかはすべてガチャ（二つ名はガチャに入れない。基本レア、ミニドラゴンだけウルトラレア）
@@ -1072,6 +1112,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   // ---------- お知らせ・プレゼントボックス ----------
   // お知らせ：新しいものを上に足していく
   const NEWS = [
+    { id: 'n77', d: '2026/12/29', t: 'シーズン3.5「雅の卓」開幕！', b: '和のプレイマットだけが出るテーブル・コレクション第2弾。市松、青海波、金継ぎ、夜桜、錦鯉、大花火など全15種類。レジェンドは2種類、姿は手に入れてからのお楽しみ！ぜんぶ集めると二つ名「雅を極めし者」とガチャ券5枚。開幕記念のガチャ券20枚をプレゼントボックスに届けました。' },
     { id: 'n76', d: '2026/12/28', t: 'こねこばくはつに拡張パックが登場！', b: 'ロビーの「拡張パック」から、入れたいカードを1種類ずつ選べます。リバース、下から引く、やせいのねこ、照準アタック、別の未来、そして爆弾処理がきかない「こねこばくしゅく」の6種類。最初は「なし」なので、いままで通りにも遊べます。' },
     { id: 'n75', d: '2026/12/25', t: 'シーズン3「天光の聖域」開幕！', b: '光がテーマの新ガチャが登場。全41種類！熾天使の六翼、一角獣、不死鳥、聖騎士の鎧、バラ窓のプレイマットなど。レジェンドは2種類、そのうち1つは新しい体のアバター！姿は手に入れてからのお楽しみ。ぜんぶ集めると二つ名「暁を呼ぶ者」とガチャ券5枚。開幕記念のガチャ券30枚をプレゼントボックスに届けました。アバターの絵も、全体的にくっきり高精細になりました。' },
     { id: 'n74', d: '2026/12/25', t: 'カードが本物の紙みたいにしなるようになりました', b: '山札のカードは、手前からめくれて、しなりながら引き抜かれます。出すときは指でしならせて、はじいて、場にぺたっと落ちます。ラブレター・こねこばくはつ・UNOの山札は、指でつまんで引っぱって引くこともできます（いままで通りタップでもOK）。' },
@@ -1094,6 +1135,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   ];
   // プレゼント：r の中身を受け取れる。legacy は前に自動で配った印（あれば受け取り済み）
   const GIFTS = [
+    { id: 's35-release', t: 'シーズン3.5「雅の卓」開幕記念！', b: '和のテーブル・コレクション「雅の卓」の開幕を記念して、みんなにガチャ券を20枚プレゼント！', r: { tickets: 20 } },
     { id: 's3-release', t: 'シーズン3「天光の聖域」開幕記念！', b: '新しいガチャ「天光の聖域」の開幕を記念して、みんなにガチャ券を30枚プレゼント！', r: { tickets: 30 } },
     { id: 's2-release', t: 'シーズン2「常闇の城」開幕記念！', b: '新しいガチャ「常闇の城」の開幕を記念して、みんなにガチャ券を30枚プレゼント！', r: { tickets: 30 } },
     { id: 'table-release', t: 'テーブル・コレクション リリース記念！', b: 'シーズン1.5「テーブル・コレクション」の開幕を記念して、みんなにガチャ券をプレゼント！', r: { tickets: 20 } },
@@ -1442,7 +1484,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     ['pet', 'goldhold', 5], ['color', 'gold', 5], ['color', 'rainbow', 4],
     ['color', 'galaxy', 1], ['color', 'platinum', 1],
     ...AUTO_GACHA.map(g => [g[0], g[1], 1]),
-    ...PLATES.filter(x => x.gacha && !x.xmas && !x.s2 && !x.s3).map(x => ['plate', x.id, 1]),
+    ...PLATES.filter(x => x.gacha && !x.xmas && !x.s2 && !x.s3 && !x.s35).map(x => ['plate', x.id, 1]),
 
   ];
   // 出やすさ：レア70%・激レア18%・ウルトラレア10%・レジェンド2%を、同じランクの中で山分け
@@ -1493,14 +1535,15 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
   { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, L = { color: COLORS, hat: HATS_ALL, pet: PETS, plate: PLATES }, rk = g => find(L[g[0]], g[1]).gacha, c = {};
     XMAS.forEach(g => c[rk(g)] = (c[rk(g)] || 0) + 1); XMAS.forEach(g => g[2] = SH[rk(g)] / c[rk(g)]) }
   // シーズン1.5：プレイマットとカード裏面だけの特別ガチャ
-  const TABLE = [...MATS.filter(x => x.gacha && !x.s2 && !x.s3).map(x => ['mat', x.id, 1]), ...CBACKS.filter(x => x.gacha && !x.s2 && !x.s3).map(x => ['cb', x.id, 1])];
+  const TABLE = [...MATS.filter(x => x.gacha && !x.s2 && !x.s3 && !x.s35).map(x => ['mat', x.id, 1]), ...CBACKS.filter(x => x.gacha && !x.s2 && !x.s3 && !x.s35).map(x => ['cb', x.id, 1])];
   { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, L = { mat: MATS, cb: CBACKS }, rk = g => find(L[g[0]], g[1]).gacha, c = {};
     TABLE.forEach(g => c[rk(g)] = (c[rk(g)] || 0) + 1); TABLE.forEach(g => g[2] = SH[rk(g)] / c[rk(g)]) }
   // シーズン2「常闇の城」：30種類（レジェンド2・ウルトラレア7・激レア8・レア13）
   const SEASON = key => [['body', BODIES], ['color', COLORS], ['hat', HATS_ALL], ['face', FACES_ALL], ['fx', FXS], ['cloth', CLOTHES], ['back', BACKS], ['pet', PETS], ['plate', PLATES], ['mat', MATS], ['cb', CBACKS]].flatMap(([c, l]) => l.filter(x => x[key]).map(x => [c, x.id, 1, x.gacha]));
-  const DARK = SEASON('s2'), LIGHT = SEASON('s3'); // シーズン3は41種類（レジェンド2・ウルトラレア10・激レア13・レア16）
-  for (const DK of [DARK, LIGHT]) { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, c = {}; DK.forEach(g => c[g[3]] = (c[g[3]] || 0) + 1); DK.forEach(g => { g[2] = SH[g[3]] / c[g[3]]; g.length = 3 }) }
+  const DARK = SEASON('s2'), LIGHT = SEASON('s3'), WAFU = SEASON('s35'); // シーズン3は41種類（レジェンド2・ウルトラレア10・激レア13・レア16）
+  for (const DK of [DARK, LIGHT, WAFU]) { const SH = { N: 60, R: 25, SR: 12, SSR: 3 }, c = {}; DK.forEach(g => c[g[3]] = (c[g[3]] || 0) + 1); DK.forEach(g => { g[2] = SH[g[3]] / c[g[3]]; g.length = 3 }) }
   const BANNERS = [
+    { id: 'wa', no: 'シーズン3.5', title: '雅の卓', sub: 'WAFU TABLE COLLECTION', lead: '漆黒に、金の蒔絵。月と流水がめぐる和のプレイマット、全15種類。', mats: ['w_sakura', '?', 'w_koi'], secret: ['mat:w_unryu', 'mat:w_houou'], pu: 'レジェンド？？？×2・夜桜・錦鯉', pool: WAFU, comp: { title: 'wa_comp', tickets: 5 } },
     { id: 'light', no: 'シーズン3', title: '天光の聖域', sub: 'SANCTUARY OF DAWN', lead: '長い夜が明け、雲の上の聖堂に光が満ちる。全41種類。', pick: [['back', 'l_wings'], ['pet', 'l_unicorn'], ['hat', 'l_suncrown']], pu: 'レジェンド？？？・熾天使の六翼・一角獣', pool: LIGHT,
       looks: [{ color: 'l_pearl', cloth: 'l_paladin', back: 'l_sword', hat: 'l_suncrown', face: 'l_star' }, { body: 'l_starkid', color: 'l_dawn', back: 'l_seraph', hat: 'l_halo', face: 'l_star', secret: ['body:l_starkid', 'color:l_dawn'] }, { color: 'l_sun', cloth: 'l_vest', back: 'l_nimbus', hat: 'l_laurel', face: 'l_rest' }], comp: { title: 'light_comp', tickets: 5 } },
     { id: 'dark', no: 'シーズン2', title: '常闇の城', sub: 'CASTLE OF ETERNAL NIGHT', lead: '月が血に染まる夜、城の奥で闇が目を覚ます。全30種類。', pick: [['back', 'd_wings'], ['pet', 'd_cerberus'], ['hat', 'd_crown']], pu: 'レジェンド？？？・ケルベロス・夜帝の冠', pool: DARK,
@@ -1526,6 +1569,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
 .gacha .bntabs{display:flex;gap:6px;margin:0 0 8px}.gacha .bntabs:empty{display:none}.gacha .bntabs button{flex:1;padding:8px 6px;background:#16121a;border:1px solid #3a3226;color:#b9ad97;font:700 13px "Zen Kaku Gothic New",sans-serif;cursor:pointer}.gacha .bntabs button[aria-pressed=true]{background:linear-gradient(#3a2a10,#1e160a);border-color:#c9a45c;color:#f2dfae}
 .gacha .bn.xmas{background:radial-gradient(circle at 50% 30%,#2a6a40,#0e2a1a 60%,#060f0a)!important;border-color:#e3202c}.gacha .bn.xmas .no{background:#c9232f!important}
 .gacha .bn.light{border-color:#e8bc5a;background:radial-gradient(ellipse at 50% 30%,rgb(255 246 205/.75),rgb(255 206 120/.35) 40%,rgb(60 40 90/.5) 84%),url(mats/l_rose.webp) 50% 8%/150% no-repeat,#5a4a80}.gacha .bn.light .no{background:linear-gradient(#ffe08a,#c98a1e);border-color:#fff3c8;color:#4a2a04}.gacha .bn.light .new{color:#fff}.gacha .bn.light .rays{background:repeating-conic-gradient(rgb(255 240 180/.34) 0 6deg,transparent 6deg 18deg)}.gacha .bn.light .tt h3{background:linear-gradient(#fff,#ffeaa8 50%,#f0a63a);-webkit-background-clip:text;background-clip:text}.gacha .bn.light .tt small{color:#ffe2a0}.gacha .bn.light .stars .m.sil{filter:drop-shadow(0 0 6px #fff6d0) drop-shadow(0 0 18px rgb(255 200 90/.95))!important}.gacha .bn.light .pu{background:linear-gradient(90deg,#ffe08a,#ffb0a0)}
+.gacha .bn.wa{border-color:#d9a441;background:linear-gradient(rgb(10 6 6/.12),rgb(10 6 6/.5) 62%,rgb(8 5 5/.96)),url(mats/w_sansui.webp) 50% 12%/120% no-repeat,#120a0a}.gacha .bn.wa .no{background:linear-gradient(#b8281a,#5e0e0a);border-color:#f2c75a}.gacha .bn.wa .rays{opacity:.5}.gacha .bn.wa .tt h3{font-size:40px;letter-spacing:.18em}.gacha .bn.wa .pu{background:linear-gradient(90deg,#f2c75a,#ffd9c0)}
+.gacha .bn.wa .stars{padding-bottom:47%}.gacha .show .cell.SSR .it:has(.matpv,.cbpv){animation:none!important;filter:none!important;border-color:#ffd76a;box-shadow:0 0 14px rgb(255 206 84/.7)}.gacha .bn .wm{flex:none;display:block;border-radius:10px;filter:drop-shadow(0 12px 16px rgb(0 0 0/.75))}.gacha .bn .wm .matpv{width:104px;height:148px;border-radius:10px;border:3px solid #e6c06a}.gacha .bn .wm.w0{rotate:-9deg;margin-right:-14px}.gacha .bn .wm.w2{rotate:9deg;margin-left:-14px}.gacha .bn .wm.w1{z-index:2}.gacha .bn .wm.w1 .matpv,.gacha .bn .wm.hid{width:128px;height:184px;margin-bottom:12px}.gacha .bn .wm.hid{display:grid;place-items:center;border:3px solid #ffd76a;background:repeating-conic-gradient(#1a0e0c 0 25%,#0c0606 0 50%) 0 0/32px 32px;box-shadow:inset 0 0 40px #000,0 0 26px rgb(255 206 84/.6)}.gacha .bn .wm.hid b{font:800 62px "Shippori Mincho B1",serif;color:#ffe7a0;text-shadow:0 0 16px #ffb02a}
 .gacha .bn.dark{border-color:#8a3a5a;background:radial-gradient(ellipse at 50% 36%,rgb(255 60 60/.22),rgb(70 10 60/.35) 38%,rgb(8 4 14/.82) 72%),url(mats/d_altar.webp) 50% 22%/135% no-repeat,#0a0610}.gacha .bn.dark .no{background:linear-gradient(#5a2a8a,#240c40);border-color:#b58aff}.gacha .bn.dark .rays{background:repeating-conic-gradient(rgb(200 90 255/.1) 0 6deg,transparent 6deg 18deg)}.gacha .bn.dark .tt h3{background:linear-gradient(#fff,#d9b8ff 45%,#a0204a);-webkit-background-clip:text;background-clip:text}.gacha .bn.dark .tt small{color:#c79aff}.gacha .bn.dark .pu{background:linear-gradient(90deg,#b58aff,#ff8aa6)}
 .gacha .bn .snow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle at 20% 30%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 70% 60%,#fff 0 1.1px,transparent 1.6px),radial-gradient(circle at 45% 85%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 85% 15%,#fff 0 1px,transparent 1.5px);background-size:83px 97px,61px 71px,127px 113px,47px 59px;animation:snowF 14s linear infinite;opacity:.7}
 @keyframes snowF{to{background-position:20px 970px,-12px 710px,30px 1130px,-8px 590px}}
@@ -1630,8 +1675,8 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
       o.querySelector('#gaTabs').innerHTML = bs.length > 1 ? bs.map(b => `<button type="button" data-bn="${b.id}" aria-pressed="${b === BN}">${b.id === 'xmas' ? '🎄 ' : ''}${esc(b.no)}</button>`).join('') : '';
       const cp = BN.comp ? compOf(BN) : null, left = BN.until ? Math.max(0, BN.until - Date.now()) : 0;
       const sm = (g, sz) => { if (g[0] === 'plate') return `<span class="m">${plateHtml({ plate: g[1] }, 'Merry')}</span>`; return star(g, sz, '') };
-      o.querySelector('#gaBn').innerHTML = `<div class="bn${BN.id === 'xmas' ? ' xmas' : BN.id === 'dark' ? ' dark' : BN.id === 'light' ? ' light' : ''}"><div class="rays"></div>${BN.id === 'xmas' ? '<div class="snow"></div>' : ''}<span class="no">${esc(BN.no)}</span><span class="new">${BN.until ? 'LIMITED' : 'NEW'}</span>
-        <div class="stars">${BN.looks ? BN.looks.map((l, i) => { const hid = l.secret && !l.secret.every(k => profile && profile.owned && profile.owned[k]); return `<span class="m${i === 1 ? ' c' : ''}${hid ? ' sil' : ''}"${i === 1 ? '' : ' style="margin:0 -34px"'}>${avatar({ ...DEF_AV, ...l }, i === 1 ? 190 : 128, hid ? 'ひみつのレジェンド' : '')}${hid ? '<b aria-hidden="true">？</b>' : ''}</span>` }).join('') : star(BN.pick[0], 100, '') + star(BN.pick[1], 140, 'c') + star(BN.pick[2], 100, '')}</div>
+      o.querySelector('#gaBn').innerHTML = `<div class="bn${BN.id === 'xmas' ? ' xmas' : BN.id === 'dark' ? ' dark' : BN.id === 'light' ? ' light' : BN.id === 'wa' ? ' wa' : ''}"><div class="rays"></div>${BN.id === 'xmas' ? '<div class="snow"></div>' : ''}<span class="no">${esc(BN.no)}</span><span class="new">${BN.until ? 'LIMITED' : 'NEW'}</span>
+        <div class="stars">${BN.mats ? BN.mats.map((m, i) => { const own = m === '?' && BN.secret.find(k => profile && profile.owned && profile.owned[k]), id = m === '?' ? (own ? own.slice(4) : '') : m; return `<span class="wm w${i}${id ? '' : ' hid'}">${id ? `<span class="matpv mat-${id}"></span>` : '<b aria-label="ひみつのレジェンド">？</b>'}</span>` }).join('') : BN.looks ? BN.looks.map((l, i) => { const hid = l.secret && !l.secret.every(k => profile && profile.owned && profile.owned[k]); return `<span class="m${i === 1 ? ' c' : ''}${hid ? ' sil' : ''}"${i === 1 ? '' : ' style="margin:0 -34px"'}>${avatar({ ...DEF_AV, ...l }, i === 1 ? 190 : 128, hid ? 'ひみつのレジェンド' : '')}${hid ? '<b aria-hidden="true">？</b>' : ''}</span>` }).join('') : star(BN.pick[0], 100, '') + star(BN.pick[1], 140, 'c') + star(BN.pick[2], 100, '')}</div>
         <div class="tt"><small>${BN.sub}</small><h3>${BN.title}</h3><p>${BN.lead}</p><span class="pu">PICK UP　${BN.pu}</span>${BN.until ? `<span class="lim">のこり ${Math.floor(left / 864e5)}日${Math.floor(left % 864e5 / 36e5)}時間（12/25 23:59まで）</span>` : ''}</div></div>
         ${cp ? `<div class="comp"><div class="cbar"><i style="width:${cp.n / cp.all * 100}%"></i></div><span>コンプ ${cp.n} / ${cp.all}</span>${cp.done ? (cp.got ? '<b>コンプ達成！</b>' : '<button type="button" id="gaComp">コンプ報酬を受け取る</button>') : `<small>ぜんぶ集めると 二つ名「${esc(find(TITLES, BN.comp.title).n)}」＋ガチャ券×${BN.comp.tickets}</small>`}</div>` : ''}`;
       o.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { BN = BANNERS.find(x => x.id === b.dataset.bn) || BN; drawBn() });
@@ -1676,7 +1721,7 @@ ${tailSvg}${over}<g class="oeye" style="animation-delay:-${(gid % 13 * .31).toFi
     const showPulls = (res, done) => {
       const sh = document.createElement('div'); sh.className = 'show';
       const best = res.reduce((m, x) => ['N', 'R', 'SR', 'SSR'].indexOf(x.r) > ['N', 'R', 'SR', 'SSR'].indexOf(m) ? x.r : m, 'N');
-      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'cb' ? `<span class="tx"><span class="cbpv cb-${x.g[1]}" style="width:${sz > 100 ? 84 : 30}px;height:${sz > 100 ? 120 : 43}px"></span></span>` : x.g[0] === 'mat' ? `<span class="tx"><span class="matpv mat-${x.g[1]}" style="width:${sz > 100 ? 90 : 32}px;height:${sz > 100 ? 124 : 44}px"></span></span>` : x.g[0] === 'plate' ? `<span class="tx plt" style="font-size:${sz > 100 ? 22 : 12}px">${plateHtml({ plate: x.g[1] }, profile ? profile.name : 'なまえ')}</span>` : x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
+      const prev = (x, sz) => { const nm = rewardName(x.g); return x.g[0] === 'cb' ? `<span class="tx"><span class="cbpv cb-${x.g[1]}" style="width:${sz > 100 ? 84 : 30}px;height:${sz > 100 ? 120 : 43}px"></span></span>` : x.g[0] === 'mat' ? `<span class="tx"><span class="matpv mat-${x.g[1]}" style="width:${sz > 100 ? 168 : 32}px;height:${sz > 100 ? 232 : 44}px"></span></span>` : x.g[0] === 'plate' ? `<span class="tx plt" style="font-size:${sz > 100 ? 22 : 12}px">${plateHtml({ plate: x.g[1] }, profile ? profile.name : 'なまえ')}</span>` : x.g[0] === 'title' ? `<span class="tx">${esc(nm.n)}</span>` : avatar({ ...DEF_AV, [x.g[0]]: x.g[1] }, sz, nm.n, 0, x.g[0] === 'back' ? 'back' : '') };
       let skip = false; const wait = ms => new Promise(r => setTimeout(r, skip ? 0 : ms));
       sh.innerHTML = `<button type="button" class="shx" aria-label="結果をとじる">×</button><button type="button" class="skip">スキップ</button><div id="shBody" style="width:min(420px,100%)"></div><p class="sum" id="shSum"></p><button type="button" class="ok" hidden>OK</button>`;
       o.appendChild(sh);
@@ -1908,7 +1953,7 @@ ${tbl ? `<details hidden><summary>くわしい結果</summary>${tbl.outerHTML}${
   }
 
   return {
-    VERSION: '76', openFriend, live, pacer, cardFx, skipAhead, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
+    VERSION: '77', openFriend, live, pacer, cardFx, skipAhead, boxCss, openMissions, stampRoom, finale, finaleEnd, NP_CSS, plate: plateHtml, PLATES, openNews, openGifts, boxCounts, onBox, gobToast, openGacha, openAchievements, achSummary, _gob3d: gob3d, spin3d, icon, achList, ready, CSS, avatar, spin, GOBLET, award, openWardrobe, openInvite, isAdmin: () => admin, listenPending, approve, reject, listenMembers, revoke, listenFriends, listenRequests, sendRequest, acceptRequest, declineRequest, removeFriend, fmtCode, titleOf,
     now: () => Date.now() + offset,
     profile: () => profile,
     onProfile(f) { subs.add(f); if (profile) f(profile); return () => subs.delete(f) },
